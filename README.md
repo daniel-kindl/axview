@@ -226,18 +226,19 @@ You can delete the folder when no preview is open.
 
 [docs/RELEASE.md](docs/RELEASE.md) tells how AxView gets its version from git tags, and how to make a release.
 [CHANGELOG.md](CHANGELOG.md) lists the notable changes.
-Version numbers follow [semantic versioning](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/versioning/index.md).
+Version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Engineering process
 
-[dkstack v1](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/AGENTS.md) governs planning, implementation, testing, review, and versions.
+The [dkstack](https://github.com/daniel-kindl/dkstack) skills govern planning, implementation, testing, review, and versions.
 Start with [AGENTS.md](AGENTS.md).
-Use [conventional commits and short-lived branches](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/version-control/index.md).
+Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) and short-lived branches.
 The default branch is `main`.
 A task that is not done is a GitHub issue. `TODO.md` is only the historical list.
 
 GitHub Actions runs the build, the tests, and the format check on each pull request and on each push to `main`.
 The workflow can only read the repository contents.
+Package versions are in `Directory.Packages.props`.
 Dependabot checks NuGet packages and GitHub Actions each week.
 The build stops when NuGet audit reports a high or critical advisory.
 
