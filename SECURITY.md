@@ -11,7 +11,3 @@ Use GitHub private vulnerability reporting:
 3. Tell us the AxView version, the steps to reproduce the problem, and the effect.
 
 The maintainer replies in the advisory.
-
-## Supported versions
-
-Only the latest release gets security fixes.

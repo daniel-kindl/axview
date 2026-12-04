@@ -27,6 +27,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 ### Changed
 
 - This repository uses the dkstack skills.
+- `SECURITY.md` tells how to report a vulnerability with GitHub private vulnerability reporting.
 - A task that is not done is a GitHub issue. `TODO.md` remains the historical list.
 
 ## [1.1.0] - 2026-10-06
