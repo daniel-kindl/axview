@@ -56,7 +56,7 @@ public sealed class PreviewScopeTests
             {
                 new Setter(TemplatedControl.BackgroundProperty, Brushes.Red),
                 new Setter(TextElement.FontSizeProperty, 21.0),
-                new Setter(Window.WindowDecorationsProperty, WindowDecorations.None),
+                new Setter(Window.ShowInTaskbarProperty, false),
                 new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<Window>((_, _) => new Panel())),
             },
         };

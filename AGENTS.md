@@ -43,6 +43,7 @@ It loads the file again when you save the file.
 - `src/AxView.Host12` compiles the same host sources for Avalonia 12.
 - The launcher and the host both include the source files in `src/Protocol`. [ADR 0001](docs/adr/0001-host-protocol-as-linked-source.md) records that choice.
 - `tests/AxView.Tests` tests the launcher and the Avalonia 12 host.
+- `tests/AxView.Host11.Tests` compiles the host tests of `tests/AxView.Tests` against the Avalonia 11 host. It uses xunit v2, because Avalonia.Headless.XUnit 11 needs xunit v2.
 
 Read [GLOSSARY.md](GLOSSARY.md) for the project terms.
 Read [docs/agents/CODING.md](docs/agents/CODING.md) before you change C# code.

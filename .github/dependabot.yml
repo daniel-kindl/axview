@@ -1,8 +1,11 @@
 version: 2
 updates:
   # The host compiles against the Avalonia 11.0 API on purpose. Do not bump it.
+  # The Avalonia 11 host tests run on Avalonia 11 and xunit v2 on purpose.
   - package-ecosystem: nuget
-    directory: /src/AxView.Host
+    directories:
+      - /src/AxView.Host
+      - /tests/AxView.Host11.Tests
     commit-message:
       prefix: chore
     schedule:
