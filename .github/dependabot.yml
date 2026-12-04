@@ -15,10 +15,18 @@ updates:
       # SkiaSharp 3 and later need a newer native library than Avalonia 11 ships.
       - dependency-name: "SkiaSharp"
         versions: [">= 3.0.0"]
+  # The Avalonia 12 host compiles against Avalonia 12.0.0 on purpose (ADR 0002). Do not bump it.
+  - package-ecosystem: nuget
+    directory: /src/AxView.Host12
+    commit-message:
+      prefix: chore
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "Avalonia*"
   - package-ecosystem: nuget
     directories:
       - /src/AxView
-      - /src/AxView.Host12
       - /tests/AxView.Tests
     commit-message:
       prefix: chore
