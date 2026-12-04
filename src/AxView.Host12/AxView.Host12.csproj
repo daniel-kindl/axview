@@ -29,7 +29,7 @@
     <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
     <PackageReference Include="Avalonia.Desktop" ExcludeAssets="runtime" />
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" ExcludeAssets="runtime" />
-    <!-- Avalonia 12.2.1 needs Tmds.DBus.Protocol 0.94.1 or later. This pin keeps the compile-only closure on a patched version. -->
+    <!-- Avalonia 12.2.1 needs Tmds.DBus.Protocol 0.94.1 or later. The central pin keeps the compile-only closure on a patched version. -->
     <PackageReference Include="Tmds.DBus.Protocol" ExcludeAssets="runtime" />
   </ItemGroup>
 

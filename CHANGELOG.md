@@ -20,8 +20,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Security
 
-- The Avalonia 11 host project pins SkiaSharp 2.88.9 and Tmds.DBus.Protocol 0.21.3.
-- The Avalonia 12 host project pins Tmds.DBus.Protocol 0.94.1.
+- The Avalonia 11 host project pins SkiaSharp 2.88.9.
+- Both host projects pin Tmds.DBus.Protocol 0.95.2.
 - The host does not ship those assemblies. The target app still supplies its own copies at runtime.
 
 ### Changed
