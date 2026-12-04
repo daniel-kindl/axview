@@ -26,7 +26,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Changed
 
-- This repository follows dkstack v1.
+- This repository uses the dkstack skills.
 - A task that is not done is a GitHub issue. `TODO.md` remains the historical list.
 
 ## [1.1.0] - 2026-10-06
