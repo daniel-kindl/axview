@@ -10,6 +10,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--fit-content` crops a snapshot to the size that the view content needs.
 - The preview runs in a copy of the app output. A build of the app can replace that output while the preview is open.
 - `"SetDesignMode": true` in `settings.json` sets `Design.IsDesignMode`.
+- AxView uses the MIT license.
 
 ### Fixed
 

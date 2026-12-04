@@ -1,5 +1,9 @@
 # AxView
 
+[![verify](https://img.shields.io/github/actions/workflow/status/daniel-kindl/axview/verify.yml?branch=main&label=verify)](https://github.com/daniel-kindl/axview/actions/workflows/verify.yml)
+[![version](https://img.shields.io/github/v/tag/daniel-kindl/axview?sort=semver&label=version)](https://github.com/daniel-kindl/axview/tags)
+[![license](https://img.shields.io/github/license/daniel-kindl/axview)](LICENSE)
+
 AxView shows a live preview of one Avalonia AXAML file of any project.
 When you save the file, AxView loads it again.
 
@@ -20,14 +24,38 @@ When you save the file, AxView loads it again.
 ## Build
 
 ```sh
+git clone https://github.com/daniel-kindl/axview.git
+cd axview
 dotnet build
-dotnet test
 ```
 
 The launcher is `src/AxView/bin/Debug/net10.0/axview.dll`.
+The build also writes the `axview` command (`axview.exe` on Windows) into the same folder.
 The build copies the two host builds into the `host` and `host12` folders next to it.
 
 To write the source and binary archives to `artifacts/`, run `./pack.ps1 all` (PowerShell 7).
+The binary archive needs the .NET 10 runtime.
+
+## Quick start
+
+1. Add the launcher folder to `PATH`, for example on Linux or macOS:
+
+   ```sh
+   export PATH="$PWD/src/AxView/bin/Debug/net10.0:$PATH"
+   ```
+
+   You can also start the launcher with `dotnet src/AxView/bin/Debug/net10.0/axview.dll`.
+2. Build your Avalonia app, then go to the folder of the app project.
+3. Open the preview of a view:
+
+   ```sh
+   axview Views/MainView.axaml
+   ```
+
+4. Change the file and save it. The preview loads the file again.
+
+To check the setup without a window, write a snapshot: `axview Views/MainView.axaml --snapshot main.png`.
+The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ## Use
 
@@ -214,6 +242,11 @@ AxView gets these packages in the Avalonia version of the app:
 AxView takes the packages from the NuGet cache (`NUGET_PACKAGES`, or `~/.nuget/packages`).
 When a package is missing, AxView restores it with `dotnet restore`.
 
+AxView does not read the `globalPackagesFolder` setting of a NuGet config file.
+If you use that setting, set `NUGET_PACKAGES` to the same folder.
+Otherwise the restore puts the package in that folder, AxView does not find it, and the exit code is 4.
+To show the folder, run `dotnet nuget locals global-packages --list`.
+
 ## Copy of the app output
 
 The preview runs in a copy of the app output. Thus a build of the app can replace the files while the preview is open.
@@ -222,11 +255,20 @@ The first start copies the full output. A later start copies only the changed fi
 Each app output has one copy for each AxView window that is open at the same time.
 You can delete the folder when no preview is open.
 
+## Help
+
+- To report a problem or to ask a question, open a [GitHub issue](https://github.com/daniel-kindl/axview/issues).
+- To report a vulnerability, see [SECURITY.md](SECURITY.md). Do not open a public issue for it.
+
 ## Versions and releases
 
 [docs/RELEASE.md](docs/RELEASE.md) tells how AxView gets its version from git tags, and how to make a release.
 [CHANGELOG.md](CHANGELOG.md) lists the notable changes.
 Version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
+
+## License
+
+AxView uses the [MIT license](LICENSE).
 
 ## Engineering process
 
