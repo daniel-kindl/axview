@@ -12,6 +12,9 @@ updates:
       interval: weekly
     ignore:
       - dependency-name: "Avalonia*"
+      # SkiaSharp 3 and later need a newer native library than Avalonia 11 ships.
+      - dependency-name: "SkiaSharp"
+        versions: [">= 3.0.0"]
   - package-ecosystem: nuget
     directories:
       - /src/AxView
@@ -21,6 +24,10 @@ updates:
       prefix: chore
     schedule:
       interval: weekly
+    ignore:
+      # Avalonia.Headless.XUnit 12.2 fails test discovery on xunit v3 4.
+      - dependency-name: "xunit.v3"
+        versions: [">= 4.0.0"]
   - package-ecosystem: github-actions
     directory: /
     commit-message:
