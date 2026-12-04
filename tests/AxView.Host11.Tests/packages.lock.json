@@ -299,7 +299,7 @@
           "Avalonia.Desktop": "[11.0.0, )",
           "Avalonia.Markup.Xaml.Loader": "[11.0.0, )",
           "SkiaSharp": "[2.88.9, )",
-          "Tmds.DBus.Protocol": "[0.21.3, )"
+          "Tmds.DBus.Protocol": "[0.95.2, )"
         }
       },
       "Avalonia.Desktop": {
@@ -327,9 +327,9 @@
       },
       "Tmds.DBus.Protocol": {
         "type": "CentralTransitive",
-        "requested": "[0.94.1, )",
-        "resolved": "0.21.3",
-        "contentHash": "hDwB8WsQoyALQKqIbwzS68UKdlnafDm4T/DkO/JrA/YIneP/rKv96SxYPVXeh3FP4i/SXfShrYftKLtciJAIlw=="
+        "requested": "[0.95.2, )",
+        "resolved": "0.95.2",
+        "contentHash": "4zlJSYYZGCKnF5xE1L5VEm5YsfjLTz5jlWBgvBxHA7yk8Lnys/6WWpeD+CWmNm4QmawR+x0xIbGGZNcMxcy8nQ=="
       }
     }
   }
