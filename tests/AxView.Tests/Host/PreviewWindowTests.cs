@@ -43,20 +43,6 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
-    public void PreviewWindow_TakesEachBrushFromTheChromeStyle()
-    {
-        using TempDir view = new();
-        string file = view.Write("Views/Main.axaml", TextBlockXaml);
-        HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null);
-        ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
-
-        PreviewWindow window = new(options, projects, [], DesignServices.None, appStyles) { RequestedThemeVariant = ThemeVariant.Dark };
-
-        ChromeBrushes.AssertFromChromeStyle(window, ThemeVariant.Dark);
-    }
-
-    [AvaloniaFact]
     public void Toolbar_ShowsAboutAsAnIconButtonAtTheRightEdge()
     {
         using TempDir view = new();

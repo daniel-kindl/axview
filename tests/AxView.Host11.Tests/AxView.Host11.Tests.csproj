@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The host tests for the Avalonia 11 host build. ADR 0002 has the two host builds.
+    This project compiles the host tests of AxView.Tests against AxView.Host and Avalonia 11.
+    Avalonia.Headless.XUnit 11 needs xunit v2. The host tests use only the API that xunit v2 and v3 both have.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- The tests load the test assembly by its name, and AxView.Host gives InternalsVisibleTo to that name. -->
+    <AssemblyName>AxView.Tests</AssemblyName>
+    <RootNamespace>AxView.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <!-- The Avalonia 11 runtime for the host tests. Only the tests use these packages, never the host. -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" VersionOverride="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" VersionOverride="11.3.23" />
+    <PackageReference Include="Avalonia.Headless.XUnit" VersionOverride="11.3.23" />
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" VersionOverride="11.3.23" />
+    <PackageReference Include="Avalonia.Skia" VersionOverride="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" VersionOverride="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    The same test sources as AxView.Tests. These files are not in this project:
+    - PreviewWindowChromeTests compares the host chrome with the launcher chrome. The launcher uses Avalonia 12.
+    - BuilderExtensionsTests uses ReactiveUI.Avalonia.Reactive. That package needs Avalonia 12.
+    - The launcher fixtures need the launcher.
+  -->
+  <ItemGroup>
+    <Compile Include="..\AxView.Tests\Host\**\*.cs" Exclude="..\AxView.Tests\Host\PreviewWindowChromeTests.cs;..\AxView.Tests\Host\BuilderExtensionsTests.cs" Link="Host\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AxView.Tests\Fixtures\*.cs" Exclude="..\AxView.Tests\Fixtures\Chrome*.cs;..\AxView.Tests\Fixtures\FakeBuild*.cs;..\AxView.Tests\Fixtures\FakeHostProcess.cs;..\AxView.Tests\Fixtures\FakeOutputBuilder.cs;..\AxView.Tests\Fixtures\FakePackageSource.cs" Link="Fixtures\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AxView.Host\AxView.Host.csproj" Aliases="host" />
+  </ItemGroup>
+
+</Project>
