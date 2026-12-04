@@ -1,7 +1,19 @@
 version: 2
 updates:
+  # The host compiles against the Avalonia 11.0 API on purpose. Do not bump it.
   - package-ecosystem: nuget
-    directory: /
+    directory: /src/AxView.Host
+    commit-message:
+      prefix: chore
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "Avalonia*"
+  - package-ecosystem: nuget
+    directories:
+      - /src/AxView
+      - /src/AxView.Host12
+      - /tests/AxView.Tests
     commit-message:
       prefix: chore
     schedule:
