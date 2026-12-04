@@ -28,7 +28,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Changed
 
-- The Avalonia 12 host, the launcher and the tests compile against Avalonia 12.2.1.
+- The launcher and the tests compile against Avalonia 12.2.1.
 - Package versions are in `Directory.Packages.props`.
 - The host tests also run on the Avalonia 11 host build.
 - This repository uses the dkstack skills.

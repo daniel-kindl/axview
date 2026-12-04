@@ -513,9 +513,9 @@
       "AxView.Host": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
-          "Avalonia.Desktop": "[12.2.1, )",
-          "Avalonia.Markup.Xaml.Loader": "[12.2.1, )",
+          "Avalonia": "[12.0.0, )",
+          "Avalonia.Desktop": "[12.0.0, )",
+          "Avalonia.Markup.Xaml.Loader": "[12.0.0, )",
           "Tmds.DBus.Protocol": "[0.95.2, )"
         }
       },

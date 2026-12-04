@@ -2,8 +2,8 @@
 
   <!--
     The host for apps on Avalonia 12 and later. Avalonia 12 breaks the binary API of Avalonia 11.
-    This project compiles the sources of AxView.Host against Avalonia 12.2.1.
-    The sources use APIs that Avalonia 12.0 has.
+    This project compiles the sources of AxView.Host against Avalonia 12.0.0, the first Avalonia 12 release.
+    The host runs on the Avalonia assemblies of the app, so a reference to a later version fails in an app on Avalonia 12.0.
     The launcher selects the host build from the Avalonia version of the app.
   -->
   <PropertyGroup>
@@ -26,10 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" ExcludeAssets="runtime" />
-    <PackageReference Include="Avalonia.Desktop" ExcludeAssets="runtime" />
-    <PackageReference Include="Avalonia.Markup.Xaml.Loader" ExcludeAssets="runtime" />
-    <!-- Avalonia 12.2.1 needs Tmds.DBus.Protocol 0.94.1 or later. The central pin keeps the compile-only closure on a patched version. -->
+    <PackageReference Include="Avalonia" VersionOverride="12.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Avalonia.Desktop" VersionOverride="12.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" VersionOverride="12.0.0" ExcludeAssets="runtime" />
+    <!-- The central pin keeps the compile-only Tmds.DBus.Protocol of Avalonia 12 on a patched version. -->
     <PackageReference Include="Tmds.DBus.Protocol" ExcludeAssets="runtime" />
   </ItemGroup>
 
