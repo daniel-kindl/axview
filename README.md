@@ -239,13 +239,13 @@ AxView gets these packages in the Avalonia version of the app:
 - `Avalonia.Markup.Xaml.Loader`. Apps do not usually ship the runtime XAML loader.
 - `Avalonia.Themes.Simple`, when the app ships no Fluent or Simple theme. The AxView controls use it.
 
-AxView takes the packages from the NuGet cache (`NUGET_PACKAGES`, or `~/.nuget/packages`).
-When a package is missing, AxView restores it with `dotnet restore`.
+AxView takes the packages from the NuGet global packages folder:
 
-AxView does not read the `globalPackagesFolder` setting of a NuGet config file.
-If you use that setting, set `NUGET_PACKAGES` to the same folder.
-Otherwise the restore puts the package in that folder, AxView does not find it, and the exit code is 4.
-To show the folder, run `dotnet nuget locals global-packages --list`.
+1. The folder in `NUGET_PACKAGES`, when you set it.
+2. `~/.nuget/packages`.
+3. The folder that `dotnet nuget locals global-packages --list` shows. Thus a `globalPackagesFolder` setting in your user or machine NuGet config applies.
+
+When a package is missing, AxView restores it with `dotnet restore`.
 
 ## Copy of the app output
 
