@@ -1,16 +1,26 @@
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
-using AxView.Hosting;
 using AxView.Resolution;
 
 namespace AxView.Packages;
 
 /// <summary>Takes the assembly of a package from the NuGet cache. Restores the package into the cache if it is missing.</summary>
 /// <remarks>Apps do not usually ship the XAML loader, so the launcher cannot take it from the app output.</remarks>
-internal sealed class NuGetPackageSource : IPackageSource
+/// <param name="commands">The NuGet commands.</param>
+/// <param name="packagesVariable">The value of the <c>NUGET_PACKAGES</c> variable, or null.</param>
+/// <param name="defaultPackagesFolder">The default global packages folder of NuGet.</param>
+internal sealed class NuGetPackageSource(INuGetCommands commands, string? packagesVariable, string defaultPackagesFolder) : IPackageSource
 {
     private static readonly string[] preferredTargets = ["net8.0", "net6.0", "netstandard2.0"];
+
+    /// <summary>Creates the source for the NuGet setup of the user.</summary>
+    public NuGetPackageSource()
+        : this(
+            new DotnetNuGetCommands(),
+            Environment.GetEnvironmentVariable("NUGET_PACKAGES"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages"))
+    {
+    }
 
     /// <summary>Returns the assembly of the package of the exact version in the packages folder, or null.</summary>
     /// <param name="packagesRoot">The NuGet global packages folder.</param>
@@ -26,54 +36,31 @@ internal sealed class NuGetPackageSource : IPackageSource
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Without <c>NUGET_PACKAGES</c>, the source looks in the default folder first, because that needs no process.
+    /// Then it asks NuGet for its folder, so that a <c>globalPackagesFolder</c> setting applies.
+    /// </remarks>
     public string Find(string packageId, string avaloniaVersion)
     {
-        string packagesRoot = NuGetPackagesRoot();
+        if (!string.IsNullOrWhiteSpace(packagesVariable))
+        {
+            return FindOrRestore(packagesVariable, packageId, avaloniaVersion);
+        }
+
+        string? cached = FindInCache(defaultPackagesFolder, packageId, avaloniaVersion);
+        return cached ?? FindOrRestore(commands.GetGlobalPackagesFolder() ?? defaultPackagesFolder, packageId, avaloniaVersion);
+    }
+
+    private string FindOrRestore(string packagesRoot, string packageId, string avaloniaVersion)
+    {
         string? cached = FindInCache(packagesRoot, packageId, avaloniaVersion);
         if (cached is not null)
         {
             return cached;
         }
 
-        Restore(packageId, avaloniaVersion);
+        commands.Restore(packageId, avaloniaVersion);
         return FindInCache(packagesRoot, packageId, avaloniaVersion)
             ?? throw new PreviewSetupException($"Restore did not produce {packageId} {avaloniaVersion} in '{packagesRoot}'.");
-    }
-
-    private static string NuGetPackagesRoot()
-    {
-        string? configured = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
-        return string.IsNullOrWhiteSpace(configured)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages")
-            : configured;
-    }
-
-    private static void Restore(string packageId, string version)
-    {
-        string dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AxView", "package-restore", packageId, version);
-        _ = Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "restore.csproj"), $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFramework>net8.0</TargetFramework>
-                <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-              </PropertyGroup>
-              <ItemGroup>
-                <PackageReference Include="{packageId}" Version="[{version}]" />
-              </ItemGroup>
-            </Project>
-            """);
-
-        Console.Error.WriteLine($"axview: restoring {packageId} {version} ...");
-        ProcessStartInfo info = new(DotnetHost.Path()) { WorkingDirectory = dir, UseShellExecute = false };
-        info.ArgumentList.Add("restore");
-        info.ArgumentList.Add("--nologo");
-        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start 'dotnet restore'.");
-        process.WaitForExit();
-        if (process.ExitCode != 0)
-        {
-            throw new PreviewSetupException($"'dotnet restore' of {packageId} {version} failed.");
-        }
     }
 }
