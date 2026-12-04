@@ -236,11 +236,29 @@ Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/) and s
 The default branch is `main`.
 A task that is not done is a GitHub issue. `TODO.md` is only the historical list.
 
-GitHub Actions runs the build, the tests, and the format check on each pull request and on each push to `main`.
+### Projects and checks
+
+[AGENTS.md](AGENTS.md) has the project facts for people and agents:
+
+- [Product](AGENTS.md#product): the launcher, the two host builds, the host protocol sources, and the two test projects.
+- [Commands](AGENTS.md#commands): restore, build, test, coverage, and the format check.
+- [Checks](AGENTS.md#checks): the checks before a task is done, for example a snapshot of a real view after a host change.
+
+[ADR 0001](docs/adr/0001-host-protocol-as-linked-source.md) and [ADR 0002](docs/adr/0002-one-host-build-per-avalonia-major-version.md) give the reasons for the project layout.
+Read [docs/agents/CODING.md](docs/agents/CODING.md) before you change C# code.
+
+On Linux, install the fontconfig library, for example the `libfontconfig1` package. CI installs it before the tests.
+
+GitHub Actions runs restore, build, test, and the format check in [verify.yml](.github/workflows/verify.yml) on each pull request and on each push to `main`.
+The required check is `verify`.
 The workflow can only read the repository contents.
+
+### Packages
+
 Package versions are in `Directory.Packages.props`.
-Dependabot checks NuGet packages and GitHub Actions each week.
 The build stops when NuGet audit reports a high or critical advisory.
+Dependabot checks NuGet packages and GitHub Actions each week.
+[dependabot.yml](.github/dependabot.yml) lists the updates that Dependabot does not make, with the reasons. For example, the Avalonia 11 host stays on the Avalonia 11.0 API.
 
 ## More documents
 
