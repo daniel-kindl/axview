@@ -5,6 +5,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
 ### Added
 
 - `--fit-content` crops a snapshot to the size that the view content needs.
@@ -72,6 +74,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--snapshot` and `--snapshot-all` write PNG files for scripts and CI.
 - MinVer sets the version from a `v<semver>` git tag.
 
-[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/daniel-kindl/axview/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/daniel-kindl/axview/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/daniel-kindl/axview/releases/tag/v1.0.0
