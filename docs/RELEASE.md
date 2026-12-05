@@ -34,9 +34,19 @@ The About dialog and the name of the binary archive show this version.
 ## Make a release
 
 1. Make sure that `dotnet test` passes on HEAD.
-2. Tag HEAD: `git tag -a v1.3.0 -m "AxView 1.3.0"`.
-3. Push the tag: `git push origin v1.3.0`.
-4. Write the archives: `./pack.ps1 all`.
+2. Move the `Unreleased` entries of `CHANGELOG.md` to a section for the version, through a pull request.
+3. Tag the merge commit: `git tag -a v1.3.0 -m "AxView 1.3.0"`.
+4. Push the tag: `git push origin v1.3.0`.
+
+The tag push starts the [release workflow](../.github/workflows/release.yml).
+The workflow builds and tests the tag, and runs `./pack.ps1 all`.
+Then it creates the GitHub release with the archives.
+The release notes are the `CHANGELOG.md` section of the version.
+A tag with a pre-release part, for example `v1.3.0-rc.1`, gives a pre-release.
+
+To release a tag that you pushed before, start the workflow by hand: `gh workflow run release.yml -f tag=v1.3.0`.
+
+To write the archives on your computer, run `./pack.ps1 all`. The script needs PowerShell 7.
 
 ## Make a hotfix
 
