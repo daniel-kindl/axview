@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- A push of a `v*` tag creates the GitHub release with the source and binary archives.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
