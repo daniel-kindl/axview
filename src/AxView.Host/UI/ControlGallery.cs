@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -37,6 +38,7 @@ internal static class ControlGallery
             page.Children.Add(CreateSection(section));
         }
 
+        page.AddHandler(Control.RequestBringIntoViewEvent, StopForcedBringIntoView);
         return page;
     }
 
@@ -85,6 +87,11 @@ internal static class ControlGallery
                 break;
         }
     }
+
+    // A forced state, for example a selected ListBoxItem or MenuItem, asks to come into view when it attaches.
+    // The request would scroll the preview stage to the last such cell. Only a control with the keyboard focus scrolls the stage.
+    private static void StopForcedBringIntoView(object? sender, RequestBringIntoViewEventArgs e) =>
+        e.Handled = e.TargetObject is not InputElement { IsKeyboardFocusWithin: true };
 
     private static StackPanel CreateSection(GallerySection section)
     {

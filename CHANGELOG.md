@@ -19,6 +19,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The host calls `UseReactiveUI` from `ReactiveUI.Avalonia.Reactive`.
 - When a C# file is newer than the app output that AxView found, AxView builds the app before it starts the host.
 - AxView finds the XAML loader in the NuGet global packages folder of a `globalPackagesFolder` setting. Before, it looked only in `NUGET_PACKAGES` or `~/.nuget/packages`, and stopped with exit code 4.
+- The control gallery opens at the top, and a reload keeps the scroll position. Before, the selected items in the gallery scrolled it to the end.
 
 ### Security
 
