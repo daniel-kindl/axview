@@ -7,6 +7,8 @@
 AxView shows a live preview of one Avalonia AXAML file of any project.
 When you save the file, AxView loads it again.
 
+![The AxView preview window. The file list is at the left, the toolbar is at the top, and a dashboard view is in the preview area.](docs/images/preview.png)
+
 - The preview runs on the runtime and the Avalonia version of your app (Avalonia 11 or 12).
 - A change of a C# file of the project starts a build of the app. Then the preview starts again.
 - A change of App.axaml or of a `StyleInclude` or `ResourceInclude` file updates the preview.
@@ -54,6 +56,8 @@ The binary archive needs the .NET 10 runtime.
 
 4. Change the file and save it. The preview loads the file again.
 
+   ![A title change and a new card show in the preview after each save. A save with an error shows the error panel, and the last good preview stays. The fix brings the preview back.](docs/images/live-reload.gif)
+
 To check the setup without a window, write a snapshot: `axview Views/MainView.axaml --snapshot main.png`.
 The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
@@ -100,6 +104,8 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), and the DataContext.
 - The status bar shows the render time, the file, and the app output.
 
+![The preview size changes from Fit to Phone, Tablet, Desktop, and a custom width and height. The view changes its layout at each width.](docs/images/sizes.gif)
+
 ### DataContext of a preview
 
 AxView sets the DataContext from the first of these that the file has:
@@ -125,6 +131,10 @@ Register stub services, so that the preview makes no network calls.
 ### Snapshot modes
 
 `--snapshot` writes one PNG.
+For example, `--size Phone`, `--size Tablet`, and `--size Desktop` give these three PNGs of one view:
+
+![Three snapshots of one view, at the Phone, Tablet, and Desktop sizes.](docs/images/sizes-snapshots.png)
+
 `--snapshot-all` writes the PNG of `Views/Main.axaml` to `Views/Main.png` in the folder.
 It also writes `summary.txt`, with one tab-separated line for each file:
 
@@ -180,6 +190,8 @@ The last line of `summary.txt` is for the gallery: `ok      (control gallery)`.
 
 The gallery shows the common controls with the styles of the app.
 Each section has one row for each variant and one column for each state.
+
+![The control gallery. The Buttons section has rows for the style classes of the app, Button .primary and Button .danger. Then the gallery scrolls through the other sections.](docs/images/gallery.gif)
 
 - The states are normal, pointer over, pressed, focus, disabled, and error.
 - The gallery sets the pseudo-classes, for example `:pointerover`. Only the normal column takes input.
