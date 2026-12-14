@@ -24,6 +24,9 @@ updates:
       interval: weekly
     ignore:
       - dependency-name: "Avalonia*"
+      # Directory.Packages.props holds the SkiaSharp 2.88 pin for the Avalonia 11 host.
+      - dependency-name: "SkiaSharp"
+        versions: [">= 3.0.0"]
   - package-ecosystem: nuget
     directories:
       - /src/AxView
@@ -36,6 +39,10 @@ updates:
       # Avalonia.Headless.XUnit 12.2 fails test discovery on xunit v3 4.
       - dependency-name: "xunit.v3"
         versions: [">= 4.0.0"]
+      # Directory.Packages.props holds the SkiaSharp 2.88 pin for the Avalonia 11 host.
+      # A bump from this entry changes that pin too.
+      - dependency-name: "SkiaSharp"
+        versions: [">= 3.0.0"]
   - package-ecosystem: github-actions
     directory: /
     commit-message:
