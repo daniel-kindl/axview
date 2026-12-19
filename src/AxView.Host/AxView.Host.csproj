@@ -25,7 +25,11 @@
     <PackageReference Include="Avalonia.Desktop" VersionOverride="11.0.0" ExcludeAssets="runtime" />
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" VersionOverride="11.0.0" ExcludeAssets="runtime" />
     <!-- Avalonia 11.0.0 brings older copies. These pins keep the same compile-only closure on the patched versions. -->
-    <PackageReference Include="SkiaSharp" ExcludeAssets="runtime" />
+    <!--
+      The SkiaSharp pin stays private. A project that references the host, such as AxView.Host11.Tests,
+      must run the SkiaSharp of its own Avalonia. SkiaSharp 4 does not load the libSkiaSharp 2.88 native library of Avalonia 11.
+    -->
+    <PackageReference Include="SkiaSharp" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Tmds.DBus.Protocol" ExcludeAssets="runtime" />
   </ItemGroup>
 

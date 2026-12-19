@@ -197,7 +197,7 @@
       },
       "SkiaSharp": {
         "type": "CentralTransitive",
-        "requested": "[2.88.9, )",
+        "requested": "[4.159.0, )",
         "resolved": "3.119.3-preview.1.1",
         "contentHash": "+3ndwD845G4jfuyhtg5rrjryh2mEOr2QfAPFtncvAsRLzGX0ferSJ0223av6Sbw9zsEL6Wk0sk/DrXtEpJoo5A==",
         "dependencies": {
