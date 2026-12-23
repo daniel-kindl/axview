@@ -94,10 +94,11 @@ public sealed class WindowPlacementTrackerTests
     }
 
     // Run the dispatcher loop, so that the settle timer can tick.
+    // The idle priority makes a late settle timer tick first, for example on a busy machine.
     private static void WaitForTheBoundsToSettle()
     {
         DispatcherFrame frame = new();
-        _ = DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(100));
+        _ = DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMilliseconds(100), DispatcherPriority.SystemIdle);
         Dispatcher.UIThread.PushFrame(frame);
     }
 }

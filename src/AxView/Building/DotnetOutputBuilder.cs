@@ -29,22 +29,32 @@ internal sealed class DotnetOutputBuilder : IOutputBuilder
         return args;
     }
 
-    /// <inheritdoc />
-    public async Task BuildAsync(AppOutput output, IProgress<string> progress, CancellationToken cancellation)
+    /// <summary>Makes the start information of the build process.</summary>
+    /// <param name="projectPath">The app project.</param>
+    /// <param name="output">The app output that the project builds.</param>
+    public static ProcessStartInfo StartInfo(string projectPath, AppOutput output)
     {
-        string project = ProjectFinder.FindAppProject(output);
+        // The working folder selects the global.json, and thus the SDK. The folder of the user can be in another repository.
         ProcessStartInfo info = new(DotnetHost.Path())
         {
+            WorkingDirectory = Path.GetDirectoryName(projectPath),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (string argument in Arguments(project, output))
+        foreach (string argument in Arguments(projectPath, output))
         {
             info.ArgumentList.Add(argument);
         }
 
-        using Process build = new() { StartInfo = info };
+        return info;
+    }
+
+    /// <inheritdoc />
+    public async Task BuildAsync(AppOutput output, IProgress<string> progress, CancellationToken cancellation)
+    {
+        string project = ProjectFinder.FindAppProject(output);
+        using Process build = new() { StartInfo = StartInfo(project, output) };
         StringBuilder text = new();
         build.OutputDataReceived += (_, e) => Receive(e.Data, text, progress);
         build.ErrorDataReceived += (_, e) => Receive(e.Data, text, progress);

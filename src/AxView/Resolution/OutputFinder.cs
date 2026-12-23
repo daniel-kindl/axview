@@ -1,5 +1,3 @@
-using System.IO.Enumeration;
-
 namespace AxView.Resolution;
 
 /// <summary>Finds an executable Avalonia app output that contains a given assembly.</summary>
@@ -13,21 +11,13 @@ internal static class OutputFinder
     private const string PlatformMarker = "Avalonia.Desktop.dll";
     private const string PreferredConfiguration = "Debug";
 
-    private static readonly StringComparison fileNameComparison =
-        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-    // These folders can contain many thousands of files, and never an app output.
-    private static readonly HashSet<string> skippedFolders = new(StringComparer.OrdinalIgnoreCase) { ".git", "node_modules", "obj" };
-
     public static AppOutput Find(string projectPath, string assemblyName)
     {
-        string root = FindSearchRoot(Path.GetDirectoryName(Path.GetFullPath(projectPath))!);
-        EnumerationOptions options = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
-
+        string root = RepositoryFiles.FindRoot(projectPath);
         AppOutput? best = null;
         bool bestIsDebug = false;
         DateTime bestTime = DateTime.MinValue;
-        foreach (string dll in EnumerateAssemblies(root, assemblyName + ".dll", options))
+        foreach (string dll in RepositoryFiles.Find(root, assemblyName + ".dll"))
         {
             AppOutput? candidate = TryRead(Path.GetDirectoryName(dll)!);
             DateTime time = File.GetLastWriteTimeUtc(dll);
@@ -43,7 +33,8 @@ internal static class OutputFinder
 
         return best ?? throw new PreviewSetupException(
             $"No built Avalonia app under '{root}' contains '{assemblyName}.dll'. " +
-            "Build the app project, or pass --output <dir>.");
+            "Build the app project, or pass --output <dir>.",
+            projectPath);
     }
 
     public static AppOutput FromDirectory(string directory, string assemblyName)
@@ -57,14 +48,6 @@ internal static class OutputFinder
         return TryRead(full) ?? throw new PreviewSetupException(
             $"'{full}' is not an executable Avalonia app output. It needs a runtimeconfig, a deps file, and {PlatformMarker}.");
     }
-
-    private static FileSystemEnumerable<string> EnumerateAssemblies(string root, string fileName, EnumerationOptions options) =>
-        new(root, (ref entry) => entry.ToFullPath(), options)
-        {
-            ShouldIncludePredicate = (ref entry) =>
-                !entry.IsDirectory && entry.FileName.Equals(fileName, fileNameComparison),
-            ShouldRecursePredicate = (ref entry) => !skippedFolders.Contains(entry.FileName.ToString()),
-        };
 
     private static bool IsDebug(string directory) =>
         directory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
@@ -87,21 +70,5 @@ internal static class OutputFinder
         }
 
         return null;
-    }
-
-    private static string FindSearchRoot(string projectDir)
-    {
-        for (DirectoryInfo? dir = new(projectDir); dir is not null; dir = dir.Parent)
-        {
-            bool isRoot = Directory.Exists(Path.Combine(dir.FullName, ".git"))
-                || Directory.EnumerateFiles(dir.FullName, "*.sln").Any()
-                || Directory.EnumerateFiles(dir.FullName, "*.slnx").Any();
-            if (isRoot)
-            {
-                return dir.FullName;
-            }
-        }
-
-        return Directory.GetParent(projectDir)?.FullName ?? projectDir;
     }
 }

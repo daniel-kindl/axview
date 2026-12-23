@@ -5,7 +5,8 @@ namespace AxView.Tests.Fixtures;
 
 /// <summary>An output builder that records each build. It builds nothing.</summary>
 /// <param name="error">If set, each build fails with this message.</param>
-internal sealed class FakeOutputBuilder(string? error = null) : IOutputBuilder
+/// <param name="built">If set, called with the output of each build. It can write the files of the output.</param>
+internal sealed class FakeOutputBuilder(string? error = null, Action<AppOutput>? built = null) : IOutputBuilder
 {
     /// <summary>The line that each build reports.</summary>
     public const string BuildLine = "Ui -> Ui.dll";
@@ -23,6 +24,7 @@ internal sealed class FakeOutputBuilder(string? error = null) : IOutputBuilder
     {
         builds.Add((output, cancellation));
         progress.Report(BuildLine);
+        built?.Invoke(output);
         return error is null ? Task.CompletedTask : Task.FromException(new PreviewSetupException(error));
     }
 }

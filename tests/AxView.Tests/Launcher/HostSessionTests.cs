@@ -1,3 +1,4 @@
+using AxView.Building;
 using AxView.Hosting;
 using AxView.Protocol;
 using AxView.Resolution;
@@ -320,11 +321,111 @@ public sealed class HostSessionTests
         Assert.Empty(hosts.Runs);
     }
 
+    [Fact]
+    public async Task RunAsync_LibraryWithoutADesktopApp_BuildsAShellAppAndRunsTheHostInItAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: output =>
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui"));
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        int first = await session.RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png"));
+        int second = await session.RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png"));
+
+        Assert.Equal([0, 0], [first, second]);
+        Assert.Equal(ShellApps.AppName, Assert.Single(builder.Builds).AppName);
+        Assert.All(hosts.Runs, options => Assert.Equal("Ui", options.AssemblyName));
+        Assert.All(hosts.Runs, options => Assert.Equal(ShellApps.AppName, options.AppAssemblyName));
+    }
+
+    [Fact]
+    public async Task RunAsync_RebuildOfAShellAppFails_StartsAgainOnTheOldOutputWithTheErrorAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        string library = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, view);
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: output =>
+        {
+            if (File.Exists(Path.Combine(output.Directory, "Ui.dll")))
+            {
+                throw new PreviewSetupException("The build failed.");
+            }
+
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui");
+
+            // The project changes during the session. Thus the next build makes the shell app again.
+            File.SetLastWriteTimeUtc(library, DateTime.UtcNow.AddHours(1));
+        });
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        int exitCode = await session.RunAsync(view, null, _ => { });
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(2, builder.Builds.Count);
+        Assert.Equal([null, "The build failed."], hosts.Runs.Select(options => options.SetupError));
+        Assert.All(hosts.Runs, options => Assert.True(File.Exists(Path.Combine(options.OutputDirectory!, "Ui.dll"))));
+    }
+
+    [Fact]
+    public async Task RunAsync_LibraryWithAnUnbuiltDesktopApp_AsksForTheBuildOfTheAppAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        _ = dir.Write("repo/src/Desktop/Desktop.csproj", """
+            <Project><PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup><ItemGroup>
+              <PackageReference Include="Avalonia.Desktop" /><ProjectReference Include="../Ui/Ui.csproj" />
+            </ItemGroup></Project>
+            """);
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeOutputBuilder builder = new();
+        HostSession session = Session(
+            new FakeHostProcess(), builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(() => session.RunAsync(view, null, _ => { }));
+
+        Assert.Contains("Build the app project", error.Message, StringComparison.Ordinal);
+        Assert.Empty(builder.Builds);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheShellAppDoesNotBuild_ThrowsTheBuildErrorAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        HostSession session = Session(
+            new FakeHostProcess(),
+            new FakeOutputBuilder("The build failed."),
+            new FakeBuildDisplay(),
+            new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(() => session.RunAsync(view, null, _ => { }));
+
+        Assert.Equal("The build failed.", error.Message);
+    }
+
     private static HostSession Session(FakeHostProcess hosts) => Session(hosts, new FakeOutputBuilder());
 
     private static HostSession Session(FakeHostProcess hosts, FakeOutputBuilder builder) =>
         Session(hosts, builder, new FakeBuildDisplay());
 
     private static HostSession Session(FakeHostProcess hosts, FakeOutputBuilder builder, FakeBuildDisplay display) =>
-        new(new PreviewTargetResolver(new FakePackageSource()), hosts, builder, display, TextWriter.Null, SettingsFile);
+        Session(hosts, builder, display, new ShellApps("/none", new FakeProjectFactsReader("Not a library:"), TextWriter.Null));
+
+    private static HostSession Session(FakeHostProcess hosts, FakeOutputBuilder builder, FakeBuildDisplay display, ShellApps shellApps) =>
+        new(new PreviewTargetResolver(new FakePackageSource()), hosts, builder, shellApps, display, TextWriter.Null, SettingsFile);
 }
