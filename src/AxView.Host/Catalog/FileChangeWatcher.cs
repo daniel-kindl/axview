@@ -24,7 +24,8 @@ internal sealed class FileChangeWatcher : IDisposable
     private readonly FileSystemWatcher watcher;
     private readonly DispatcherTimer debounce;
 
-    // An event can still run after Dispose. The first thread that reads UIThread becomes its owner, so the event must not read it.
+    // An event can still run after Dispose. On Avalonia 12, the first thread that reads UIThread becomes its owner.
+    // Thus an event must not read it.
     private readonly Dispatcher dispatcher = Dispatcher.UIThread;
 
     private FileChangeWatcher(string directory, bool includeSubdirectories, Func<string, bool> isWatched, TimeSpan delay, Action changed)
