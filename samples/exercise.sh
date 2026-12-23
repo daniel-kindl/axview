@@ -33,7 +33,8 @@ expect() {
 [ -f "$axview" ] || { echo "Build AxView first: dotnet build"; exit 1; }
 mkdir -p "$output"
 dotnet build "$samples/App/Sample.App.csproj" -v quiet --nologo
-dotnet build "$samples/App/Sample.App.csproj" -v quiet --nologo -p:AvaloniaVersion=11.3.23 --artifacts-path "$output/avalonia11"
+# AxView does not search an obj folder. Thus the other commands use the build with Avalonia 12.
+dotnet build "$samples/App/Sample.App.csproj" -v quiet --nologo -p:AvaloniaVersion=11.3.23 --artifacts-path "$output/obj/avalonia11"
 
 app="$samples/App/Views/MainView.axaml"
 library="$samples/Library/Views/CardView.axaml"
@@ -43,7 +44,7 @@ expect 0 "report and tree" "main.png report.json tree.json" \
   "$app" --snapshot "$output/main.png" --report "$output/report.json" --tree "$output/tree.json"
 expect 0 "all views and the gallery" "$all" "$app" --snapshot-all "$output/all"
 expect 0 "one view on Avalonia 11" main11.png \
-  "$app" --output "$output/avalonia11/bin/Sample.App/debug" --snapshot "$output/main11.png"
+  "$app" --output "$output/obj/avalonia11/bin/Sample.App/debug" --snapshot "$output/main11.png"
 expect 0 "a library without an app" card.png "$library" --snapshot "$output/card.png"
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
