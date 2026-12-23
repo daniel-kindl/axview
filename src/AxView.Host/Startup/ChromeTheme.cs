@@ -2,8 +2,6 @@ using System.Reflection;
 
 using Avalonia.Styling;
 
-using AxView.Host.Rendering;
-
 namespace AxView.Host.Startup;
 
 /// <summary>Gives the control theme of the AxView chrome.</summary>
@@ -24,7 +22,16 @@ internal static class ChromeTheme
     {
         foreach ((string assemblyName, string typeName) in known)
         {
-            Type? type = OptionalAssembly.Load(assemblyName)?.GetType(typeName);
+            Type? type;
+            try
+            {
+                type = Assembly.Load(assemblyName).GetType(typeName);
+            }
+            catch (FileNotFoundException)
+            {
+                // The output does not contain the theme, or an assembly that the theme needs.
+                continue;
+            }
 
             // The constructor has one optional parameter: an IServiceProvider.
             ConstructorInfo? constructor = type?.GetConstructors().FirstOrDefault(c => c.GetParameters().All(p => p.IsOptional));
