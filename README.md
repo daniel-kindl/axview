@@ -58,7 +58,7 @@ The binary archive needs the .NET 10 runtime.
 
    ![A title change and a new card show in the preview after each save. A save with an error shows the error panel, and the last good preview stays. The fix brings the preview back.](docs/images/live-reload.gif)
 
-To check the setup without a window, write a snapshot: `axview Views/MainView.axaml --snapshot main.png`.
+To check the setup without the preview window, write a snapshot: `axview Views/MainView.axaml --snapshot main.png`.
 The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ## Use

@@ -87,15 +87,15 @@ MinVer reads the version from the git tags. [docs/RELEASE.md](docs/RELEASE.md) h
 The times are from a 15 GB Linux machine. The tests need no display. The exercise and run commands open a window, so they need one.
 
 - Build: `dotnet restore --locked-mode`, then `dotnet build` (about 25 s, about 5 s for a small change). The analyzers run in the build, and a warning is an error.
-- Run: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml>`. Ready when the output has `axview: rendered <file>`. Each save writes that line again. Stop: close the window, or stop the process.
-- Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of another repository, because this one has no AXAML file.
-- Exercise all views of a project: replace `--snapshot` with `--snapshot-all <dir>` (up to 1 s for each view). `summary.txt` in the folder has one line for each file.
-- Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher"` (about 6 s).
-- Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. It runs on both host builds.
+- Run: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml>`. Ready when the standard output has `axview: rendered <path in the project>`. Each good save writes that line again. A file that does not load writes `axview: error: <text>` to the standard error instead. Stop: close the window, or press Ctrl+C. If you stop only the launcher process, the host process stays.
+- Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of another repository, because this one has no AXAML file. Build that app first. When its code is newer than its output, AxView builds it, and the snapshot takes longer.
+- Exercise all views of a project: replace `--snapshot <file.png>` with `--snapshot-all <dir>` (up to 1 s for each view). `summary.txt` in the folder has one line for each file and one for the control gallery.
+- Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher&FullyQualifiedName!~PublishTests"` (about 6 s).
+- Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. The `Host` tests run on both host builds, except `PreviewWindowChromeTests` and `BuilderExtensionsTests`. The other tests run only in `tests/AxView.Tests`.
 - Chrome check: `dotnet test --filter ChromeShot`. The PNGs are in `tests/AxView.Tests/bin/Debug/net10.0/chrome-shots`.
-- Full check: `dotnet build && dotnet test --no-build && dotnet format --verify-no-changes --severity info` (about 2 min). Run it before each handoff. The tests and the format check can run at the same time after the build.
+- Full check: `dotnet restore --locked-mode && dotnet build --no-restore && dotnet test --no-build && dotnet format --verify-no-changes --severity info` (about 2 min). Run it before each handoff. The tests and the format check can run at the same time after the build.
 - Coverage: `dotnet test --collect:"XPlat Code Coverage"`.
 - Format fix: `dotnet format --severity info`.
-- Diagnose: add `--report <file.json>` to a snapshot. It has the error, its line and column, the load time and the binding errors. `--tree <file.json>` has the visual tree.
-- State: `~/.local/share/AxView/shadow` has the copies of the app outputs. You can delete it when no preview is open.
-- Oracle: `tests/`. Add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision.
+- Diagnose: add `--report <file.json>` to `--snapshot`. The report has the error, its line and column, the load time and the binding errors. `--tree <file.json>` has the visual tree of a good render. `--snapshot-all` does not accept them. On exit code 4, the launcher found no usable app output. The cause is on the standard error.
+- State: `~/.local/share/AxView/shadow` has the copies of the app outputs. You can delete it when no preview is open. `settings.json` next to `axview.dll` has the last window, theme, size and recent files. A snapshot does not read the window, theme and size.
+- Tests: add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision.
