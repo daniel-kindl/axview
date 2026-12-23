@@ -148,55 +148,34 @@ internal static class GallerySections
         SelectionMode = SelectionMode.Multiple,
         Items =
         {
-            ListBoxItem("Normal", GalleryState.Normal),
-            ListBoxItem("Pointer over", GalleryState.PointerOver),
-            ListBoxItem("Pressed", GalleryState.Pressed),
+            InState(new ListBoxItem { Content = "Normal" }, GalleryState.Normal),
+            InState(new ListBoxItem { Content = "Pointer over" }, GalleryState.PointerOver),
+            InState(new ListBoxItem { Content = "Pressed" }, GalleryState.Pressed),
             new ListBoxItem { Content = "Selected", IsSelected = true },
-            ListBoxItem("Disabled", GalleryState.Disabled),
+            InState(new ListBoxItem { Content = "Disabled" }, GalleryState.Disabled),
         },
     };
-
-    private static ListBoxItem ListBoxItem(string text, GalleryState state)
-    {
-        ListBoxItem item = new() { Content = text };
-        ControlGallery.ApplyState(item, state);
-        return item;
-    }
 
     private static TabControl TabControl() => new()
     {
         Items =
         {
             new TabItem { Header = "Selected", Content = Text },
-            TabItem("Pointer over", GalleryState.PointerOver),
-            TabItem("Disabled", GalleryState.Disabled),
+            InState(new TabItem { Header = "Pointer over" }, GalleryState.PointerOver),
+            InState(new TabItem { Header = "Disabled" }, GalleryState.Disabled),
         },
     };
-
-    private static TabItem TabItem(string text, GalleryState state)
-    {
-        TabItem item = new() { Header = text };
-        ControlGallery.ApplyState(item, state);
-        return item;
-    }
 
     private static Menu Menu() => new()
     {
         Items =
         {
             new MenuItem { Header = "Normal" },
-            MenuItem("Pointer over", GalleryState.PointerOver),
+            InState(new MenuItem { Header = "Pointer over" }, GalleryState.PointerOver),
             new MenuItem { Header = "Selected", IsSelected = true },
-            MenuItem("Disabled", GalleryState.Disabled),
+            InState(new MenuItem { Header = "Disabled" }, GalleryState.Disabled),
         },
     };
-
-    private static MenuItem MenuItem(string text, GalleryState state)
-    {
-        MenuItem item = new() { Header = text };
-        ControlGallery.ApplyState(item, state);
-        return item;
-    }
 
     private static TreeView TreeView() => new()
     {
@@ -209,18 +188,18 @@ internal static class GallerySections
                 Items =
                 {
                     new TreeViewItem { Header = "Selected", IsSelected = true },
-                    TreeViewItem("Pointer over", GalleryState.PointerOver),
-                    TreeViewItem("Disabled", GalleryState.Disabled),
+                    InState(new TreeViewItem { Header = "Pointer over" }, GalleryState.PointerOver),
+                    InState(new TreeViewItem { Header = "Disabled" }, GalleryState.Disabled),
                 },
             },
             new TreeViewItem { Header = "Collapsed", Items = { new TreeViewItem { Header = Text } } },
         },
     };
 
-    private static TreeViewItem TreeViewItem(string text, GalleryState state)
+    private static T InState<T>(T control, GalleryState state)
+        where T : Control
     {
-        TreeViewItem item = new() { Header = text };
-        ControlGallery.ApplyState(item, state);
-        return item;
+        ControlGallery.ApplyState(control, state);
+        return control;
     }
 }

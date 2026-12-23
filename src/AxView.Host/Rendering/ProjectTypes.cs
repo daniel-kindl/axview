@@ -14,10 +14,10 @@ internal static class ProjectTypes
     /// <returns>One item for each assembly. The local assembly is first.</returns>
     public static IEnumerable<(Assembly Assembly, IReadOnlyList<Type> Types)> List(Assembly localAssembly)
     {
-        yield return (localAssembly, SafeTypes(localAssembly.GetTypes));
+        yield return (localAssembly, ListOwn(localAssembly));
         foreach (AssemblyName reference in localAssembly.GetReferencedAssemblies())
         {
-            Assembly? assembly = TryLoad(reference);
+            Assembly? assembly = OptionalAssembly.Load(reference);
             if (assembly is not null)
             {
                 yield return (assembly, SafeTypes(assembly.GetExportedTypes));
@@ -25,17 +25,9 @@ internal static class ProjectTypes
         }
     }
 
-    private static Assembly? TryLoad(AssemblyName name)
-    {
-        try
-        {
-            return Assembly.Load(name);
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-    }
+    /// <summary>Gives all types of the assembly, also the types that are not public.</summary>
+    /// <param name="assembly">The assembly of a project.</param>
+    public static IReadOnlyList<Type> ListOwn(Assembly assembly) => SafeTypes(assembly.GetTypes);
 
     private static Type[] SafeTypes(Func<Type[]> getTypes)
     {

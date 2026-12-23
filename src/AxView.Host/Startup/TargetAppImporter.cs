@@ -96,26 +96,11 @@ internal static class TargetAppImporter
         return new TargetStyles(styles, resources, templates, source.RequestedThemeVariant);
     }
 
-    private static Type? FindAppType(Assembly? assembly)
-    {
-        if (assembly is null)
-        {
-            return null;
-        }
-
-        Type?[] types;
-        try
-        {
-            types = assembly.GetTypes();
-        }
-        catch (ReflectionTypeLoadException ex)
-        {
-            types = ex.Types;
-        }
-
-        return types.FirstOrDefault(t =>
-            t is { IsAbstract: false }
-            && typeof(Application).IsAssignableFrom(t)
-            && t.GetConstructor(Type.EmptyTypes) is not null);
-    }
+    private static Type? FindAppType(Assembly? assembly) =>
+        assembly is null
+            ? null
+            : ProjectTypes.ListOwn(assembly).FirstOrDefault(t =>
+                !t.IsAbstract
+                && typeof(Application).IsAssignableFrom(t)
+                && t.GetConstructor(Type.EmptyTypes) is not null);
 }

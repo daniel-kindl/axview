@@ -32,7 +32,7 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     // The target styles go only to the preview. The AxView chrome gets its own theme.
     public override void Initialize()
     {
-        Settings settings = LoadSettings();
+        Settings settings = options.LoadSettings();
 
         // The design services factory and the views can check the flag. Thus set it before they run.
         if (settings.SetDesignMode && !DesignMode.Enable())
@@ -89,8 +89,6 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     }
 
     private AppStyles ImportedAppStyles => appStyles ?? throw new InvalidOperationException("The app is not initialized.");
-
-    private Settings LoadSettings() => options.SettingsFile is null ? Settings.Default : Settings.Load(options.SettingsFile);
 
     private DesignServices LoadServices()
     {

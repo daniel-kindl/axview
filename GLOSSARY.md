@@ -56,6 +56,10 @@ _Avoid_: target, config
 The project that contains the shown AXAML file. It can be the app project or a library.
 _Avoid_: local project, current project
 
+**Shell app**:
+The small desktop app that AxView makes for a library that no desktop app uses. It is then the target app.
+_Avoid_: wrapper, dummy app, generated app
+
 **App project**:
 The project of the target app. For a library view, it is a different project from the view project.
 _Avoid_: exe project, startup project

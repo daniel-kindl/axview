@@ -34,7 +34,7 @@ internal sealed class DesignServices(IServiceProvider? provider)
     /// <exception cref="TargetInvocationException">The factory threw an exception.</exception>
     public static DesignServices Load(Assembly localAssembly)
     {
-        Type? factory = ProjectTypes.List(localAssembly).First().Types.FirstOrDefault(t => t.Name == FactoryTypeName);
+        Type? factory = ProjectTypes.ListOwn(localAssembly).FirstOrDefault(t => t.Name == FactoryTypeName);
         MethodInfo? method = factory?.GetMethod(FactoryMethodName, BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
         if (method is null || !typeof(IServiceProvider).IsAssignableFrom(method.ReturnType))
         {

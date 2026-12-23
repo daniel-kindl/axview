@@ -28,7 +28,7 @@ internal sealed record AppStyleSources(IReadOnlyList<string> Styles, IReadOnlyLi
         HashSet<string> assemblies = [.. ProjectReferences.FindProjects([libraryProject]).Append(libraryProject).Select(ProjectAssembly.ReadName)];
         return RepositoryFiles.Find(RepositoryFiles.FindRoot(libraryProject), "*.csproj")
             .Order(StringComparer.Ordinal)
-            .Where(project => ProjectReferences.FindProjects([project]).Contains(libraryProject, RepositoryFiles.PathComparer))
+            .Where(project => ProjectReferences.FindProjects([project]).Contains(libraryProject, FilePaths.Comparer))
             .SelectMany(project => ProjectSources.EnumerateFiles(Path.GetDirectoryName(project)!, "*.axaml"))
             .Select(file => Read(file, assemblies))
             .OfType<AppStyleSources>()

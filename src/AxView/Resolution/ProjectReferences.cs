@@ -1,6 +1,8 @@
 using System.Xml;
 using System.Xml.Linq;
 
+using AxView.Protocol;
+
 namespace AxView.Resolution;
 
 /// <summary>Finds the projects that other projects reference.</summary>
@@ -24,7 +26,7 @@ internal static class ProjectReferences
     /// <returns>The full path of each project once, in the order of the search. A reference to a missing file is skipped.</returns>
     public static IReadOnlyList<string> FindProjects(IEnumerable<string> projectPaths)
     {
-        HashSet<string> visited = new(projectPaths.Select(Path.GetFullPath), RepositoryFiles.PathComparer);
+        HashSet<string> visited = new(projectPaths.Select(Path.GetFullPath), FilePaths.Comparer);
         Queue<string> pending = new(visited);
         List<string> projects = [];
         while (pending.Count > 0)

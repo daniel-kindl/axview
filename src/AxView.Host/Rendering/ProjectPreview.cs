@@ -21,9 +21,6 @@ namespace AxView.Host.Rendering;
 /// </remarks>
 internal sealed class ProjectPreview : IDisposable
 {
-    private static readonly StringComparison pathComparison =
-        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
     private readonly HostOptions options;
     private readonly AppStyles appStyles;
     private readonly LivePreview livePreview;
@@ -44,7 +41,7 @@ internal sealed class ProjectPreview : IDisposable
     {
         this.options = options;
         this.appStyles = appStyles;
-        this.viewModels = new Dictionary<string, string>(viewModels, StringComparer.FromComparison(pathComparison));
+        this.viewModels = new Dictionary<string, string>(viewModels, FilePaths.Comparer);
         ViewModelTypes = ViewModelCatalog.List(projects.ViewAssembly, services);
         viewIncludes = appStyles.CreateViewIncludes();
         livePreview = new LivePreview(projects.CreateViewRenderer(services), viewIncludes);
@@ -89,10 +86,7 @@ internal sealed class ProjectPreview : IDisposable
     public bool IsStylePreview => livePreview.IsStylePreview;
 
     /// <summary>Gets the errors of the most recent load of the shown file and of its include files. Null after a good load.</summary>
-    public string? Error =>
-        livePreview.Error is null || viewIncludes.Error is null
-            ? livePreview.Error ?? viewIncludes.Error
-            : string.Join(Environment.NewLine, livePreview.Error, viewIncludes.Error);
+    public string? Error => ExceptionText.Join(livePreview.Error, viewIncludes.Error);
 
     /// <summary>Gets the errors of the app file and of its include files after the last change. Null when all load.</summary>
     /// <remarks>An app file or an include file that does not load keeps the old styles. The error stays until a fix loads.</remarks>
@@ -127,7 +121,7 @@ internal sealed class ProjectPreview : IDisposable
     public void Open(string path)
     {
         string fullPath = Path.GetFullPath(path);
-        if (Catalog.Any(f => string.Equals(f, fullPath, pathComparison)))
+        if (Catalog.Any(f => string.Equals(f, fullPath, FilePaths.Comparison)))
         {
             Show(fullPath);
             return;

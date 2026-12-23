@@ -107,7 +107,7 @@ internal sealed class AppStyles(
             }
         }
 
-        return new IncludeUpdate(isChanged, errors.Count == 0 ? null : string.Join(Environment.NewLine, errors));
+        return new IncludeUpdate(isChanged, ExceptionText.Join(errors));
     }
 
     // A copy after a change of the app file shows the changed text, not the text of the build.
@@ -157,7 +157,7 @@ internal sealed class AppStyles(
         catch (Exception ex)
         {
             // User XAML and its code can throw any exception. Keep the old styles.
-            errors.Add($"{Path.GetRelativePath(renderer.ProjectDirectory, path)}: {ExceptionText.Describe(ex)}");
+            errors.Add(ExceptionText.DescribeFile(renderer.ProjectDirectory, path, ex));
             return false;
         }
 

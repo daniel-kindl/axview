@@ -86,8 +86,7 @@ internal sealed class LivePreview : IDisposable
         catch (Exception ex)
         {
             // User XAML and its code can throw any exception. Keep the last good preview.
-            Error = ExceptionText.Describe(ex);
-            ErrorLocation = XamlLocation.Find(ex);
+            SetError(ex);
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -95,8 +94,13 @@ internal sealed class LivePreview : IDisposable
 
     private void OnUnhandledException(Exception ex)
     {
+        SetError(ex);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetError(Exception ex)
+    {
         Error = ExceptionText.Describe(ex);
         ErrorLocation = XamlLocation.Find(ex);
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 }
