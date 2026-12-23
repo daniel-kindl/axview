@@ -14,7 +14,7 @@ namespace AxView.Hosting;
 /// <remarks>
 /// If the launcher cannot prepare the file of the other project, the host starts again on the previous file.
 /// If the build fails or the user cancels it, the host starts again on the old app output.
-/// The host then shows the setup error.
+/// The host then shows the setup error. A snapshot run stops instead.
 /// </remarks>
 /// <param name="resolver">Finds the preview target of each file.</param>
 /// <param name="hostProcess">Runs each host.</param>
@@ -48,7 +48,7 @@ internal sealed class HostSession(
     /// <param name="opened">Called with each file that the session opens.</param>
     /// <param name="snapshot">The snapshot options, or null for the interactive preview.</param>
     /// <returns>The exit code of the last host.</returns>
-    /// <exception cref="PreviewSetupException">The launcher cannot prepare the first file.</exception>
+    /// <exception cref="PreviewSetupException">The launcher cannot prepare the first file, or the build before a snapshot failed.</exception>
     public async Task<int> RunAsync(string axamlPath, string? outputDir, Action<string> opened, SnapshotRequest? snapshot = null)
     {
         snapshot ??= SnapshotRequest.None;
@@ -60,7 +60,15 @@ internal sealed class HostSession(
             // A given output is the choice of the user. A found output can be older than the code.
             if ((outputDir is null) && target.IsOutputOlderThanCode())
             {
-                setupError = await TryBuildAsync(target);
+                if (snapshot.IsSnapshot)
+                {
+                    // A snapshot has no window for the build error. A PNG of the old code would look like a good result.
+                    await BuildTargetAsync(target);
+                }
+                else
+                {
+                    setupError = await TryBuildAsync(target);
+                }
             }
 
             while (true)
