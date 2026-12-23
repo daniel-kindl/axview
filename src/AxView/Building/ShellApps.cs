@@ -252,9 +252,10 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
 
     // A new framework or a new Avalonia version is in one of these files.
     private static DateTime LastProjectChange(string projectPath) =>
-        ProjectReferences.FindProjects([projectPath])
-            .Prepend(projectPath)
-            .SelectMany(project => SharedProjectFiles.FindAbove(project).Prepend(project))
+        ProjectImports.FindAll(
+            ProjectReferences.FindProjects([projectPath])
+                .Prepend(projectPath)
+                .SelectMany(project => SharedProjectFiles.FindAbove(project).Prepend(project)))
             .Max(File.GetLastWriteTimeUtc);
 
     private static string FolderNameOf(string projectPath) =>

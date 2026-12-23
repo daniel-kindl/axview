@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace AxView.Host.Rendering;
 
-/// <summary>Gives the text that the host shows for an exception of the user's XAML or code.</summary>
+/// <summary>Makes the error text that the host shows.</summary>
 internal static class ExceptionText
 {
     /// <summary>Gives the type name and the message. A reflection call shows its inner exception.</summary>

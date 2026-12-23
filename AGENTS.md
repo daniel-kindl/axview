@@ -97,5 +97,5 @@ The times are from a 15 GB Linux machine. The tests need no display. The exercis
 - Coverage: `dotnet test --collect:"XPlat Code Coverage"`.
 - Format fix: `dotnet format --severity info`.
 - Diagnose: add `--report <file.json>` to `--snapshot`. The report has the error, its line and column, the load time and the binding errors. `--tree <file.json>` has the visual tree of a good render. `--snapshot-all` does not accept them. On exit code 4, the launcher cannot prepare the preview. The cause is on the standard error.
-- State: `~/.local/share/AxView/shadow` has the copies of the app outputs. You can delete it when no preview is open. `settings.json` next to `axview.dll` has the last window, theme, size and recent files. A snapshot does not read the window, theme and size.
+- State: `~/.local/share/AxView/shadow` has the copies of the app outputs. `~/.local/share/AxView/shell` has the shell apps of libraries. You can delete both when no preview is open. `settings.json` next to `axview.dll` has the last window, theme, size and recent files. A snapshot does not read the window, theme and size.
 - Tests: add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision.
