@@ -7,7 +7,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
-- AxView previews the views of a library that no desktop app uses, for example the library of an Android app. It builds a small shell app for the library.
+- AxView previews the views of a library that no desktop app uses, for example the library of an Android app. It builds a small shell app for the library, and builds it again after a change of a project file or of a file that it imports.
 
 ### Fixed
 

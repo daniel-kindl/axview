@@ -160,6 +160,52 @@ public sealed class ShellAppsTests
         Assert.Contains("waits", log.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("../../build/Avalonia.props")]
+    [InlineData("$(MSBuildThisFileDirectory)..\\..\\build\\Avalonia.props")]
+    public async Task OpenAsync_AfterAChangeOfAnImportOfAnImport_MakesTheShellAppAgainAsync(string import)
+    {
+        using TempDir dir = new();
+        string versions = dir.Write("build/Versions.props", "<Project />");
+        _ = dir.Write("build/Avalonia.props", """<Project><Import Project="Versions.props" /></Project>""");
+        string library = dir.Write("src/Ui/Ui.csproj", $"""<Project><Import Project="{import}" /><Import Project="$(Unknown)/a.props" /></Project>""");
+        foreach (string file in Directory.EnumerateFiles(dir.Path, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1));
+        }
+
+        FakeProjectFactsReader facts = new();
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+        int readsBeforeTheChange = facts.Reads.Count;
+        File.SetLastWriteTimeUtc(versions, DateTime.UtcNow.AddHours(1));
+
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+
+        Assert.Equal(1, readsBeforeTheChange);
+        Assert.Equal(2, facts.Reads.Count);
+    }
+
+    // The old output of the previous framework must not count as the output of the new one.
+    [Fact]
+    public async Task OpenAsync_AfterANewFrameworkThatDidNotBuild_BuildsAgainAsync()
+    {
+        using TempDir dir = new();
+        string library = WriteRepository(dir);
+        FakeProjectFactsReader facts = new();
+        _ = await OpenAsync(dir, facts, library, built => _ = WriteOutput(dir, built));
+        facts.Framework = "net11.0";
+        File.SetLastWriteTimeUtc(library, DateTime.UtcNow.AddMilliseconds(1));
+        _ = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => OpenAsync(dir, facts, library, _ => throw new PreviewSetupException("The build failed.")));
+        int builds = 0;
+
+        AppOutput output = await OpenAsync(dir, facts, library, _ => builds++);
+
+        Assert.Equal(1, builds);
+        Assert.Equal("net11.0", Path.GetFileName(output.Directory));
+    }
+
     [Fact]
     public async Task OpenAsync_BrokenProjectFile_GivesASetupErrorAsync()
     {
