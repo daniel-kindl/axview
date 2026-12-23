@@ -1,6 +1,6 @@
+using System.Globalization;
 using System.Xml.Linq;
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -32,15 +32,16 @@ public sealed class AppIconTests
     public void CreateFace_HasTheStrokesAndTheColorsOfTheSvgIcon()
     {
         XDocument svg = XDocument.Load(Path.Combine(FindRepository(), "docs", "images", "icon.svg"));
-        IEnumerable<(Color, Rect)> expected = svg.Descendants()
-            .Where(element => element.Name.LocalName == "path")
-            .Select(path => (Color.Parse(path.Attribute("stroke")!.Value), Geometry.Parse(path.Attribute("d")!.Value).Bounds));
+        XElement[] paths = [.. svg.Descendants().Where(element => element.Name.LocalName == "path")];
+        IEnumerable<Color> expectedColors = paths.Select(path => Color.Parse(path.Attribute("stroke")!.Value));
         Border face = Assert.IsType<Border>(AppIcon.CreateFace(48));
 
-        IEnumerable<(Color, Rect)> actual = StrokesOf(face)
-            .Select(stroke => (Assert.IsType<SolidColorBrush>(stroke.Stroke).Color, stroke.Data!.Bounds));
+        List<ShapePath> strokes = StrokesOf(face);
 
-        Assert.Equal(expected, actual);
+        Assert.Equal([AppIcon.LetterA, AppIcon.SecondStroke], paths.Select(path => path.Attribute("d")!.Value));
+        Assert.Equal(expectedColors, strokes.Select(stroke => Assert.IsType<SolidColorBrush>(stroke.Stroke).Color));
+        double strokeWidth = double.Parse(paths[0].Parent!.Attribute("stroke-width")!.Value, CultureInfo.InvariantCulture);
+        Assert.All(strokes, stroke => Assert.Equal(strokeWidth, stroke.StrokeThickness));
         string tile = svg.Descendants().Single(element => element.Name.LocalName == "rect").Attribute("fill")!.Value;
         Assert.Equal(Color.Parse(tile), Assert.IsType<SolidColorBrush>(face.Background).Color);
     }

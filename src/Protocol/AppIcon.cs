@@ -18,8 +18,12 @@ internal static class AppIcon
     private const int Size = 64;
 
     // The geometry is on a grid of 64 units.
-    private const string LetterA = "M10.7,46.8 L24.6,17.2 L46.8,46.8 M15.6,36.9 L33,36.9";
-    private const string SecondStroke = "M51.7,25.4 L34.5,46.8";
+    /// <summary>The path data of the A.</summary>
+    public const string LetterA = "M10.7,46.8 L24.6,17.2 L46.8,46.8 M15.6,36.9 L33,36.9";
+
+    /// <summary>The path data of the second stroke of the x.</summary>
+    public const string SecondStroke = "M51.7,25.4 L34.5,46.8";
+
     private const string InkColor = "#14213D";
     private const string WhiteColor = "#FFFFFF";
     private const string CyanColor = "#4CC9F0";
