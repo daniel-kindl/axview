@@ -49,19 +49,6 @@ Read [GLOSSARY.md](GLOSSARY.md) for the project terms.
 Read [docs/agents/CODING.md](docs/agents/CODING.md) before you change C# code.
 The build checks the rules that an analyzer can check.
 
-### Commands
-
-| Task | Command |
-|---|---|
-| Restore | `dotnet restore --locked-mode` |
-| Build and lint | `dotnet build`. The analyzers run in the build, and a warning is an error. |
-| Test | `dotnet test` |
-| Coverage | `dotnet test --collect:"XPlat Code Coverage"` (coverlet collector) |
-| Format check | `dotnet format --verify-no-changes --severity info` |
-| Format fix | `dotnet format --severity info` |
-
-CI runs restore, build, test and the format check in [verify.yml](.github/workflows/verify.yml). The required check is `verify`.
-
 ### Folders and docs
 
 - Specifications: `docs/specs`.
@@ -79,20 +66,12 @@ That number is not a GitHub issue number.
 
 ### Checks
 
-Finish the task only when all of these conditions are true.
+Finish the task only when the code does the task and the full check of [Verification](#verification) passes.
 
-- The code does the task.
-- `dotnet test` passes.
-- `dotnet format --verify-no-changes --severity info` reports no changes.
+- For a host change, also run the exercise command and look at the PNG.
+- For a chrome change, also look at the PNGs of the chrome check.
 
-For a host change, render one real view.
-
-`dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>`
-
-Look at the PNG. A non-zero exit code means that the render failed.
-
-For a chrome change, run `dotnet test --filter ChromeShot`.
-Look at the PNGs in `tests/AxView.Tests/bin/Debug/net10.0/chrome-shots`.
+CI runs restore, build, test and the format check in [verify.yml](.github/workflows/verify.yml). The required check is `verify`.
 
 ### Process
 
@@ -102,3 +81,21 @@ Merge a pull request with a squash merge. The pull request title is the commit t
 Use semantic versioning.
 MinVer reads the version from the git tags. [docs/RELEASE.md](docs/RELEASE.md) has the tag rules.
 [CHANGELOG.md](CHANGELOG.md) lists the notable changes.
+
+## Verification
+
+The times are from a 15 GB Linux machine. The tests need no display. The exercise and run commands open a window, so they need one.
+
+- Build: `dotnet restore --locked-mode`, then `dotnet build` (about 25 s, about 5 s for a small change). The analyzers run in the build, and a warning is an error.
+- Run: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml>`. Ready when the output has `axview: rendered <file>`. Each save writes that line again. Stop: close the window, or stop the process.
+- Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of another repository, because this one has no AXAML file.
+- Exercise all views of a project: replace `--snapshot` with `--snapshot-all <dir>` (up to 1 s for each view). `summary.txt` in the folder has one line for each file.
+- Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher"` (about 6 s).
+- Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. It runs on both host builds.
+- Chrome check: `dotnet test --filter ChromeShot`. The PNGs are in `tests/AxView.Tests/bin/Debug/net10.0/chrome-shots`.
+- Full check: `dotnet build && dotnet test --no-build && dotnet format --verify-no-changes --severity info` (about 2 min). Run it before each handoff. The tests and the format check can run at the same time after the build.
+- Coverage: `dotnet test --collect:"XPlat Code Coverage"`.
+- Format fix: `dotnet format --severity info`.
+- Diagnose: add `--report <file.json>` to a snapshot. It has the error, its line and column, the load time and the binding errors. `--tree <file.json>` has the visual tree.
+- State: `~/.local/share/AxView/shadow` has the copies of the app outputs. You can delete it when no preview is open.
+- Oracle: `tests/`. Add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision.

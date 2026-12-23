@@ -295,7 +295,7 @@ A task that is not done is a GitHub issue. `TODO.md` is only the historical list
 [AGENTS.md](AGENTS.md) has the project facts for people and agents:
 
 - [Product](AGENTS.md#product): the launcher, the two host builds, the host protocol sources, and the two test projects.
-- [Commands](AGENTS.md#commands): restore, build, test, coverage, and the format check.
+- [Verification](AGENTS.md#verification): build, run, test, coverage, the format check, and how to find the cause of a failure.
 - [Checks](AGENTS.md#checks): the checks before a task is done, for example a snapshot of a real view after a host change.
 
 [ADR 0001](docs/adr/0001-host-protocol-as-linked-source.md) and [ADR 0002](docs/adr/0002-one-host-build-per-avalonia-major-version.md) give the reasons for the project layout.
