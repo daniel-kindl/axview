@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 
 using AxView.Host.Rendering;
@@ -18,9 +19,13 @@ internal sealed class SnapshotWindow : Window
     private const double DefaultHeight = 800;
     private const double ScreenDpi = 96;
 
+    // The window size is a number of screen pixels. A screen scale can thus change it by a part of a pixel.
+    private const double SizeTolerance = 2;
+
     private readonly PreviewScope scope;
     private readonly LivePreview? livePreview;
     private readonly bool isFullSize;
+    private Size requestedSize = new(DefaultWidth, DefaultHeight);
 
     /// <summary>Loads the file and shows its preview.</summary>
     /// <param name="renderer">The renderer of the project.</param>
@@ -51,6 +56,7 @@ internal sealed class SnapshotWindow : Window
         Height = DefaultHeight;
         scope = new PreviewScope(target);
         Content = scope;
+        AddHandler(InputElement.GotFocusEvent, (_, e) => HasFocusedView |= !ReferenceEquals(e.Source, this), handledEventsToo: true);
     }
 
     /// <summary>Gets or sets the size of the snapshot. <see cref="PreviewSize.Fit"/> gives the default window size.</summary>
@@ -65,8 +71,9 @@ internal sealed class SnapshotWindow : Window
         {
             field = value;
             bool isFit = value.Preset == PreviewSizePreset.Fit;
-            Width = isFit ? DefaultWidth : value.Width;
-            Height = isFit ? DefaultHeight : value.Height;
+            requestedSize = isFit ? new Size(DefaultWidth, DefaultHeight) : new Size(value.Width, value.Height);
+            Width = requestedSize.Width;
+            Height = requestedSize.Height;
         }
     } = PreviewSize.Fit;
 
@@ -76,6 +83,15 @@ internal sealed class SnapshotWindow : Window
     /// A control that has the full size ignores this value.
     /// </remarks>
     public bool FitsContent { get; set; }
+
+    /// <summary>Gets a value that tells if a control of the preview got the focus.</summary>
+    /// <remarks>Such a preview looks different when another window becomes active.</remarks>
+    public bool HasFocusedView { get; private set; }
+
+    /// <summary>Gets a value that tells if the open window has the size that it asked for.</summary>
+    /// <remarks>A tiling window manager makes the windows smaller when more of them are open.</remarks>
+    public bool HasRequestedSize =>
+        Math.Abs(ClientSize.Width - requestedSize.Width) <= SizeTolerance && Math.Abs(ClientSize.Height - requestedSize.Height) <= SizeTolerance;
 
     /// <summary>Gets the preview of the file, or null when the load failed or the window shows a control.</summary>
     public Control? View => livePreview?.View;

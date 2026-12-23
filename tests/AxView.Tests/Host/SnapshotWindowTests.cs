@@ -47,6 +47,22 @@ public sealed class SnapshotWindowTests
     }
 
     [AvaloniaFact]
+    public void HasFocusedView_IsTrueOnlyAfterAControlOfThePreviewGetsTheFocus()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBox {AvaloniaXmlns} Text="Hello" />""");
+        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None);
+        window.Show();
+        bool isFocusedBefore = window.HasFocusedView;
+
+        _ = Assert.IsType<TextBox>(window.View).Focus();
+
+        Assert.False(isFocusedBefore);
+        Assert.True(window.HasFocusedView);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Save_WithAPreviewSize_WritesAPngOfThatSize()
     {
         using TempDir dir = new();

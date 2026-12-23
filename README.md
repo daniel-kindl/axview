@@ -264,6 +264,7 @@ When a package is missing, AxView restores it with `dotnet restore`.
 The preview runs in a copy of the app output. Thus a build of the app can replace the files while the preview is open.
 The copy is in `AxView/shadow` in the local application data folder, for example `%LOCALAPPDATA%\AxView\shadow` on Windows.
 The first start copies the full output. A later start copies only the changed files.
+The folder also has a JIT profile, `axview-host.jitprofile`. It makes the next start faster.
 Each app output has one copy for each AxView window that is open at the same time.
 You can delete the folder when no preview is open.
 

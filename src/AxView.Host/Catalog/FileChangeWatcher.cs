@@ -14,14 +14,20 @@ internal sealed class FileChangeWatcher : IDisposable
     private static readonly StringComparison pathComparison =
         OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
+    // An editor writes one file in a few milliseconds. The reader tries again when the file is still locked.
+    private static readonly TimeSpan axamlDelay = TimeSpan.FromMilliseconds(40);
+
+    // A code change stops the host and starts a build. Thus wait for the end of a save of many files.
+    private static readonly TimeSpan codeDelay = TimeSpan.FromMilliseconds(150);
+
     private readonly Func<string, bool> isWatched;
     private readonly FileSystemWatcher watcher;
     private readonly DispatcherTimer debounce;
 
-    private FileChangeWatcher(string directory, bool includeSubdirectories, Func<string, bool> isWatched, Action changed)
+    private FileChangeWatcher(string directory, bool includeSubdirectories, Func<string, bool> isWatched, TimeSpan delay, Action changed)
     {
         this.isWatched = isWatched;
-        debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        debounce = new DispatcherTimer { Interval = delay };
         debounce.Tick += (_, _) =>
         {
             debounce.Stop();
@@ -50,6 +56,7 @@ internal sealed class FileChangeWatcher : IDisposable
             Path.GetDirectoryName(fullPath)!,
             includeSubdirectories: false,
             changedPath => string.Equals(changedPath, fullPath, pathComparison),
+            axamlDelay,
             changed);
     }
 
@@ -63,6 +70,7 @@ internal sealed class FileChangeWatcher : IDisposable
             fullDirectory,
             includeSubdirectories: true,
             changedPath => ProjectSources.IsCodeFile(fullDirectory, changedPath),
+            codeDelay,
             changed);
     }
 
@@ -76,6 +84,7 @@ internal sealed class FileChangeWatcher : IDisposable
             fullDirectory,
             includeSubdirectories: true,
             changedPath => ProjectSources.IsAxamlFile(fullDirectory, changedPath),
+            axamlDelay,
             changed);
     }
 

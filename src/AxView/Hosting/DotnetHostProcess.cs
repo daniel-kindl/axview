@@ -61,7 +61,10 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
         string hostPath = HostPath(toolDirectory, target.Output.ReadAvaloniaVersion());
         using OutputShadow shadow = OutputShadow.Create(target.Output, shadowRoot);
         ProcessStartInfo info = new(DotnetHost.Path()) { UseShellExecute = false };
-        foreach (string argument in Arguments(hostPath, shadow.Output, options))
+
+        // The lock of the shadow folder also protects the profile file.
+        HostOptions hostOptions = options with { JitProfileDirectory = shadow.Output.Directory };
+        foreach (string argument in Arguments(hostPath, shadow.Output, hostOptions))
         {
             info.ArgumentList.Add(argument);
         }
