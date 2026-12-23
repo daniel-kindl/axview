@@ -40,6 +40,36 @@ public sealed class AppStylesTests
     }
 
     [AvaloniaFact]
+    public void AddResourcesTo_GivesTheResourcesOfTheAppStylesButNotTheStyles()
+    {
+        using TempDir dir = new();
+        TargetStyles target = new([new Styles { Resources = { ["Spacing"] = 32.0 } }], new ResourceDictionary(), [], null);
+        AppStyles appStyles = new(target, () => target, [Renderer(dir)]);
+        Application app = new();
+
+        appStyles.AddResourcesTo(app);
+
+        Assert.True(app.TryGetResource("Spacing", null, out object? spacing));
+        Assert.Equal(32.0, spacing);
+        Assert.Empty(Assert.IsType<Styles>(Assert.Single(app.Styles)));
+    }
+
+    [AvaloniaFact]
+    public void AddResourcesTo_ResourceOfTheAppWinsOverTheResourceOfAStyle()
+    {
+        using TempDir dir = new();
+        TargetStyles target = new(
+            [new Styles { Resources = { ["Spacing"] = 32.0 } }], new ResourceDictionary { ["Spacing"] = 8.0 }, [], null);
+        AppStyles appStyles = new(target, () => target, [Renderer(dir)]);
+        Application app = new();
+
+        appStyles.AddResourcesTo(app);
+
+        Assert.True(app.TryGetResource("Spacing", null, out object? spacing));
+        Assert.Equal(8.0, spacing);
+    }
+
+    [AvaloniaFact]
     public void Update_ChangedStyleInclude_UpdatesEachCopyAndTheAppStyles()
     {
         using TempDir dir = new();

@@ -141,6 +141,7 @@ It also writes `summary.txt`, with one tab-separated line for each file:
 ```text
 ok      Views/Main.axaml
 FAIL    Views/Broken.axaml    The error text, on one line
+skip    App.axaml    The app file has no view.
 ```
 
 A failed file does not stop the run.
@@ -150,6 +151,8 @@ The line then has the names of the files in the place of the path:
 ```text
 FAIL    (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
 ```
+
+AxView skips the app file, and each style or resource file without a `Design.PreviewWith` control. A skipped file does not change the exit code.
 
 `--tree` writes the visual tree of the `--snapshot` view, for agents and scripts.
 The file is one line of JSON, with one object for each visual:

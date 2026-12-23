@@ -75,10 +75,16 @@ internal sealed class AppStyles(
     /// <remarks>A render of a view with it loads the changed include files in place of the compiled includes.</remarks>
     public ChangedIncludes CreateViewIncludes() => new(renderers, buildTexts);
 
-    /// <summary>Gives the app a live copy of the app resources only.</summary>
+    /// <summary>Gives the app a live copy of the app resources only, also of the resources in the app styles.</summary>
     /// <remarks>Code that reads Application.Current finds them. For example, a StaticResource of a style root does.</remarks>
     /// <param name="app">The app that gets the resources.</param>
-    public void AddResourcesTo(Application app) => app.Styles.Add(new Styles { Resources = CreateCopy().Resources });
+    public void AddResourcesTo(Application app)
+    {
+        // A dictionary reads only the resources of a merged style. Thus the styles do not apply to the chrome.
+        // The last dictionary wins. In an app, the app resources win too.
+        TargetStyles copy = CreateCopy();
+        app.Styles.Add(new Styles { Resources = new ResourceDictionary { MergedDictionaries = { copy.Styles, copy.Resources } } });
+    }
 
     /// <summary>Gives the app a live copy of the app styles, resources, and data templates.</summary>
     /// <param name="app">The app that gets the copy.</param>
