@@ -39,7 +39,7 @@ internal static class OutputFinder
 
     public static AppOutput FromDirectory(string directory, string assemblyName)
     {
-        string full = Path.GetFullPath(directory);
+        string full = RepositoryFiles.ReplaceLinksAbove(Path.GetFullPath(directory));
         if (!File.Exists(Path.Combine(full, assemblyName + ".dll")))
         {
             throw new PreviewSetupException($"'{full}' does not contain '{assemblyName}.dll'.");

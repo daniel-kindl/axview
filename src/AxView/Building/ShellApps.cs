@@ -39,7 +39,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
 
     /// <summary>Gets the root folder of the current user.</summary>
     public static string DefaultRoot =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AxView", "shell");
+        PhysicalFolder.Resolve(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AxView", "shell"));
 
     /// <summary>Tells if the output is the output of a shell app.</summary>
     /// <param name="output">An app output.</param>

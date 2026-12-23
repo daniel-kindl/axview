@@ -26,6 +26,80 @@ public sealed class PreviewTargetResolverTests
         Assert.Equal(FakePackageSource.LoaderPath, target.LoaderPath);
     }
 
+    // MSBuild keeps full paths. A build with another path of the same project deletes the output.
+    [Fact]
+    public void Resolve_ProjectThroughALink_GivesThePathsWithoutTheLink()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string axaml = AppFixture.WriteProject(dir, "Ui");
+        string link = Path.Combine(dir.Path, "link");
+        _ = Directory.CreateSymbolicLink(link, Path.Combine(dir.Path, "src"));
+        PreviewTargetResolver resolver = new(new FakePackageSource());
+        PreviewTarget expected = resolver.Resolve(axaml, outputDir: null);
+
+        PreviewTarget found = resolver.Resolve(Path.Combine(link, "Ui", "Views", "Main.axaml"), outputDir: null);
+
+        Assert.Equal(expected.AxamlPath, found.AxamlPath);
+        Assert.Equal(expected.ProjectDirectory, found.ProjectDirectory);
+        Assert.Equal(expected.Output, found.Output);
+    }
+
+    // The app references the library through the link. The app is not above the target of the link.
+    [Fact]
+    public void Resolve_ProjectFolderIsALinkInTheRepository_FindsTheAppOfTheRepository()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        _ = dir.Write("repo/App.sln");
+        _ = dir.Write("repo/App/App.csproj", "<Project />");
+        string output = AppFixture.WriteAppOutput(dir, "repo/App/bin/Debug/net9.0", "App", "Ui");
+        _ = dir.Write("disk/shared/Ui/Ui.csproj", "<Project />");
+        _ = dir.Write("disk/shared/Ui/Main.axaml");
+        string link = Path.Combine(dir.Path, "repo", "Ui");
+        _ = Directory.CreateSymbolicLink(link, Path.Combine(dir.Path, "disk", "shared", "Ui"));
+
+        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
+            .Resolve(Path.Combine(link, "Main.axaml"), outputDir: null);
+
+        Assert.Equal(link, target.ProjectDirectory);
+        Assert.Equal(output, target.Output.Directory);
+    }
+
+    [Fact]
+    public void Resolve_LinkOutsideEachRepositoryToAProject_GivesTheProjectInItsRepository()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string axaml = AppFixture.WriteProject(dir, "Ui");
+        _ = dir.Write("src/Ui.sln");
+        string link = Path.Combine(dir.Path, "links", "shortcut");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        _ = Directory.CreateSymbolicLink(link, Path.Combine(dir.Path, "src", "Ui"));
+
+        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
+            .Resolve(Path.Combine(link, "Views", "Main.axaml"), outputDir: null);
+
+        Assert.Equal(axaml, target.AxamlPath);
+    }
+
+    // The target of the link can be in no project.
+    [Fact]
+    public void Resolve_LinkInsideAProject_KeepsTheProject()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string axaml = AppFixture.WriteProject(dir, "Ui");
+        _ = dir.Write("shared/Card.axaml");
+        string project = Path.GetDirectoryName(Path.GetDirectoryName(axaml))!;
+        _ = Directory.CreateSymbolicLink(Path.Combine(project, "Shared"), Path.Combine(dir.Path, "shared"));
+
+        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
+            .Resolve(Path.Combine(project, "Shared", "Card.axaml"), outputDir: null);
+
+        Assert.Equal(Path.Combine("Shared", "Card.axaml"), Path.GetRelativePath(target.ProjectDirectory, target.AxamlPath));
+    }
+
     [Fact]
     public void Resolve_AppWithoutATheme_GivesTheSimpleThemeOfTheAppVersionToTheHost()
     {

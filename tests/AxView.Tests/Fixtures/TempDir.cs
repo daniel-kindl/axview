@@ -1,11 +1,16 @@
+using AxView.Resolution;
+
 namespace AxView.Tests.Fixtures;
 
 internal sealed class TempDir : IDisposable
 {
     public TempDir()
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "axview-tests", Guid.NewGuid().ToString("N"));
-        _ = Directory.CreateDirectory(Path);
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "axview-tests", Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(path);
+
+        // The temporary folder of macOS is behind a link, and AxView gives paths without links.
+        Path = PhysicalFolder.Resolve(path);
     }
 
     public string Path { get; }
