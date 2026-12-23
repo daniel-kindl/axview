@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
 
@@ -339,6 +340,46 @@ public sealed class SnapshotRunnerTests
         Assert.Equal(ExitReason.Ok, reason);
         Assert.Equal(expectedWindows, windows);
         Assert.Equal([expectedWidth, expectedWidth], [first.Size.Width, second.Size.Width]);
+    }
+
+    // The gallery uses all styles and resources of the app. Its error must not stop the run before the files.
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_SnapshotAllWithAnErrorInTheGallery_FailsButStillRendersTheFilesAsync(bool isInJob)
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/A.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+        bool isGallery = true;
+        TargetStyles CreateTarget()
+        {
+            InvalidOperationException error = new("No gallery.");
+            if (isGallery && !isInJob)
+            {
+                isGallery = false;
+                throw error;
+            }
+
+            if (isGallery)
+            {
+                isGallery = false;
+                Dispatcher.UIThread.Post(() => throw error);
+            }
+
+            return TargetStyles.None;
+        }
+
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
+
+        ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = output });
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        Assert.True(File.Exists(Path.Combine(output, "Views", "A.png")));
+        string[] summary = await File.ReadAllLinesAsync(Path.Combine(output, "summary.txt"));
+        Assert.Equal("ok\tViews/A.axaml", summary[0]);
+        Assert.StartsWith("FAIL\t(control gallery)\t", summary[1], StringComparison.Ordinal);
+        Assert.Contains("No gallery.", summary[1], StringComparison.Ordinal);
     }
 
     // A small screen makes each window smaller. The window of the gallery is without others, and tells that size.
