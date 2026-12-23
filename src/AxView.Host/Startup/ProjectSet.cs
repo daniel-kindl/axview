@@ -51,7 +51,7 @@ internal sealed class ProjectSet
         return new ProjectSet(
             Assembly.Load(options.AssemblyName),
             options.ProjectDirectory,
-            TryLoad(options.AppAssemblyName),
+            options.AppAssemblyName is null ? null : OptionalAssembly.Load(options.AppAssemblyName),
             options.AppProjectDirectory,
             referencedDirectories,
             [.. LoadReferencedProjects(referencedDirectories)]);
@@ -81,29 +81,11 @@ internal sealed class ProjectSet
         foreach (string directory in directories)
         {
             string? project = Directory.EnumerateFiles(directory, "*.csproj").FirstOrDefault();
-            Assembly? assembly = project is null ? null : TryLoad(ProjectAssembly.ReadNameOrFileName(project));
+            Assembly? assembly = project is null ? null : OptionalAssembly.Load(ProjectAssembly.ReadNameOrFileName(project));
             if (assembly is not null)
             {
                 yield return (directory, assembly);
             }
-        }
-    }
-
-    // A project that the app output does not contain has no assembly to load.
-    private static Assembly? TryLoad(string? assemblyName)
-    {
-        if (assemblyName is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return Assembly.Load(assemblyName);
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
         }
     }
 }

@@ -5,13 +5,14 @@ using AxView.Resolution;
 
 namespace AxView.Hosting;
 
-/// <summary>Runs the host for one file. Starts the host again in these conditions:</summary>
-/// <list type="bullet">
-/// <item>The user opens a file of another project.</item>
-/// <item>A code file of the project changes. The session builds the app before the next host.</item>
-/// </list>
-/// <para>When a code file is newer than the found app output, the session builds the app before the first host.</para>
+/// <summary>Runs the host for one file, and starts it again when the preview needs another process.</summary>
 /// <remarks>
+/// The session starts the host again in these conditions:
+/// <list type="bullet">
+/// <item><description>The user opens a file of another project.</description></item>
+/// <item><description>A code file of the project changes. The session builds the app before the next host.</description></item>
+/// </list>
+/// When a code file is newer than the found app output, the session builds the app before the first host.
 /// If the launcher cannot prepare the file of the other project, the host starts again on the previous file.
 /// If the build fails or the user cancels it, the host starts again on the old app output.
 /// The host then shows the setup error. A snapshot run stops instead.

@@ -124,7 +124,7 @@ internal sealed class PreviewWindow : Window
             }
         };
 
-        Button expandSidebarButton = CreateSidebarButton(ChromeIcon.Collapse, "Expand the sidebar", -90);
+        Button expandSidebarButton = CreateSidebarButton("Expand the sidebar", -90);
         expandSidebarButton.Click += (_, _) => SetSidebarCollapsed(false);
         expandSidebarGroup = new StackPanel
         {
@@ -206,9 +206,9 @@ internal sealed class PreviewWindow : Window
     }
 
     // The chevron of the collapse icon points down. The angle turns it to the side.
-    private static Button CreateSidebarButton(ChromeIcon icon, string tip, double angle)
+    private static Button CreateSidebarButton(string tip, double angle)
     {
-        Button button = ChromeControls.CreateIconButton(icon, tip);
+        Button button = ChromeControls.CreateIconButton(ChromeIcon.Collapse, tip);
         if (button.Content is PathIcon pathIcon)
         {
             pathIcon.RenderTransform = new RotateTransform(angle);
@@ -242,7 +242,7 @@ internal sealed class PreviewWindow : Window
         ToolTip.SetTip(projectName, options.ProjectDirectory);
         Button openButton = ChromeControls.CreateIconButton(ChromeIcon.Open, "Open an AXAML file");
         openButton.Click += async (_, _) => await OpenAsync();
-        Button collapseButton = CreateSidebarButton(ChromeIcon.Collapse, "Collapse the sidebar", 90);
+        Button collapseButton = CreateSidebarButton("Collapse the sidebar", 90);
         collapseButton.Click += (_, _) => SetSidebarCollapsed(true);
         StackPanel buttons = new() { Orientation = Orientation.Horizontal, Children = { openButton, collapseButton } };
         DockPanel.SetDock(buttons, Dock.Right);

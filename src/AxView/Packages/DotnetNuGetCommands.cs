@@ -29,17 +29,13 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
     {
         string dir = RestoreRoot();
         _ = Directory.CreateDirectory(dir);
-        ProcessStartInfo info = new(DotnetHost.Path())
+        ProcessStartInfo info = new(DotnetHost.Path(), ["nuget", "locals", "global-packages", "--list"])
         {
             WorkingDirectory = dir,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        info.ArgumentList.Add("nuget");
-        info.ArgumentList.Add("locals");
-        info.ArgumentList.Add("global-packages");
-        info.ArgumentList.Add("--list");
         using Process? process = Process.Start(info);
         if (process is null)
         {
@@ -72,9 +68,7 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
             """);
 
         Console.Error.WriteLine($"axview: restoring {packageId} {version} ...");
-        ProcessStartInfo info = new(DotnetHost.Path()) { WorkingDirectory = dir, UseShellExecute = false };
-        info.ArgumentList.Add("restore");
-        info.ArgumentList.Add("--nologo");
+        ProcessStartInfo info = new(DotnetHost.Path(), ["restore", "--nologo"]) { WorkingDirectory = dir, UseShellExecute = false };
         using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start 'dotnet restore'.");
         process.WaitForExit();
         if (process.ExitCode != 0)

@@ -28,24 +28,21 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
     /// <inheritdoc />
     public async Task<ProjectFacts> ReadAsync(string projectPath)
     {
-        // The folder of the project selects its global.json and its NuGet config.
-        ProcessStartInfo info = new(DotnetHost.Path())
-        {
-            WorkingDirectory = Path.GetDirectoryName(projectPath),
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
         string[] arguments =
         [
             "msbuild", projectPath, "-nologo", "-t:Restore",
             "-getProperty:TargetFramework", "-getProperty:TargetFrameworks", "-getProperty:MSBuildProjectExtensionsPath",
             $"-getProperty:{SdkFrameworkProperty}",
         ];
-        foreach (string argument in arguments)
+
+        // The folder of the project selects its global.json and its NuGet config.
+        ProcessStartInfo info = new(DotnetHost.Path(), arguments)
         {
-            info.ArgumentList.Add(argument);
-        }
+            WorkingDirectory = Path.GetDirectoryName(projectPath),
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
 
         using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start dotnet msbuild.");
         Task<string> error = process.StandardError.ReadToEndAsync();

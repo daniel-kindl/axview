@@ -2,7 +2,7 @@ using AxView.Protocol;
 
 namespace AxView.Resolution;
 
-/// <summary>Finds the project that owns an AXAML file, and the names the runtime uses for it.</summary>
+/// <summary>Finds the project that owns an AXAML file, and the project that builds an app output.</summary>
 internal static class ProjectFinder
 {
     public static string FindProject(string axamlPath)

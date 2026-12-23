@@ -11,7 +11,7 @@ namespace AxView.Protocol;
 /// <param name="AppAssemblyName">The assembly of the target app, if it is not the project assembly.</param>
 /// <param name="LoaderPath">The XAML loader assembly.</param>
 /// <param name="SnapshotPath">If set, the host saves one PNG to this path and exits.</param>
-/// <param name="HandOffFile">If set, the host writes a <see cref="HandOff"/> here before a project switch.</param>
+/// <param name="HandOffFile">If set, the host writes a <see cref="HandOff"/> here before a project switch or a rebuild.</param>
 /// <param name="SetupError">
 /// If set, the host shows this error. The launcher cannot prepare the file, or the build of the app failed.
 /// </param>
@@ -102,6 +102,9 @@ internal sealed record HostOptions(
     /// <summary>Gets the folders of the referenced projects. The list is empty when there are none.</summary>
     public IReadOnlyList<string> ReferencedProjectDirectories =>
         ReferencedProjects?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+    /// <summary>Reads the settings file. Gives <see cref="Settings.Default"/> when the options name none.</summary>
+    public Settings LoadSettings() => SettingsFile is null ? Settings.Default : Settings.Load(SettingsFile);
 
     /// <summary>Makes sure that the snapshot options select one host mode. The launcher and the host use the same check.</summary>
     /// <param name="request">The snapshot options of the command line.</param>

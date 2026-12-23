@@ -16,7 +16,7 @@ internal sealed class IncludeFiles(IReadOnlyList<PreviewRenderer> projects)
     private readonly List<string> errors = [];
 
     /// <summary>Gets the errors since the last <see cref="ClearErrors"/>, one per line. Null when there is none.</summary>
-    public string? Error => errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
+    public string? Error => ExceptionText.Join(errors);
 
     /// <summary>Tells if the element is a <c>StyleInclude</c>, a <c>ResourceInclude</c>, or a <c>MergeResourceInclude</c>.</summary>
     /// <param name="element">An element of an AXAML file.</param>
@@ -94,7 +94,7 @@ internal sealed class IncludeFiles(IReadOnlyList<PreviewRenderer> projects)
     /// <param name="path">The file.</param>
     /// <param name="ex">The cause of the error.</param>
     public void AddError(string path, Exception ex) =>
-        errors.Add($"{Path.GetRelativePath(ProjectOf(path).ProjectDirectory, path)}: {ExceptionText.Describe(ex)}");
+        errors.Add(ExceptionText.DescribeFile(ProjectOf(path).ProjectDirectory, path, ex));
 
     // The project with the longest folder that contains the file. A referenced project can sit inside another project.
     private PreviewRenderer ProjectOf(string file) =>

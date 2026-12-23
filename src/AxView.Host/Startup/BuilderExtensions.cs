@@ -3,6 +3,8 @@ using System.Reflection;
 
 using Avalonia;
 
+using AxView.Host.Rendering;
+
 namespace AxView.Host.Startup;
 
 /// <summary>Applies well-known AppBuilder extensions when the target app ships them.</summary>
@@ -23,17 +25,8 @@ internal static class BuilderExtensions
     {
         foreach ((string assemblyName, string methodName) in known)
         {
-            Assembly assembly;
-            try
-            {
-                assembly = Assembly.Load(assemblyName);
-            }
-            catch (FileNotFoundException)
-            {
-                continue;
-            }
-
-            MethodInfo? method = FindExtension(assembly, methodName);
+            Assembly? assembly = OptionalAssembly.Load(assemblyName);
+            MethodInfo? method = assembly is null ? null : FindExtension(assembly, methodName);
             if (method is null)
             {
                 continue;

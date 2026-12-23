@@ -1,6 +1,7 @@
 using System.Xml;
 using System.Xml.Linq;
 
+using AxView.Protocol;
 using AxView.Resolution;
 
 namespace AxView.Building;
@@ -29,7 +30,7 @@ internal static class DesktopApps
     private static bool IsAppFor(string project, string viewProject)
     {
         IReadOnlyList<string> references = ProjectReferences.FindProjects([project]);
-        return (RepositoryFiles.PathComparer.Equals(project, viewProject) || references.Contains(viewProject, RepositoryFiles.PathComparer))
+        return (FilePaths.Comparer.Equals(project, viewProject) || references.Contains(viewProject, FilePaths.Comparer))
             && FilesOf(project).Any(HasAppOutputType)
             && references.Prepend(project).SelectMany(FilesOf).Any(ReferencesDesktopPackage);
     }

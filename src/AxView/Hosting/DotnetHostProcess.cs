@@ -62,12 +62,7 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
     {
         string hostPath = HostPath(toolDirectory, target.Output.ReadAvaloniaVersion());
         using OutputShadow shadow = OutputShadow.Create(target.Output, shadowRoot);
-        ProcessStartInfo info = new(DotnetHost.Path()) { UseShellExecute = false };
-        foreach (string argument in Arguments(hostPath, shadow.Output, options))
-        {
-            info.ArgumentList.Add(argument);
-        }
-
+        ProcessStartInfo info = new(DotnetHost.Path(), Arguments(hostPath, shadow.Output, options)) { UseShellExecute = false };
         using Process host = Process.Start(info) ?? throw new PreviewSetupException("Cannot start the preview host.");
         await host.WaitForExitAsync();
         return host.ExitCode;

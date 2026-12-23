@@ -11,7 +11,7 @@ internal sealed class PreviewTargetResolver(IPackageSource packageSource)
     private const string ChromeThemePackage = "Avalonia.Themes.Simple";
 
     /// <param name="axamlPath">The file to preview.</param>
-    /// <param name="outputDir">The app output to use, or null to find the most recent one.</param>
+    /// <param name="outputDir">The app output to use, or null to find one. See <see cref="OutputFinder"/>.</param>
     /// <exception cref="PreviewSetupException">The launcher cannot prepare the file.</exception>
     public PreviewTarget Resolve(string axamlPath, string? outputDir)
     {

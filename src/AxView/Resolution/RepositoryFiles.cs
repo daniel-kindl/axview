@@ -1,14 +1,13 @@
 using System.IO.Enumeration;
 
+using AxView.Protocol;
+
 namespace AxView.Resolution;
 
 /// <summary>Finds files in the repository of a project.</summary>
 internal static class RepositoryFiles
 {
-    private static readonly bool isCaseIgnored = !OperatingSystem.IsLinux();
-
-    /// <summary>Compares two paths with the rule of the operating system for upper and lower case.</summary>
-    public static StringComparer PathComparer { get; } = isCaseIgnored ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private static readonly bool isCaseIgnored = FilePaths.Comparison == StringComparison.OrdinalIgnoreCase;
 
     // These folders can contain many thousands of files, and never an app output or a project.
     private static readonly HashSet<string> skippedFolders = new(StringComparer.OrdinalIgnoreCase) { ".git", "node_modules", "obj" };

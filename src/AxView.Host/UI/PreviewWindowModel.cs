@@ -25,8 +25,6 @@ internal sealed class PreviewWindowModel : IDisposable
     private const string TitlePrefix = "AxView - ";
 
     private static readonly FileListEntry galleryEntry = new(GalleryTitle, GalleryDetail, null, FileKind.Gallery);
-    private static readonly StringComparison pathComparison =
-        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
     private readonly HostOptions options;
     private readonly ProjectPreview preview;
@@ -34,7 +32,7 @@ internal sealed class PreviewWindowModel : IDisposable
     private readonly Action<int> shutdown;
 
     // A filter change lists the entries again. The cache keeps the files from a read for each key press.
-    private readonly Dictionary<string, FileKind> fileKinds = new(StringComparer.FromComparison(pathComparison));
+    private readonly Dictionary<string, FileKind> fileKinds = new(FilePaths.Comparer);
     private string filter = string.Empty;
     private bool isGalleryShown;
 
@@ -61,13 +59,12 @@ internal sealed class PreviewWindowModel : IDisposable
         this.shutdown = shutdown;
         OutputDirectory = options.OutputDirectory ?? Path.GetDirectoryName(projects.ViewAssembly.Location) ?? string.Empty;
         Styles = appStyles.CreateCopy();
-        Settings = options.SettingsFile is null ? Settings.Default : Settings.Load(options.SettingsFile);
+        Settings = options.LoadSettings();
         preview = new ProjectPreview(options, projects, services, appStyles, Settings.ViewModels);
         preview.Changed += (_, _) => ShowItem(null);
         preview.Failed += (_, error) => ShowItem(error);
         preview.StopRequested += (_, handOff) => Stop(handOff);
         preview.RefreshCatalog();
-        fileKinds.Clear();
         UpdateEntries();
         preview.Show(options.AxamlPath);
         if (options.SetupError is not null)
@@ -98,7 +95,7 @@ internal sealed class PreviewWindowModel : IDisposable
     public FileListEntry? SelectedEntry =>
         isGalleryShown
             ? Entries.FirstOrDefault(e => e.IsGallery)
-            : Entries.FirstOrDefault(e => string.Equals(e.RelativePath, RelativePath(preview.FilePath), pathComparison));
+            : Entries.FirstOrDefault(e => string.Equals(e.RelativePath, RelativePath(preview.FilePath), FilePaths.Comparison));
 
     /// <summary>Gets the control of the shown item: the last good preview of the file, or the gallery.</summary>
     public Control? Content { get; private set; }
@@ -220,12 +217,6 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Stops the watches and the live preview.</summary>
     public void Dispose() => preview.Dispose();
 
-    private static string? Join(params string?[] errors)
-    {
-        List<string> found = [.. errors.OfType<string>()];
-        return found.Count == 0 ? null : string.Join(Environment.NewLine, found);
-    }
-
     private FileListEntry FileEntry(string path)
     {
         string relativePath = RelativePath(path);
@@ -273,7 +264,7 @@ internal sealed class PreviewWindowModel : IDisposable
         Title = TitlePrefix + GalleryTitle;
         Content = ControlGallery.Create([Styles.Styles], Styles.Resources);
         IsDataContextMissing = false;
-        Error = Join(message, preview.StylesError);
+        Error = ExceptionText.Join(message, preview.StylesError);
         IsLastGoodRenderShown = false;
         Status = Error is null ? GalleryTitle : $"Error {DateTime.Now:HH:mm:ss}   {GalleryTitle}";
     }
@@ -283,7 +274,7 @@ internal sealed class PreviewWindowModel : IDisposable
         Title = TitlePrefix + RelativePath(preview.FilePath);
         Content = preview.View;
         IsDataContextMissing = preview.View is { DataContext: null } && !preview.IsStylePreview;
-        Error = Join(message, preview.Error, preview.StylesError);
+        Error = ExceptionText.Join(message, preview.Error, preview.StylesError);
         IsLastGoodRenderShown = (Error is not null) && (preview.View is not null);
         if (Error is null)
         {

@@ -11,9 +11,6 @@ namespace AxView.Host.Catalog;
 /// </remarks>
 internal sealed class FileChangeWatcher : IDisposable
 {
-    private static readonly StringComparison pathComparison =
-        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
     // An editor writes one file in a few milliseconds. The reader tries again when the file is still locked.
     private static readonly TimeSpan axamlDelay = TimeSpan.FromMilliseconds(40);
 
@@ -59,7 +56,7 @@ internal sealed class FileChangeWatcher : IDisposable
         return new FileChangeWatcher(
             Path.GetDirectoryName(fullPath)!,
             includeSubdirectories: false,
-            changedPath => string.Equals(changedPath, fullPath, pathComparison),
+            changedPath => string.Equals(changedPath, fullPath, FilePaths.Comparison),
             axamlDelay,
             changed);
     }
