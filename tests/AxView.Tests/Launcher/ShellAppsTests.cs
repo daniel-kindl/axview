@@ -161,10 +161,11 @@ public sealed class ShellAppsTests
     }
 
     [Fact]
-    public async Task OpenAsync_BrokenProjectFile_GivesASetupErrorAsync()
+    public async Task OpenAsync_FolderThatCannotExist_GivesASetupErrorAsync()
     {
         using TempDir dir = new();
-        string library = dir.Write("src/Ui.csproj", "<Project");
+        string library = dir.Write("src/Ui.csproj", "<Project />");
+        _ = dir.Write("shell", "a file in place of the folder");
 
         PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
             () => OpenAsync(dir, new FakeProjectFactsReader(), library));

@@ -68,7 +68,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
 
             return output;
         }
-        catch (Exception ex) when (ex is XmlException or JsonException or KeyNotFoundException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or IOException or UnauthorizedAccessException)
         {
             throw new PreviewSetupException($"Cannot make a shell app for '{fullProject}': {ex.Message}");
         }
