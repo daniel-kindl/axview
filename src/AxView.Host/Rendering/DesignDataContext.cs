@@ -41,7 +41,7 @@ internal static partial class DesignDataContext
     /// <item><description>A <c>d:DataContext</c> with a <c>d:DesignInstance</c>. It also goes when its type is not found.</description></item>
     /// <item><description>A <c>Design.DataContext</c> element.</description></item>
     /// </list>
-    /// A changed or removed part keeps its number of lines. This keeps the line numbers of later load errors correct.
+    /// Blank text replaces a removed part. A changed part keeps its number of lines. This keeps the place of later load errors correct.
     /// </remarks>
     public static string PrepareForLoader(string xaml, Func<string, string, Type?> findType)
     {
@@ -52,17 +52,17 @@ internal static partial class DesignDataContext
             Type? type = value.Success ? FindClrType(xaml, value.Groups["prefix"].Value, value.Groups["name"].Value, findType) : null;
             if (type is null || !IsCreatable(type))
             {
-                return NewLinesOf(match);
+                return BlankOf(match);
             }
 
             hasInstance = true;
             string quote = match.Groups["q"].Value;
-            return $"DataContext={quote}{{{ExtensionPrefix}:DesignInstance {{{XamlPrefix}:Type {value.Value}}}}}{quote}{NewLinesOf(match)}";
+            return $"DataContext={quote}{{{ExtensionPrefix}:DesignInstance {{{XamlPrefix}:Type {value.Value}}}}}{quote}{LaterLinesOf(BlankOf(match))}";
         });
         string creatable = DesignElement().Replace(withInstances, match =>
         {
             Type? type = FindClrType(xaml, match.Groups["prefix"].Value, match.Groups["name"].Value, findType);
-            return type is null || IsCreatable(type) ? match.Value : NewLinesOf(match);
+            return type is null || IsCreatable(type) ? match.Value : BlankOf(match);
         });
         return hasInstance ? DeclareExtensionNamespaces(creatable) : creatable;
     }
@@ -105,7 +105,14 @@ internal static partial class DesignDataContext
         }
     }
 
-    private static string NewLinesOf(Match match) => new('\n', match.Value.Count(c => c == '\n'));
+    // The text after the part keeps its line and its column.
+    private static string BlankOf(Match match) => string.Concat(match.Value.Select(c => c is '\r' or '\n' ? c : ' '));
+
+    private static string LaterLinesOf(string blank)
+    {
+        int lineEnd = blank.IndexOf('\n', StringComparison.Ordinal);
+        return lineEnd < 0 ? string.Empty : blank[lineEnd..];
+    }
 
     private static bool IsCreatable(Type type) => type.GetConstructor(Type.EmptyTypes) is not null;
 

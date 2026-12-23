@@ -50,10 +50,12 @@ public sealed class ProgramTests
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }
 
-    [Fact]
-    public void Main_RejectsASnapshotWithoutAFile()
+    [Theory]
+    [InlineData("--snapshot", "shot.png")]
+    [InlineData("--output", "bin")]
+    public void Main_RejectsAnOptionWithoutAFile(string key, string value)
     {
-        int exitCode = Program.Main(["--snapshot", "shot.png"]);
+        int exitCode = Program.Main([key, value]);
 
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }
@@ -62,6 +64,7 @@ public sealed class ProgramTests
     [Theory]
     [InlineData("Main.axaml", "--snaphot", "shot.png")]
     [InlineData("Main.axaml", "--snapshot")]
+    [InlineData("Main.axaml", "--snapshot", "--fit-content")]
     [InlineData("--snapshot", "shot.png", "Main.axaml", "--size")]
     [InlineData("Main.axaml", "Other.axaml")]
     public void Main_RejectsAnArgumentThatItDoesNotUse(params string[] args)

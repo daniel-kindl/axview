@@ -29,5 +29,19 @@ public sealed class DesignDataContextTests
         Assert.Equal(LineOf(Xaml, "<TextBlock"), LineOf(prepared, "<TextBlock"));
     }
 
+    [Theory]
+    [InlineData("""<TextBlock d:DataContext="{d:DesignInstance vm:Missing}" Margin="abc" />""")]
+    [InlineData("<TextBlock d:DataContext=\"{d:DesignInstance\r\n  vm:Missing}\" Margin=\"abc\" />")]
+    public void PrepareForLoader_RemovedInstance_KeepsThePlaceOfTheNextAttribute(string xaml)
+    {
+        ArgumentNullException.ThrowIfNull(xaml);
+
+        string prepared = DesignDataContext.PrepareForLoader(xaml, (_, _) => null);
+
+        Assert.DoesNotContain("d:DesignInstance", prepared, StringComparison.Ordinal);
+        Assert.Equal(xaml.IndexOf("Margin", StringComparison.Ordinal), prepared.IndexOf("Margin", StringComparison.Ordinal));
+        Assert.Equal(LineOf(xaml, "Margin"), LineOf(prepared, "Margin"));
+    }
+
     private static int LineOf(string text, string part) => text[..text.IndexOf(part, StringComparison.Ordinal)].Count(c => c == '\n');
 }
