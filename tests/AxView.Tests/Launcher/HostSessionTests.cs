@@ -128,6 +128,25 @@ public sealed class HostSessionTests
     }
 
     [Fact]
+    public async Task RunAsync_FailedSwitchThenRebuild_KeepsTheGivenOutputAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string first = AppFixture.WriteProject(dir, "First");
+        string givenOutput = AppFixture.WriteAppOutput(dir, "src/First/bin/Release/net9.0", "First", "First");
+        _ = dir.Write("src/Unbuilt/Unbuilt.csproj", "<Project />");
+        string unbuilt = dir.Write("src/Unbuilt/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.SwitchProject, nextFile: unbuilt);
+        hosts.Enqueue(ExitReason.Rebuild, nextFile: first);
+        hosts.Enqueue(ExitReason.Ok);
+
+        _ = await Session(hosts).RunAsync(first, givenOutput, _ => { });
+
+        Assert.Equal([givenOutput, givenOutput, givenOutput], hosts.Runs.Select(options => options.OutputDirectory));
+    }
+
+    [Fact]
     public async Task RunAsync_StopsWhenTheHostAsksForASwitchWithoutAHandOffAsync()
     {
         using TempDir dir = new();

@@ -56,16 +56,16 @@ internal sealed record AppStyleSources(IReadOnlyList<string> Styles, IReadOnlyLi
 
         string? variant = root.Attribute("RequestedThemeVariant")?.Value;
         return new AppStyleSources(
-            Includes(root, "StyleInclude", assemblies),
-            Includes(root, "ResourceInclude", assemblies),
+            Includes(root, ["StyleInclude"], assemblies),
+            Includes(root, ["ResourceInclude", "MergeResourceInclude"], assemblies),
             themeVariants.Contains(variant) ? variant : null);
     }
 
     // An include of one theme variant must not apply to the other variant.
     // The host of an avares URI is the name of the assembly. Uri.Host changes the case of the letters.
-    private static List<string> Includes(XElement root, string element, HashSet<string> assemblies) =>
+    private static List<string> Includes(XElement root, HashSet<string> elements, HashSet<string> assemblies) =>
         [.. root.Descendants()
-            .Where(e => e.Name.LocalName == element && !e.Ancestors(e.Name.Namespace + "ResourceDictionary.ThemeDictionaries").Any())
+            .Where(e => elements.Contains(e.Name.LocalName) && !e.Ancestors(e.Name.Namespace + "ResourceDictionary.ThemeDictionaries").Any())
             .Select(e => e.Attribute("Source")?.Value)
             .OfType<string>()
             .Where(source => assemblies.Any(name => source.StartsWith($"avares://{name}/", StringComparison.OrdinalIgnoreCase)))];

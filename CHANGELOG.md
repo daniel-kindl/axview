@@ -15,6 +15,11 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A `StaticResource` of a view finds the resources in the style files of the app, for example in a `StyleInclude` theme.
 - A task that the shutdown cancels does not change the exit code of a good snapshot or of a rebuild.
 - When the app does not build, a snapshot stops with exit code 4. Before, it showed the old output and could give exit code 0.
+- AxView rejects an unknown option, an option without a value, a second file, and a snapshot without a file. The exit code is 2. Before, it ignored them and could open the preview window instead of a snapshot.
+- A broken project file does not stop AxView during a rebuild. The preview shows the build error.
+- When a switch to another project fails, AxView keeps the app output of `--output`.
+- A load error has the correct line number when a `d:DesignInstance` has more than one line.
+- A rename of a C# file to another extension starts a rebuild.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
 
 ### Changed

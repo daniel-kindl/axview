@@ -62,8 +62,12 @@ internal static class Program
                 case "-h" or "--help":
                     Console.WriteLine(Usage);
                     return 0;
+                case string option when option.StartsWith('-'):
+                    return RejectArguments($"'{option}' is not an option, or its value is missing.");
+                case string file when axaml is not null:
+                    return RejectArguments($"AxView opens one file. '{file}' is the second file.");
                 default:
-                    axaml ??= args[i];
+                    axaml = args[i];
                     break;
             }
         }
@@ -78,13 +82,16 @@ internal static class Program
         }
         catch (ArgumentException ex)
         {
-            Console.Error.WriteLine($"axview: {ex.Message}");
-            Console.Error.WriteLine(Usage);
-            return (int)ExitReason.BadArguments;
+            return RejectArguments(ex.Message);
         }
 
         if (axaml is null)
         {
+            if (request.IsSnapshot)
+            {
+                return RejectArguments("A snapshot needs an AXAML file.");
+            }
+
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
 
@@ -107,6 +114,13 @@ internal static class Program
             Console.Error.WriteLine($"axview: {ex.Message}");
             return (int)ExitReason.SetupFailed;
         }
+    }
+
+    private static int RejectArguments(string message)
+    {
+        Console.Error.WriteLine($"axview: {message}");
+        Console.Error.WriteLine(Usage);
+        return (int)ExitReason.BadArguments;
     }
 
     private static AppBuilder BuildAvaloniaApp() =>

@@ -6,7 +6,7 @@ namespace AxView.Host.Catalog;
 
 /// <summary>Raises one change on the UI thread after a burst of file system events for the watched files.</summary>
 /// <remarks>
-/// Editors often save by writing a temporary file and renaming it, so the watcher also accepts renames.
+/// Editors often save by writing a temporary file and renaming it, so the watcher also accepts renames, by the old or the new name.
 /// A deleted code file also changes the build, so the watcher also accepts deletes.
 /// </remarks>
 internal sealed class FileChangeWatcher : IDisposable
@@ -99,7 +99,8 @@ internal sealed class FileChangeWatcher : IDisposable
 
     private void OnEvent(object sender, FileSystemEventArgs e)
     {
-        if (isWatched(Path.GetFullPath(e.FullPath)))
+        bool isOldNameWatched = e is RenamedEventArgs renamed && isWatched(Path.GetFullPath(renamed.OldFullPath));
+        if (isOldNameWatched || isWatched(Path.GetFullPath(e.FullPath)))
         {
             dispatcher.Post(() =>
             {

@@ -38,10 +38,10 @@ internal static partial class DesignDataContext
     /// <c>DataContext</c> with a <see cref="DesignInstanceExtension"/>. The root then declares the extension namespace.
     /// These parts go when their type has no parameterless constructor:
     /// <list type="bullet">
-    /// <item><description>A <c>d:DataContext</c> with a <c>d:DesignInstance</c>.</description></item>
+    /// <item><description>A <c>d:DataContext</c> with a <c>d:DesignInstance</c>. It also goes when its type is not found.</description></item>
     /// <item><description>A <c>Design.DataContext</c> element.</description></item>
     /// </list>
-    /// Blank text replaces a removed part. This keeps the line numbers of later load errors correct.
+    /// A changed or removed part keeps its number of lines. This keeps the line numbers of later load errors correct.
     /// </remarks>
     public static string PrepareForLoader(string xaml, Func<string, string, Type?> findType)
     {
@@ -52,17 +52,17 @@ internal static partial class DesignDataContext
             Type? type = value.Success ? FindClrType(xaml, value.Groups["prefix"].Value, value.Groups["name"].Value, findType) : null;
             if (type is null || !IsCreatable(type))
             {
-                return new string(' ', match.Length);
+                return NewLinesOf(match);
             }
 
             hasInstance = true;
             string quote = match.Groups["q"].Value;
-            return $"DataContext={quote}{{{ExtensionPrefix}:DesignInstance {{{XamlPrefix}:Type {value.Value}}}}}{quote}";
+            return $"DataContext={quote}{{{ExtensionPrefix}:DesignInstance {{{XamlPrefix}:Type {value.Value}}}}}{quote}{NewLinesOf(match)}";
         });
         string creatable = DesignElement().Replace(withInstances, match =>
         {
             Type? type = FindClrType(xaml, match.Groups["prefix"].Value, match.Groups["name"].Value, findType);
-            return type is null || IsCreatable(type) ? match.Value : new string('\n', match.Value.Count(c => c == '\n'));
+            return type is null || IsCreatable(type) ? match.Value : NewLinesOf(match);
         });
         return hasInstance ? DeclareExtensionNamespaces(creatable) : creatable;
     }
@@ -104,6 +104,8 @@ internal static partial class DesignDataContext
             root.Styles.Add(Design.GetDesignStyle(root));
         }
     }
+
+    private static string NewLinesOf(Match match) => new('\n', match.Value.Count(c => c == '\n'));
 
     private static bool IsCreatable(Type type) => type.GetConstructor(Type.EmptyTypes) is not null;
 

@@ -23,4 +23,14 @@ public sealed class ProjectAssemblyTests
 
         Assert.Equal("My.App", ProjectAssembly.ReadName(project));
     }
+
+    // A session reads the project again before a rebuild. The user can be in the middle of an edit.
+    [Fact]
+    public void ReadName_OfABrokenProject_GivesTheFileName()
+    {
+        using TempDir dir = new();
+        string project = dir.Write("App/My.App.csproj", "<Project><PropertyGroup>");
+
+        Assert.Equal("My.App", ProjectAssembly.ReadName(project));
+    }
 }
