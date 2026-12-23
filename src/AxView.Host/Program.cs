@@ -39,7 +39,7 @@ internal static class Program
         {
             if (e.ExceptionObject is Exception ex)
             {
-                Environment.Exit((int)BackgroundErrors.Report(options, ex, Console.Error));
+                Environment.Exit(BackgroundErrors.ExitCodeOf(options, ex, Console.Error, PreviewApp.ExitCode));
             }
         };
 

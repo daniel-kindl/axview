@@ -22,6 +22,9 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     // Give layout, bindings, and image loads time to settle before the snapshot.
     private static readonly TimeSpan snapshotDelay = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>Gets the exit code of the app. Null before the app exits. The shutdown of the dispatcher comes after it.</summary>
+    public static int? ExitCode { get; private set; }
+
     private DesignServices services = DesignServices.None;
     private AppStyles? appStyles;
 
@@ -62,6 +65,7 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            desktop.Exit += (_, e) => ExitCode = e.ApplicationExitCode;
             if (options.Mode == HostMode.Preview)
             {
                 desktop.MainWindow = new PreviewWindow(options, Projects, notes, services, ImportedAppStyles);

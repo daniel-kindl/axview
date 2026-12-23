@@ -44,6 +44,38 @@ public sealed class BackgroundErrorsTests
         Assert.Equal($"InvalidOperationException: {Message}", report.GetProperty("Error").GetString());
     }
 
+    [Fact]
+    public void ExitCodeOf_ACancellationAfterTheExitOfTheApp_KeepsTheExitCodeOfTheApp()
+    {
+        using StringWriter error = new();
+
+        int exitCode = BackgroundErrors.ExitCodeOf(
+            Options("Main.axaml"), new TaskCanceledException(), error, (int)ExitReason.Rebuild);
+
+        Assert.Equal((int)ExitReason.Rebuild, exitCode);
+        Assert.Empty(error.ToString());
+    }
+
+    [Fact]
+    public void ExitCodeOf_ACancellationBeforeTheExitOfTheApp_IsAnError()
+    {
+        int exitCode = BackgroundErrors.ExitCodeOf(Options("Main.axaml"), new TaskCanceledException(), TextWriter.Null, null);
+
+        Assert.Equal((int)ExitReason.RenderFailed, exitCode);
+    }
+
+    [Fact]
+    public void ExitCodeOf_AnotherErrorAfterTheExitOfTheApp_IsAnError()
+    {
+        using StringWriter error = new();
+
+        int exitCode = BackgroundErrors.ExitCodeOf(
+            Options("Main.axaml"), new InvalidOperationException(Message), error, (int)ExitReason.Ok);
+
+        Assert.Equal((int)ExitReason.RenderFailed, exitCode);
+        Assert.Contains(Message, error.ToString(), StringComparison.Ordinal);
+    }
+
     private static HostOptions Options(string axamlPath) =>
         new(axamlPath, Path.GetDirectoryName(axamlPath) ?? string.Empty, "Ui", null, "loader.dll", null, null);
 }
