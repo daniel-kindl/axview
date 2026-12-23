@@ -364,6 +364,33 @@ public sealed class SnapshotRunnerTests
     }
 
     [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithFilesWithoutAView_SkipsThemAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        _ = dir.Write("Controls/Badge.axaml", $"""<TextBlock {AvaloniaXmlns} Text="1" />""");
+        _ = dir.Write("App.axaml", $"<Application {AvaloniaXmlns} />");
+        _ = dir.Write("Theme/Colors.axaml", $"<ResourceDictionary {AvaloniaXmlns} />");
+        _ = dir.Write(
+            "Theme/Shown.axaml", $"<Styles {AvaloniaXmlns}><Design.PreviewWith><TextBlock /></Design.PreviewWith></Styles>");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output });
+
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Equal(
+            [
+                "skip\tApp.axaml\tThe app file has no view.",
+                "ok\tControls/Badge.axaml",
+                "skip\tTheme/Colors.axaml\tNo Design.PreviewWith control.",
+                "ok\tTheme/Shown.axaml",
+                "ok\tViews/Hello.axaml",
+                "ok\t(control gallery)",
+            ],
+            await File.ReadAllLinesAsync(Path.Combine(output, "summary.txt")));
+    }
+
+    [AvaloniaFact]
     public async Task RunAsync_SnapshotAll_SharesTheSettleTimeBetweenFilesAsync()
     {
         using TempDir dir = new();

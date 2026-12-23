@@ -27,12 +27,14 @@ namespace AxView.Host.UI;
 /// <code>
 /// ok    Views/Main.axaml
 /// FAIL  Views/Broken.axaml    The error text, on one line
+/// skip  App.axaml    The app file has no view.
 /// ok    (control gallery)
 /// </code>
 /// A failed file does not stop the run. An error that occurs one time, in some files together, has its own line:
 /// <code>
 /// FAIL  (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
 /// </code>
+/// A skipped file has no PNG, and does not make the run fail. See <see cref="SnapshotSkip"/>.
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
@@ -131,22 +133,51 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     {
         string projectDirectory = options.ProjectDirectory;
         _ = Directory.CreateDirectory(outputDirectory);
+        string NameOf(string file) => Path.GetRelativePath(projectDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
         StringBuilder summary = new();
         bool isGood = true;
-        foreach (string[] files in AxamlCatalog.List(projectDirectory).Chunk(BatchSize))
+        IReadOnlyList<string> catalog = AxamlCatalog.List(projectDirectory);
+        Dictionary<string, string> skipReasons = [];
+        foreach (string file in catalog)
         {
-            string[] names = [.. files.Select(file => Path.GetRelativePath(projectDirectory, file).Replace(Path.DirectorySeparatorChar, '/'))];
-            string[] pngs = [.. names.Select(name => Path.Combine(outputDirectory, Path.ChangeExtension(name, ".png")))];
-            (IReadOnlyList<string?> errors, string? lostError) = await SaveBatchAsync(files, pngs, options);
+            if (SnapshotSkip.FindReason(file) is string reason)
+            {
+                skipReasons[file] = reason;
+            }
+        }
+
+        Dictionary<string, string?> errors = [];
+        List<(string Name, string Error)> lostErrors = [];
+        foreach (string[] files in catalog.Where(file => !skipReasons.ContainsKey(file)).Chunk(BatchSize))
+        {
+            string[] pngs = [.. files.Select(file => Path.Combine(outputDirectory, Path.ChangeExtension(NameOf(file), ".png")))];
+            (IReadOnlyList<string?> batchErrors, string? lostError) = await SaveBatchAsync(files, pngs, options);
             for (int i = 0; i < files.Length; i++)
             {
-                isGood &= AddSummaryLine(summary, names[i], errors[i]);
+                errors[files[i]] = batchErrors[i];
             }
 
             if (lostError is not null)
             {
-                isGood &= AddSummaryLine(summary, $"(one of {string.Join(", ", names)})", lostError);
+                lostErrors.Add(($"(one of {string.Join(", ", files.Select(NameOf))})", lostError));
             }
+        }
+
+        foreach (string file in catalog)
+        {
+            if (skipReasons.TryGetValue(file, out string? skipReason))
+            {
+                _ = summary.AppendLine(CultureInfo.InvariantCulture, $"skip\t{NameOf(file)}\t{skipReason}");
+            }
+            else
+            {
+                isGood &= AddSummaryLine(summary, NameOf(file), errors[file]);
+            }
+        }
+
+        foreach ((string name, string error) in lostErrors)
+        {
+            isGood &= AddSummaryLine(summary, name, error);
         }
 
         TargetStyles galleryTarget = createTarget();
