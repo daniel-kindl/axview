@@ -20,7 +20,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - When a switch to another project fails, AxView keeps the app output of `--output`.
 - A load error has the correct place when a `d:DesignInstance` has more than one line.
 - A rename of a C# file to another extension starts a rebuild.
-- A project folder behind a symbolic link works, for example `/home` on Fedora Atomic. Before, a build with the other path of the same folder could delete the app output or fail.
+- A repository behind a symbolic link works, for example in `/home` on Fedora Atomic. Before, a build with the other path of the same repository could delete the app output or fail.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
 
 ### Changed

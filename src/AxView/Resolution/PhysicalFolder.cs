@@ -7,22 +7,6 @@ namespace AxView.Resolution;
 /// </remarks>
 internal static class PhysicalFolder
 {
-    /// <summary>Replaces each symbolic link in the path of the project folder that contains the file or folder.</summary>
-    /// <remarks>A link inside the project stays, for example a <c>bin</c> folder on another disk. Its target can be in no project.</remarks>
-    /// <param name="path">The full path of a file or a folder. It can be in no project.</param>
-    public static string ResolveProjectFolder(string path)
-    {
-        for (string? folder = Path.GetDirectoryName(path); folder is not null; folder = Path.GetDirectoryName(folder))
-        {
-            if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.csproj").Any())
-            {
-                return Path.Combine(Resolve(folder), Path.GetRelativePath(folder, path));
-            }
-        }
-
-        return path;
-    }
-
     /// <summary>Replaces each symbolic link in the path. A part that does not exist stays the same.</summary>
     /// <param name="directory">The path of a folder.</param>
     public static string Resolve(string directory)

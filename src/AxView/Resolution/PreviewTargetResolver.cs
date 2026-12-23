@@ -21,7 +21,7 @@ internal sealed class PreviewTargetResolver(IPackageSource packageSource)
             throw new PreviewSetupException($"File not found: '{fullPath}'.");
         }
 
-        string viewPath = PhysicalFolder.ResolveProjectFolder(fullPath);
+        string viewPath = RepositoryFiles.ReplaceLinksAbove(fullPath);
         string project = ProjectFinder.FindProject(viewPath);
         string assemblyName = ProjectAssembly.ReadNameOrFileName(project);
         AppOutput output = outputDir is null
