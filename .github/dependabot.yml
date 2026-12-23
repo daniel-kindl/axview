@@ -36,6 +36,12 @@ updates:
       # Avalonia.Headless.XUnit 12.2 fails test discovery on xunit v3 4.
       - dependency-name: "xunit.v3"
         versions: [">= 4.0.0"]
+    groups:
+      # One pull request for all Avalonia packages.
+      # The lock file of tests/AxView.Host11.Tests also records these versions. That pull request may need a manual update of it.
+      avalonia:
+        patterns:
+          - "Avalonia*"
   - package-ecosystem: github-actions
     directory: /
     commit-message:
