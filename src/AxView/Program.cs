@@ -32,28 +32,28 @@ internal static class Program
         {
             switch (args[i])
             {
-                case "--output" when i + 1 < args.Length:
+                case "--output" when HasValue(args, i):
                     outputDir = args[++i];
                     break;
-                case "--snapshot" when i + 1 < args.Length:
+                case "--snapshot" when HasValue(args, i):
                     snapshot = Path.GetFullPath(args[++i]);
                     break;
-                case "--snapshot-all" when i + 1 < args.Length:
+                case "--snapshot-all" when HasValue(args, i):
                     snapshotAll = Path.GetFullPath(args[++i]);
                     break;
-                case "--view-model" when i + 1 < args.Length:
+                case "--view-model" when HasValue(args, i):
                     viewModel = args[++i];
                     break;
-                case "--size" when i + 1 < args.Length:
+                case "--size" when HasValue(args, i):
                     sizeText = args[++i];
                     break;
-                case "--theme" when i + 1 < args.Length:
+                case "--theme" when HasValue(args, i):
                     themeText = args[++i];
                     break;
-                case "--tree" when i + 1 < args.Length:
+                case "--tree" when HasValue(args, i):
                     tree = Path.GetFullPath(args[++i]);
                     break;
-                case "--report" when i + 1 < args.Length:
+                case "--report" when HasValue(args, i):
                     report = Path.GetFullPath(args[++i]);
                     break;
                 case "--fit-content":
@@ -62,8 +62,12 @@ internal static class Program
                 case "-h" or "--help":
                     Console.WriteLine(Usage);
                     return 0;
+                case string option when option.StartsWith('-'):
+                    return RejectArguments($"'{option}' is not an option, or its value is missing.");
+                case string file when axaml is not null:
+                    return RejectArguments($"AxView opens one file. '{file}' is the second file.");
                 default:
-                    axaml ??= args[i];
+                    axaml = args[i];
                     break;
             }
         }
@@ -78,13 +82,16 @@ internal static class Program
         }
         catch (ArgumentException ex)
         {
-            Console.Error.WriteLine($"axview: {ex.Message}");
-            Console.Error.WriteLine(Usage);
-            return (int)ExitReason.BadArguments;
+            return RejectArguments(ex.Message);
         }
 
         if (axaml is null)
         {
+            if (request.IsSnapshot || (outputDir is not null))
+            {
+                return RejectArguments("The options need an AXAML file.");
+            }
+
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
 
@@ -107,6 +114,17 @@ internal static class Program
             Console.Error.WriteLine($"axview: {ex.Message}");
             return (int)ExitReason.SetupFailed;
         }
+    }
+
+    // The next option is not a value. Without this rule, a missing file name gives a file with the name of the option.
+    private static bool HasValue(string[] args, int index) =>
+        (index + 1 < args.Length) && !args[index + 1].StartsWith("--", StringComparison.Ordinal);
+
+    private static int RejectArguments(string message)
+    {
+        Console.Error.WriteLine($"axview: {message}");
+        Console.Error.WriteLine(Usage);
+        return (int)ExitReason.BadArguments;
     }
 
     private static AppBuilder BuildAvaloniaApp() =>

@@ -6,7 +6,7 @@ namespace AxView.Host.Catalog;
 
 /// <summary>Raises one change on the UI thread after a burst of file system events for the watched files.</summary>
 /// <remarks>
-/// Editors often save by writing a temporary file and renaming it, so the watcher also accepts renames.
+/// Editors often save by writing a temporary file and renaming it, so the watcher also accepts renames, by the old or the new name.
 /// A deleted code file also changes the build, so the watcher also accepts deletes.
 /// </remarks>
 internal sealed class FileChangeWatcher : IDisposable
@@ -24,7 +24,8 @@ internal sealed class FileChangeWatcher : IDisposable
     private readonly FileSystemWatcher watcher;
     private readonly DispatcherTimer debounce;
 
-    // An event can still run after Dispose. The first thread that reads UIThread becomes its owner, so the event must not read it.
+    // An event can still run after Dispose. On Avalonia 12, the first thread that reads UIThread becomes its owner.
+    // Thus an event must not read it.
     private readonly Dispatcher dispatcher = Dispatcher.UIThread;
 
     private FileChangeWatcher(string directory, bool includeSubdirectories, Func<string, bool> isWatched, TimeSpan delay, Action changed)
@@ -99,7 +100,8 @@ internal sealed class FileChangeWatcher : IDisposable
 
     private void OnEvent(object sender, FileSystemEventArgs e)
     {
-        if (isWatched(Path.GetFullPath(e.FullPath)))
+        bool isOldNameWatched = e is RenamedEventArgs renamed && isWatched(Path.GetFullPath(renamed.OldFullPath));
+        if (isOldNameWatched || isWatched(Path.GetFullPath(e.FullPath)))
         {
             dispatcher.Post(() =>
             {

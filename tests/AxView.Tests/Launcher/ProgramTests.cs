@@ -49,4 +49,28 @@ public sealed class ProgramTests
 
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }
+
+    [Theory]
+    [InlineData("--snapshot", "shot.png")]
+    [InlineData("--output", "bin")]
+    public void Main_RejectsAnOptionWithoutAFile(string key, string value)
+    {
+        int exitCode = Program.Main([key, value]);
+
+        Assert.Equal((int)ExitReason.BadArguments, exitCode);
+    }
+
+    // An ignored option opens the preview window. A script that wants a snapshot then waits forever.
+    [Theory]
+    [InlineData("Main.axaml", "--snaphot", "shot.png")]
+    [InlineData("Main.axaml", "--snapshot")]
+    [InlineData("Main.axaml", "--snapshot", "--fit-content")]
+    [InlineData("--snapshot", "shot.png", "Main.axaml", "--size")]
+    [InlineData("Main.axaml", "Other.axaml")]
+    public void Main_RejectsAnArgumentThatItDoesNotUse(params string[] args)
+    {
+        int exitCode = Program.Main(args);
+
+        Assert.Equal((int)ExitReason.BadArguments, exitCode);
+    }
 }

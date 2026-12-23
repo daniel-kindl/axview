@@ -1,3 +1,4 @@
+using System.Xml;
 using System.Xml.Linq;
 
 namespace AxView.Protocol;
@@ -16,5 +17,20 @@ internal static class ProjectAssembly
             .Select(e => e.Value.Trim())
             .LastOrDefault(v => v.Length > 0 && !v.Contains("$(", StringComparison.Ordinal));
         return name ?? Path.GetFileNameWithoutExtension(projectPath);
+    }
+
+    /// <summary>Gives the same name as <see cref="ReadName"/>. A broken project file gives the file name without the extension.</summary>
+    /// <param name="projectPath">A .csproj file.</param>
+    /// <remarks>The user can be in the middle of an edit of the file. The build of the project reports the problem.</remarks>
+    public static string ReadNameOrFileName(string projectPath)
+    {
+        try
+        {
+            return ReadName(projectPath);
+        }
+        catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException)
+        {
+            return Path.GetFileNameWithoutExtension(projectPath);
+        }
     }
 }

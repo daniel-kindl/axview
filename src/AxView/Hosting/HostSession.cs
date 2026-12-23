@@ -119,8 +119,8 @@ internal sealed class HostSession(
                     else
                     {
                         // The given output belongs to the first project only.
+                        target = await OpenAsync(handOff.NextFile, outputDir: null, opened);
                         outputDir = null;
-                        target = await OpenAsync(handOff.NextFile, outputDir, opened);
                     }
                 }
                 catch (PreviewSetupException ex)

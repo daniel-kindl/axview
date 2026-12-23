@@ -36,6 +36,22 @@ public sealed class ProjectPreviewTests
     }
 
     [AvaloniaFact]
+    public void CodeFile_RenamedToAnotherExtension_RequestsARebuild()
+    {
+        using TempDir view = new();
+        using TempDir library = new();
+        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        string code = library.Write("Library.cs", "class Library { }");
+        using ProjectPreview preview = Create(Options(view, file, library));
+        preview.Show(file);
+
+        File.Move(code, code + ".off");
+
+        HandOff request = Assert.IsType<HandOff>(WaitForStop(preview));
+        Assert.Equal(ExitReason.Rebuild, request.Reason);
+    }
+
+    [AvaloniaFact]
     public void Open_FileOfAnotherProject_SavesAHandOffToThatFile()
     {
         using TempDir view = new();

@@ -81,7 +81,7 @@ internal sealed class ProjectSet
         foreach (string directory in directories)
         {
             string? project = Directory.EnumerateFiles(directory, "*.csproj").FirstOrDefault();
-            Assembly? assembly = project is null ? null : TryLoad(ProjectAssembly.ReadName(project));
+            Assembly? assembly = project is null ? null : TryLoad(ProjectAssembly.ReadNameOrFileName(project));
             if (assembly is not null)
             {
                 yield return (directory, assembly);

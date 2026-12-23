@@ -9,7 +9,8 @@ namespace AxView.Building;
 /// <summary>Reads the facts of a project with <c>dotnet msbuild</c> and from the assets file of NuGet.</summary>
 /// <remarks>
 /// MSBuild writes the properties as JSON:
-/// <code>{ "Properties": { "TargetFramework": "net10.0", "TargetFrameworks": "", "MSBuildProjectExtensionsPath": "/src/Ui/obj/" } }</code>
+/// <code>{ "Properties": { "TargetFramework": "net10.0", "TargetFrameworks": "", "MSBuildProjectExtensionsPath": "/src/Ui/obj/",
+/// "BundledNETCoreAppTargetFrameworkVersion": "10.0" } }</code>
 /// NuGet writes <c>project.assets.json</c> to the extensions path. The property <c>ProjectAssetsFile</c> is empty for a project with
 /// more than one framework. The assets file has an object <c>targets</c> with one object for each framework.
 /// Each name in that object is <c>package/version</c>.
@@ -19,9 +20,10 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
     private const string AvaloniaLibraryPrefix = "Avalonia/";
     private const string AssetsFileName = "project.assets.json";
 
-    // A library for .NET Standard runs on each .NET.
     private const string StandardPrefix = "netstandard";
-    private const string FrameworkForStandard = "net10.0";
+
+    // The version of .NET that belongs to the SDK, for example 10.0.
+    private const string SdkFrameworkProperty = "BundledNETCoreAppTargetFrameworkVersion";
 
     /// <inheritdoc />
     public async Task<ProjectFacts> ReadAsync(string projectPath)
@@ -38,6 +40,7 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
         [
             "msbuild", projectPath, "-nologo", "-t:Restore",
             "-getProperty:TargetFramework", "-getProperty:TargetFrameworks", "-getProperty:MSBuildProjectExtensionsPath",
+            $"-getProperty:{SdkFrameworkProperty}",
         ];
         foreach (string argument in arguments)
         {
@@ -67,7 +70,8 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
         JsonElement properties = document.RootElement.GetProperty("Properties");
         string[] frameworks = $"{properties.GetProperty("TargetFramework").GetString()};{properties.GetProperty("TargetFrameworks").GetString()}"
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        string framework = SelectFramework(frameworks) ?? throw new PreviewSetupException(
+        string sdkFramework = $"net{properties.GetProperty(SdkFrameworkProperty).GetString()}";
+        string framework = SelectFramework(frameworks, sdkFramework) ?? throw new PreviewSetupException(
             $"'{projectPath}' has no target framework for a desktop app, only '{string.Join(';', frameworks)}'. " +
             "Move the view to a library with a framework such as net10.0.");
 
@@ -85,9 +89,10 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
     }
 
     // A framework with a platform, such as net10.0-android, cannot run in a desktop app. The newest of the others wins.
-    private static string? SelectFramework(string[] frameworks) =>
+    // A library for .NET Standard runs on each .NET. The SDK of the library can build its own .NET, but not a later one.
+    private static string? SelectFramework(string[] frameworks, string sdkFramework) =>
         frameworks.Where(name => VersionOf(name) is not null).MaxBy(VersionOf)
-            ?? (frameworks.Any(name => name.StartsWith(StandardPrefix, StringComparison.OrdinalIgnoreCase)) ? FrameworkForStandard : null);
+            ?? (frameworks.Any(name => name.StartsWith(StandardPrefix, StringComparison.OrdinalIgnoreCase)) ? sdkFramework : null);
 
     // Gives null for each name that is not of the form net10.0, such as net48, netcoreapp3.1, and net10.0-ios.
     private static Version? VersionOf(string framework) =>

@@ -12,7 +12,7 @@ internal sealed class ViewModelSwitch : ComboBox
     private const string Help =
         "The DataContext of the preview.\n" +
         "Auto: Design.DataContext, else a new x:DataType.\n" +
-        "The list has the *ViewModel types with a parameterless constructor.";
+        "The list has the *ViewModel types that AxView can create.";
 
     private readonly IReadOnlyList<Type> types;
 

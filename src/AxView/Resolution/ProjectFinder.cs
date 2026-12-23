@@ -34,7 +34,7 @@ internal static class ProjectFinder
         for (DirectoryInfo? dir = new(output.Directory); dir is not null; dir = dir.Parent)
         {
             string? project = Directory.EnumerateFiles(dir.FullName, "*.csproj")
-                .FirstOrDefault(p => ProjectAssembly.ReadName(p) == output.AppName);
+                .FirstOrDefault(p => ProjectAssembly.ReadNameOrFileName(p) == output.AppName);
             if (project is not null)
             {
                 return project;

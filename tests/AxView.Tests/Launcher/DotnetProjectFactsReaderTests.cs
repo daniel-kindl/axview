@@ -27,6 +27,15 @@ public sealed class DotnetProjectFactsReaderTests
         Assert.Contains("net11.0-android", error.Message, StringComparison.Ordinal);
     }
 
+    // The SDK of the library builds the shell app. An older SDK cannot build a later .NET.
+    [Fact]
+    public void Parse_StandardLibraryWithAnOlderSdk_GivesTheFrameworkOfTheSdk()
+    {
+        ProjectFacts facts = DotnetProjectFactsReader.Parse("Ui.csproj", Properties("netstandard2.0", string.Empty, "9.0"), ReadAssets);
+
+        Assert.Equal("net9.0", facts.TargetFramework);
+    }
+
     private static string ReadAssets(string path)
     {
         Assert.Equal(Path.Combine("obj", "project.assets.json"), path);
@@ -39,6 +48,9 @@ public sealed class DotnetProjectFactsReaderTests
     }
 
     // MSBuild gives an empty ProjectAssetsFile for a project with more than one framework. Thus the reader must not use it.
-    private static string Properties(string framework, string frameworks) =>
-        $$"""{ "Properties": { "TargetFramework": "{{framework}}", "TargetFrameworks": "{{frameworks}}", "MSBuildProjectExtensionsPath": "obj" } }""";
+    private static string Properties(string framework, string frameworks, string sdkVersion = "10.0") => $$"""
+        { "Properties": {
+          "TargetFramework": "{{framework}}", "TargetFrameworks": "{{frameworks}}", "MSBuildProjectExtensionsPath": "obj",
+          "BundledNETCoreAppTargetFrameworkVersion": "{{sdkVersion}}" } }
+        """;
 }

@@ -80,6 +80,24 @@ public sealed class AppStyleSourcesTests
         Assert.Equal(["avares://Ui/Colors.axaml"], sources.Resources);
     }
 
+    [Fact]
+    public void Find_GivesAMergedResourceInclude()
+    {
+        using TempDir dir = new();
+        string library = WriteLibrary(dir);
+        _ = dir.Write("src/Mobile/Mobile.csproj", UsesUi);
+        _ = dir.Write("src/Mobile/App.axaml", """
+            <Application>
+              <MergeResourceInclude Source="avares://Ui/Colors.axaml" />
+              <ResourceInclude Source="avares://Ui/Sizes.axaml" />
+            </Application>
+            """);
+
+        AppStyleSources sources = AppStyleSources.Find(library);
+
+        Assert.Equal(["avares://Ui/Colors.axaml", "avares://Ui/Sizes.axaml"], sources.Resources);
+    }
+
     private static string WriteLibrary(TempDir dir)
     {
         _ = dir.Write("Repo.sln");

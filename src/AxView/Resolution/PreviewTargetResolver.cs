@@ -22,7 +22,7 @@ internal sealed class PreviewTargetResolver(IPackageSource packageSource)
         }
 
         string project = ProjectFinder.FindProject(fullPath);
-        string assemblyName = ProjectAssembly.ReadName(project);
+        string assemblyName = ProjectAssembly.ReadNameOrFileName(project);
         AppOutput output = outputDir is null
             ? OutputFinder.Find(project, assemblyName)
             : OutputFinder.FromDirectory(outputDir, assemblyName);
