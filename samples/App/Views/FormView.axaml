@@ -1,0 +1,7 @@
+<UserControl xmlns="https://github.com/avaloniaui">
+  <StackPanel Margin="24" Spacing="8" Width="320" HorizontalAlignment="Left">
+    <TextBlock Text="Name" />
+    <TextBox Text="Ada" />
+    <CheckBox Content="Send a copy" IsChecked="True" />
+  </StackPanel>
+</UserControl>

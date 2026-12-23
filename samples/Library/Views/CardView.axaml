@@ -1,0 +1,5 @@
+<UserControl xmlns="https://github.com/avaloniaui">
+  <Border Margin="24" Padding="16" CornerRadius="8" BorderThickness="1" BorderBrush="Gray" HorizontalAlignment="Left" VerticalAlignment="Top">
+    <TextBlock Text="A card of a library" />
+  </Border>
+</UserControl>
