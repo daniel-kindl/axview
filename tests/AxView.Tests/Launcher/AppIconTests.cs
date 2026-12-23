@@ -19,7 +19,7 @@ public sealed class AppIconTests
 
         Assert.Equal(48, face.Width);
         Assert.Equal(48, face.Height);
-        Assert.Equal("Ax", Assert.IsType<TextBlock>(face.Child).Text);
+        Assert.Equal(2, Assert.IsType<Canvas>(Assert.IsType<Viewbox>(face.Child).Child).Children.Count);
     }
 
     [AvaloniaFact]

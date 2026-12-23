@@ -3,16 +3,25 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 
+using ShapePath = Avalonia.Controls.Shapes.Path;
+
 namespace AxView.Protocol;
 
-/// <summary>The icon of the AxView windows: a rounded square with the letters "Ax".</summary>
-/// <remarks>The code draws the icon. Thus the host needs no resource file in the target runtime.</remarks>
+/// <summary>The icon of the AxView windows: a rounded square with the axis monogram.</summary>
+/// <remarks>
+/// The right leg of the A is also the first stroke of the x. The second stroke of the x has the accent color.
+/// The code draws the icon. Thus the host needs no resource file in the target runtime.
+/// <c>docs/images/icon.svg</c> has the same geometry.
+/// </remarks>
 internal static class AppIcon
 {
     private const int Size = 64;
 
-    // The letters fill about half of the icon.
-    private const double LetterSizeRatio = 30.0 / 64;
+    // The geometry is on a grid of 64 units.
+    private const string LetterA = "M10.7,46.8 L24.6,17.2 L46.8,46.8 M15.6,36.9 L33,36.9";
+    private const string SecondStroke = "M51.7,25.4 L34.5,46.8";
+    private const double StrokeWidth = 7;
+    private const double CornerRatio = 13.0 / 64;
     private static readonly Lazy<WindowIcon> icon = new(Draw);
 
     /// <summary>The style class of the control that <see cref="CreateFace"/> gives.</summary>
@@ -30,18 +39,28 @@ internal static class AppIcon
         {
             Width = size,
             Height = size,
-            Background = new SolidColorBrush(Color.Parse("#7B3F85")),
-            CornerRadius = new CornerRadius(size / 5.0),
+            Background = new SolidColorBrush(Color.Parse("#14213D")),
+            CornerRadius = new CornerRadius(size * CornerRatio),
             Classes = { FaceClass },
-            Child = new TextBlock
+            Child = new Viewbox
             {
-                Text = "Ax",
-                FontSize = size * LetterSizeRatio,
-                FontWeight = FontWeight.Bold,
-                Foreground = Brushes.White,
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Child = new Canvas
+                {
+                    Width = Size,
+                    Height = Size,
+                    Children = { CreateStroke(LetterA, "#FFFFFF"), CreateStroke(SecondStroke, "#4CC9F0") },
+                },
             },
+        };
+
+    private static ShapePath CreateStroke(string geometry, string color) =>
+        new()
+        {
+            Data = Geometry.Parse(geometry),
+            Stroke = new SolidColorBrush(Color.Parse(color)),
+            StrokeThickness = StrokeWidth,
+            StrokeLineCap = PenLineCap.Round,
+            StrokeJoin = PenLineJoin.Round,
         };
 
     private static WindowIcon Draw()

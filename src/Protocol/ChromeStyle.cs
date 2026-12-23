@@ -89,9 +89,9 @@ internal static class ChromeStyle
             ThemeDictionaries =
             {
                 [ThemeVariant.Light] = CreateBrushes(
-                    border: "#D6D6D6", mutedText: "#616161", accent: "#7B3F85", warning: "#9D5D00", error: "#C42B1C", stage: "#E8E8E8", card: "#FFFFFF"),
+                    border: "#D6D6D6", mutedText: "#616161", accent: "#1D5FBF", warning: "#9D5D00", error: "#C42B1C", stage: "#E8E8E8", card: "#FFFFFF"),
                 [ThemeVariant.Dark] = CreateBrushes(
-                    border: "#404040", mutedText: "#A6A6A6", accent: "#C792D0", warning: "#C77700", error: "#E0493E", stage: "#141414", card: "#2B2B2B"),
+                    border: "#404040", mutedText: "#A6A6A6", accent: "#7CC4FF", warning: "#C77700", error: "#E0493E", stage: "#141414", card: "#2B2B2B"),
             },
         };
 

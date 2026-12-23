@@ -1,3 +1,5 @@
+<img src="docs/images/icon.svg" alt="" width="96" height="96">
+
 # AxView
 
 [![verify](https://img.shields.io/github/actions/workflow/status/daniel-kindl/axview/verify.yml?branch=main&label=verify)](https://github.com/daniel-kindl/axview/actions/workflows/verify.yml)
@@ -328,4 +330,5 @@ Dependabot checks NuGet packages and GitHub Actions each week.
 
 - [GLOSSARY.md](GLOSSARY.md): the words of the project.
 - [docs/adr](docs/adr): the architecture decisions.
+- [DESIGN.md](DESIGN.md): the logo, the colors, and the spacing.
 - [AGENTS.md](AGENTS.md): the rules for agents that change the code.
