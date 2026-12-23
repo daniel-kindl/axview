@@ -24,6 +24,9 @@ internal sealed class FileChangeWatcher : IDisposable
     private readonly FileSystemWatcher watcher;
     private readonly DispatcherTimer debounce;
 
+    // An event can still run after Dispose. The first thread that reads UIThread becomes its owner, so the event must not read it.
+    private readonly Dispatcher dispatcher = Dispatcher.UIThread;
+
     private FileChangeWatcher(string directory, bool includeSubdirectories, Func<string, bool> isWatched, TimeSpan delay, Action changed)
     {
         this.isWatched = isWatched;
@@ -98,7 +101,7 @@ internal sealed class FileChangeWatcher : IDisposable
     {
         if (isWatched(Path.GetFullPath(e.FullPath)))
         {
-            Dispatcher.UIThread.Post(() =>
+            dispatcher.Post(() =>
             {
                 debounce.Stop();
                 debounce.Start();
