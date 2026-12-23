@@ -220,7 +220,7 @@ The gallery cannot show a state that needs a real popup or real focus, for examp
 | 0 | The preview or the snapshot is good. |
 | 1 | The snapshot shows a render error. In `--snapshot-all`, one file or more failed. |
 | 2 | The options are not valid. |
-| 4 | AxView cannot prepare the preview, for example because the app is not built. |
+| 4 | AxView cannot prepare the preview, for example because the app is not built, or because the build before a snapshot failed. |
 
 ## Settings
 

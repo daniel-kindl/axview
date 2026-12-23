@@ -309,6 +309,26 @@ public sealed class HostSessionTests
         Assert.True(Assert.Single(display.Shown).IsDisposed);
     }
 
+    // The preview shows the build error in its window. A snapshot of the old code would look like a good result.
+    [Theory]
+    [InlineData("shot.png", null)]
+    [InlineData(null, "shots")]
+    public async Task RunAsync_SnapshotWhenTheFirstBuildFails_ThrowsTheBuildErrorAsync(string? path, string? allDirectory)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/MainViewModel.cs"), DateTime.UtcNow.AddHours(1));
+        FakeHostProcess hosts = new();
+
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => Session(hosts, new FakeOutputBuilder("The build failed."))
+                .RunAsync(view, outputDir: null, _ => { }, new SnapshotRequest(path, allDirectory)));
+
+        Assert.Equal("The build failed.", error.Message);
+        Assert.Empty(hosts.Runs);
+    }
+
     [Fact]
     public async Task RunAsync_StartsNoHostWhenTheSetupFailsAsync()
     {
