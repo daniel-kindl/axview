@@ -21,8 +21,9 @@ When you save the file, AxView loads it again.
 ## Requirements
 
 - The .NET 10 SDK to build and run the launcher.
-- An Avalonia 11 or 12 app on .NET 8 or later.
+- An Avalonia 11 or 12 app or library on .NET 8 or later.
 - A build of the app. AxView uses the app output in the `bin` folder of the app project.
+  For a library that no desktop app uses, for example the library of a mobile app, see [Libraries without a desktop app](#libraries-without-a-desktop-app).
 - Access to NuGet, or the packages in the NuGet cache. See [Packages from NuGet](#packages-from-nuget).
 
 ## Build
@@ -269,6 +270,19 @@ AxView takes the packages from the NuGet global packages folder:
 3. The folder that `dotnet nuget locals global-packages --list` shows. Thus a `globalPackagesFolder` setting in your user or machine NuGet config applies.
 
 When a package is missing, AxView restores it with `dotnet restore`.
+
+## Libraries without a desktop app
+
+The library of a mobile app often has no desktop app. AxView then builds a small shell app and runs the preview in it.
+The shell app references the library, `Avalonia.Desktop`, and `Avalonia.Themes.Fluent` in the Avalonia version of the library.
+
+- The first preview takes longer, because AxView restores and builds the shell app.
+- The preview uses the `Application` class of the library. Without one, it uses the Fluent theme, the theme variant,
+  and the includes of the mobile app file that point into the library.
+- The library needs a target framework without a platform, for example `net10.0`. A `net10.0-android` project cannot run on a desktop.
+- The shell app is in `AxView/shell` in the local application data folder. AxView writes no file into your repository, except the `bin` and `obj` folders of the build.
+
+When the repository has a desktop app that uses the library, AxView uses only that app. Build it first.
 
 ## Copy of the app output
 

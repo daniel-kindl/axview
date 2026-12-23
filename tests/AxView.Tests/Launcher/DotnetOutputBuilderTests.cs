@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using AxView.Building;
 using AxView.Resolution;
 
@@ -27,5 +29,16 @@ public sealed class DotnetOutputBuilderTests
         IReadOnlyList<string> args = DotnetOutputBuilder.Arguments(project, output);
 
         Assert.Equal(["build", project, "--nologo", "--verbosity", "minimal"], args);
+    }
+
+    [Fact]
+    public void StartInfo_StartsTheBuildInTheFolderOfTheProject()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "src", "Desktop");
+        AppOutput output = AppOutput.FromRuntimeConfig(Path.Combine(directory, "bin", "Debug", "net9.0", "Desktop.runtimeconfig.json"));
+
+        ProcessStartInfo info = DotnetOutputBuilder.StartInfo(Path.Combine(directory, "Desktop.csproj"), output);
+
+        Assert.Equal(directory, info.WorkingDirectory);
     }
 }

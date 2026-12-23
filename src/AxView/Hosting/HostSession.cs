@@ -19,6 +19,7 @@ namespace AxView.Hosting;
 /// <param name="resolver">Finds the preview target of each file.</param>
 /// <param name="hostProcess">Runs each host.</param>
 /// <param name="outputBuilder">Builds the app before a host starts again on a changed project.</param>
+/// <param name="shellApps">Makes a desktop app for a library that no built desktop app uses.</param>
 /// <param name="buildDisplay">Shows the progress of each build.</param>
 /// <param name="log">Receives a line for each host that the session starts.</param>
 /// <param name="settingsFile">The settings file that keeps the window, the theme, and the preview size of each preview host.</param>
@@ -26,6 +27,7 @@ internal sealed class HostSession(
     PreviewTargetResolver resolver,
     IHostProcess hostProcess,
     IOutputBuilder outputBuilder,
+    ShellApps shellApps,
     IBuildDisplay buildDisplay,
     TextWriter log,
     string settingsFile)
@@ -36,8 +38,9 @@ internal sealed class HostSession(
     public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay)
     {
         PreviewTargetResolver resolver = new(new NuGetPackageSource());
+        ShellApps shellApps = new(ShellApps.DefaultRoot, new DotnetProjectFactsReader(), Console.Error);
         return new HostSession(
-            resolver, DotnetHostProcess.ForInstalledHost(), new DotnetOutputBuilder(), buildDisplay, Console.Error, settingsFile);
+            resolver, DotnetHostProcess.ForInstalledHost(), new DotnetOutputBuilder(), shellApps, buildDisplay, Console.Error, settingsFile);
     }
 
     /// <param name="axamlPath">The first file to show.</param>
@@ -50,7 +53,7 @@ internal sealed class HostSession(
     {
         snapshot ??= SnapshotRequest.None;
         string handOffFile = Path.Combine(Path.GetTempPath(), $"axview-hand-off-{Guid.NewGuid():N}.json");
-        PreviewTarget target = Open(axamlPath, outputDir, opened);
+        PreviewTarget target = await OpenAsync(axamlPath, outputDir, opened);
         string? setupError = null;
         try
         {
@@ -90,14 +93,26 @@ internal sealed class HostSession(
                     {
                         // The file of the hand-off is in the same project. On a build error, the next host shows it.
                         target = target with { AxamlPath = handOff.NextFile };
-                        await BuildAsync(target);
-                        target = Open(handOff.NextFile, outputDir, opened);
+                        bool isShell = ShellApps.IsShell(target.Output);
+                        if (!isShell)
+                        {
+                            await BuildAsync(target.Output);
+                        }
+
+                        // The project files can have changed too. Thus the shell app must be made again before the build.
+                        target = await OpenAsync(handOff.NextFile, outputDir, opened, mustBuildShell: isShell);
+
+                        // The search can find a desktop app that the user built after the start of this session.
+                        if (isShell && target.IsOutputOlderThanCode())
+                        {
+                            await BuildAsync(target.Output);
+                        }
                     }
                     else
                     {
                         // The given output belongs to the first project only.
                         outputDir = null;
-                        target = Open(handOff.NextFile, outputDir, opened);
+                        target = await OpenAsync(handOff.NextFile, outputDir, opened);
                     }
                 }
                 catch (PreviewSetupException ex)
@@ -113,11 +128,11 @@ internal sealed class HostSession(
         }
     }
 
-    private async Task BuildAsync(PreviewTarget target)
+    private async Task BuildAsync(AppOutput output)
     {
-        await log.WriteLineAsync($"axview: build of the app in '{target.Output.Directory}'");
-        using IBuildProgress progress = buildDisplay.Show(target.Output.AppName);
-        await outputBuilder.BuildAsync(target.Output, progress, progress.Cancellation);
+        await log.WriteLineAsync($"axview: build of the app in '{output.Directory}'");
+        using IBuildProgress progress = buildDisplay.Show(output.AppName);
+        await outputBuilder.BuildAsync(output, progress, progress.Cancellation);
     }
 
     // On a build error, the host starts on the old output and shows the error.
@@ -125,7 +140,7 @@ internal sealed class HostSession(
     {
         try
         {
-            await BuildAsync(target);
+            await (ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync) : BuildAsync(target.Output));
             return null;
         }
         catch (PreviewSetupException ex)
@@ -135,10 +150,33 @@ internal sealed class HostSession(
         }
     }
 
-    private PreviewTarget Open(string axamlPath, string? outputDir, Action<string> opened)
+    private async Task<PreviewTarget> OpenAsync(
+        string axamlPath, string? outputDir, Action<string> opened, bool mustBuildShell = false)
     {
-        PreviewTarget target = resolver.Resolve(axamlPath, outputDir);
+        PreviewTarget target;
+        try
+        {
+            target = resolver.Resolve(axamlPath, outputDir);
+        }
+        catch (PreviewSetupException ex) when (ex.ProjectWithoutApp is not null)
+        {
+            if (DesktopApps.HasAppFor(ex.ProjectWithoutApp))
+            {
+                throw;
+            }
+
+            target = await OpenInShellAsync(axamlPath, ex.ProjectWithoutApp, mustBuildShell);
+        }
+
         opened(target.AxamlPath);
         return target;
+    }
+
+    // The next search finds a desktop app first, if the user builds one later.
+    private async Task<PreviewTarget> OpenInShellAsync(string axamlPath, string projectPath, bool mustBuild)
+    {
+        await log.WriteLineAsync($"axview: no built desktop app uses '{projectPath}'. AxView uses its own shell app.");
+        AppOutput output = await shellApps.OpenAsync(projectPath, mustBuild, BuildAsync);
+        return resolver.Resolve(axamlPath, output.Directory);
     }
 }

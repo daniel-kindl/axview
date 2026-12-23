@@ -16,11 +16,17 @@ internal static class ProjectReferences
     /// <summary>Gives the folders of all projects that the given projects reference, directly or not.</summary>
     /// <param name="projectPaths">The project files to start from. Their folders are not in the result.</param>
     /// <returns>Each folder once, in the order of the search. A reference to a missing file is skipped.</returns>
-    public static IReadOnlyList<string> FindDirectories(IEnumerable<string> projectPaths)
+    public static IReadOnlyList<string> FindDirectories(IEnumerable<string> projectPaths) =>
+        [.. FindProjects(projectPaths).Select(project => Path.GetDirectoryName(project)!)];
+
+    /// <summary>Gives all projects that the given projects reference, directly or not.</summary>
+    /// <param name="projectPaths">The project files to start from. They are not in the result.</param>
+    /// <returns>The full path of each project once, in the order of the search. A reference to a missing file is skipped.</returns>
+    public static IReadOnlyList<string> FindProjects(IEnumerable<string> projectPaths)
     {
-        HashSet<string> visited = [.. projectPaths.Select(Path.GetFullPath)];
+        HashSet<string> visited = new(projectPaths.Select(Path.GetFullPath), RepositoryFiles.PathComparer);
         Queue<string> pending = new(visited);
-        List<string> directories = [];
+        List<string> projects = [];
         while (pending.Count > 0)
         {
             foreach (string reference in ReadReferences(pending.Dequeue()))
@@ -28,12 +34,12 @@ internal static class ProjectReferences
                 if (visited.Add(reference))
                 {
                     pending.Enqueue(reference);
-                    directories.Add(Path.GetDirectoryName(reference)!);
+                    projects.Add(reference);
                 }
             }
         }
 
-        return directories;
+        return projects;
     }
 
     private static IEnumerable<string> ReadReferences(string projectPath)

@@ -5,11 +5,16 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- AxView previews the views of a library that no desktop app uses, for example the library of an Android app. It builds a small shell app for the library.
+
 ### Fixed
 
 - `--snapshot-all` skips the app file and each style or resource file without a `Design.PreviewWith` control. Before, they failed, and the exit code was 1 for each normal app.
 - A `StaticResource` of a view finds the resources in the style files of the app, for example in a `StyleInclude` theme.
 - A task that the shutdown cancels does not change the exit code of a good snapshot or of a rebuild.
+- A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
 
 ### Changed
 
