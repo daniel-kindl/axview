@@ -29,17 +29,17 @@ radius: { card: 4px, pill: 9px }
 ## Logo
 
 The logo is the axis monogram. The right leg of the A is also the first stroke of the x.
-The second stroke of the x has the accent color.
+The second stroke of the x has another color.
 
-- [icon.svg](docs/images/icon.svg): the app icon, on the ink tile. Use it at 16 px and larger.
-- [mark-light.svg](docs/images/mark-light.svg) and [mark-dark.svg](docs/images/mark-dark.svg): the mark without the tile, for a light and a dark background.
+- [icon.svg](docs/images/icon.svg): the app icon, on the ink tile. The A is white and the second stroke is cyan. Use it at 16 px and larger.
+- [mark-light.svg](docs/images/mark-light.svg) and [mark-dark.svg](docs/images/mark-dark.svg): the mark without the tile, for a light and a dark background. The second stroke has the accent color of the chrome, because cyan is too light on white.
 - Write the name as `AxView`.
 
 `src/Protocol/AppIcon.cs` draws the same geometry for the windows. Change both together.
 
 ## Colors
 
-The brand colors are only for the logo. They do not follow the theme variant.
+The brand colors are only for the app icon. They do not follow the theme variant.
 The chrome uses the light and the dark colors of `src/Protocol/ChromeStyle.cs`.
 The accent marks the selection. The chrome stays neutral, so that it does not compete with the preview.
 
