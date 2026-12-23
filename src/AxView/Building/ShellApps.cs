@@ -68,7 +68,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
 
             return output;
         }
-        catch (Exception ex) when (ex is XmlException or JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is XmlException or JsonException or KeyNotFoundException or IOException or UnauthorizedAccessException)
         {
             throw new PreviewSetupException($"Cannot make a shell app for '{fullProject}': {ex.Message}");
         }
@@ -141,12 +141,30 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
             return null;
         }
 
-        AppOutput output = OutputOf(directory, XDocument.Load(shellProject).Descendants("TargetFramework").Single().Value);
+        if (ReadFramework(shellProject) is not string framework)
+        {
+            return null;
+        }
+
+        AppOutput output = OutputOf(directory, framework);
         string assembly = Path.Combine(output.Directory, AppName + ".dll");
         DateTime projectTime = File.GetLastWriteTimeUtc(shellProject);
         return File.Exists(assembly) && (File.GetLastWriteTimeUtc(assembly) > projectTime) && (projectTime > LastProjectChange(libraryProject))
             ? output
             : null;
+    }
+
+    // A process that stops during the write leaves a damaged file. Null makes the shell app again.
+    private static string? ReadFramework(string shellProject)
+    {
+        try
+        {
+            return XDocument.Load(shellProject).Descendants("TargetFramework").FirstOrDefault()?.Value;
+        }
+        catch (XmlException)
+        {
+            return null;
+        }
     }
 
     private static AppOutput OutputOf(string directory, string framework) =>

@@ -105,7 +105,7 @@ internal sealed class HostSession(
                         // The search can find a desktop app that the user built after the start of this session.
                         if (isShell && target.IsOutputOlderThanCode())
                         {
-                            await BuildAsync(target.Output);
+                            await BuildTargetAsync(target);
                         }
                     }
                     else
@@ -135,12 +135,16 @@ internal sealed class HostSession(
         await outputBuilder.BuildAsync(output, progress, progress.Cancellation);
     }
 
+    // Another session can use the same shell app. Thus its build needs the lock.
+    private Task BuildTargetAsync(PreviewTarget target) =>
+        ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync) : BuildAsync(target.Output);
+
     // On a build error, the host starts on the old output and shows the error.
     private async Task<string?> TryBuildAsync(PreviewTarget target)
     {
         try
         {
-            await (ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync) : BuildAsync(target.Output));
+            await BuildTargetAsync(target);
             return null;
         }
         catch (PreviewSetupException ex)

@@ -111,6 +111,23 @@ public sealed class ShellAppsTests
         Assert.Equal(1, builds);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("<Project />")]
+    public async Task OpenAsync_DamagedShellProject_MakesTheShellAppAgainAsync(string text)
+    {
+        using TempDir dir = new();
+        string library = WriteRepository(dir);
+        FakeProjectFactsReader facts = new();
+        AppOutput output = await OpenAsync(dir, facts, library, built => _ = WriteOutput(dir, built));
+        await File.WriteAllTextAsync(ProjectFinder.FindAppProject(output), text, TestContext.Current.CancellationToken);
+
+        AppOutput repaired = await OpenAsync(dir, facts, library);
+
+        Assert.Equal(output, repaired);
+        Assert.Equal(2, facts.Reads.Count);
+    }
+
     [Fact]
     public async Task OpenAsync_WhileAnotherSessionBuilds_WaitsForItAndUsesItsOutputAsync()
     {

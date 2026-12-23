@@ -49,7 +49,7 @@ internal static class ProjectReferences
         {
             document = XDocument.Load(projectPath);
         }
-        catch (Exception ex) when (ex is XmlException or IOException)
+        catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException)
         {
             // A broken or missing project file has no references for us. The build reports the problem.
             return [];
