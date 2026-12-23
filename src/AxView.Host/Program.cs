@@ -31,12 +31,15 @@ internal static class Program
             LoaderResolver.Register(options.ChromeThemePath);
         }
 
+        // The profile compiles methods that use the loader, on other threads. Thus start it after the registrations.
+        StartupProfile.Start(options.JitProfileDirectory);
+
         // Without an exit here, .NET stops the host with an unknown exit code and no report.
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is Exception ex)
             {
-                Environment.Exit((int)BackgroundErrors.Report(options, ex, Console.Error));
+                Environment.Exit(BackgroundErrors.ExitCodeOf(options, ex, Console.Error, PreviewApp.ExitCode));
             }
         };
 

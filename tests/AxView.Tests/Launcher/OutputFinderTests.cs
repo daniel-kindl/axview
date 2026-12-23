@@ -67,6 +67,20 @@ public sealed class OutputFinderTests
         _ = Assert.Throws<PreviewSetupException>(() => OutputFinder.Find(project, "Ui"));
     }
 
+    [Theory]
+    [InlineData(".git")]
+    [InlineData("node_modules")]
+    [InlineData("src/Desktop/obj")]
+    public void Find_SkipsAFolderThatNeverHasAnAppOutput(string folder)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string project = dir.Write("src/Ui/Ui.csproj", "<Project />");
+        _ = WriteExecutableOutput(dir, $"{folder}/Debug/net9.0", "Desktop", "Ui");
+
+        _ = Assert.Throws<PreviewSetupException>(() => OutputFinder.Find(project, "Ui"));
+    }
+
     [Fact]
     public void FromDirectory_UsesTheGivenOutput()
     {

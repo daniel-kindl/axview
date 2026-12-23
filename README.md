@@ -144,6 +144,12 @@ FAIL    Views/Broken.axaml    The error text, on one line
 ```
 
 A failed file does not stop the run.
+AxView renders some files together. When an error occurs only one time, AxView cannot tell which file caused it.
+The line then has the names of the files in the place of the path:
+
+```text
+FAIL    (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
+```
 
 `--tree` writes the visual tree of the `--snapshot` view, for agents and scripts.
 The file is one line of JSON, with one object for each visual:
@@ -264,6 +270,7 @@ When a package is missing, AxView restores it with `dotnet restore`.
 The preview runs in a copy of the app output. Thus a build of the app can replace the files while the preview is open.
 The copy is in `AxView/shadow` in the local application data folder, for example `%LOCALAPPDATA%\AxView\shadow` on Windows.
 The first start copies the full output. A later start copies only the changed files.
+The folder also has a JIT profile, `axview-host.jitprofile`. It makes the next start faster.
 Each app output has one copy for each AxView window that is open at the same time.
 You can delete the folder when no preview is open.
 

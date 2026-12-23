@@ -40,7 +40,7 @@ public sealed class DotnetHostProcessTests
                 "--runtimeconfig", output.RuntimeConfig,
                 "--depsfile", output.DepsFile,
                 "/tool/host/AxView.Host.dll",
-                .. options.ToArguments(),
+                .. (options with { JitProfileDirectory = outDir }).ToArguments(),
             ],
             args);
     }

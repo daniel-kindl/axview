@@ -24,7 +24,8 @@ public sealed class HostProtocolTests
         TreePath: "/out/tree.json",
         ReportPath: "/out/report.json",
         OutputDirectory: "/src/Desktop/bin/Debug/net9.0",
-        FitsContent: true);
+        FitsContent: true,
+        JitProfileDirectory: "/home/user/AxView/shadow/1234");
 
     // The full options without the options that need a snapshot.
     private static readonly HostOptions fullPreview = full with { SnapshotPath = null, ViewModelName = null, TreePath = null, ReportPath = null };

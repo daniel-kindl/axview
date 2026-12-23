@@ -1,5 +1,6 @@
 extern alias host;
 
+using System.Diagnostics;
 using System.Text.Json;
 
 using Avalonia;
@@ -256,6 +257,131 @@ public sealed class SnapshotRunnerTests
         Assert.Contains("Layout failed.", summary[1], StringComparison.Ordinal);
         Assert.StartsWith("FAIL\tViews/Throws.axaml\t", summary[1], StringComparison.Ordinal);
         Assert.Equal("ok\tViews/Hello.axaml", summary[0]);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithAnErrorThatOccursOnce_FailsAsync()
+    {
+        using TempDir dir = new();
+        FixtureThrowsOnceControl.Reset();
+        string file = dir.Write(
+            "Views/Once.axaml", $"""<local:FixtureThrowsOnceControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output });
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        string summary = await File.ReadAllTextAsync(Path.Combine(output, "summary.txt"));
+        Assert.Contains("First layout failed.", summary, StringComparison.Ordinal);
+    }
+
+    // Without a first failed layout, only the subscription to the dispatcher errors finds the error.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithAJobThatThrowsOnce_FailsAndNamesTheFilesAsync()
+    {
+        using TempDir dir = new();
+        FixturePostsErrorOnceControl.Reset();
+        string file = dir.Write(
+            "Views/Once.axaml", $"""<local:FixturePostsErrorOnceControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""");
+        _ = dir.Write("Views/Same.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output });
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        string summary = await File.ReadAllTextAsync(Path.Combine(output, "summary.txt"));
+        Assert.Contains("FAIL\t(one of Views/Once.axaml, Views/Same.axaml)", summary, StringComparison.Ordinal);
+        Assert.Contains(FixturePostsErrorOnceControl.Message, summary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithAViewThatIsAlwaysBusy_EndsAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write(
+            "Views/Busy.axaml", $"""<local:FixtureBusyControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""");
+
+        ExitReason reason = await Runner(dir)
+            .RunAsync(Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out") })
+            .WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(ExitReason.Ok, reason);
+    }
+
+    // The expected windows are the two files in the batch, the files that render again, and the gallery.
+    [AvaloniaTheory]
+    [InlineData(2, 5, SnapshotWindow.DefaultWidth)]
+    [InlineData(int.MaxValue, 4, FixtureShrinkingControl.SmallSide)]
+    public async Task RunAsync_SnapshotAllInSmallWindows_RendersAgainUntilASingleWindowHasTheSameSizeAsync(
+        int smallWindows, int expectedWindows, double expectedWidth)
+    {
+        using TempDir dir = new();
+        string xaml = $"""<local:FixtureShrinkingControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""";
+        string file = dir.Write("Views/A.axaml", xaml);
+        _ = dir.Write("Views/B.axaml", xaml);
+        string output = Path.Combine(dir.Path, "out");
+        int windows = 0;
+        TargetStyles CreateTarget()
+        {
+            windows++;
+            return TargetStyles.None;
+        }
+
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
+        FixtureShrinkingControl.Shrink(smallWindows);
+
+        ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = output });
+
+        FixtureShrinkingControl.Shrink(0);
+        using Bitmap first = new(Path.Combine(output, "Views", "A.png"));
+        using Bitmap second = new(Path.Combine(output, "Views", "B.png"));
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Equal(expectedWindows, windows);
+        Assert.Equal([expectedWidth, expectedWidth], [first.Size.Width, second.Size.Width]);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithAViewThatTakesTheFocus_RendersOnlyThatViewAgainAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write(
+            "Views/Focused.axaml", $"""<local:FixtureFocusedControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""");
+        _ = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        int windows = 0;
+        TargetStyles CreateTarget()
+        {
+            windows++;
+            return TargetStyles.None;
+        }
+
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
+
+        ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out") });
+
+        // Two files in the batch, the focused file again, and the gallery.
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Equal(4, windows);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAll_SharesTheSettleTimeBetweenFilesAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/View0.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        for (int i = 1; i < 8; i++)
+        {
+            _ = dir.Write($"Views/View{i}.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        }
+
+        TimeSpan settle = TimeSpan.FromSeconds(1);
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => TargetStyles.None, settle);
+        Stopwatch watch = Stopwatch.StartNew();
+
+        ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out") });
+
+        // One wait for the eight files and one for the gallery. Eight separate waits take at least 9 seconds.
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.InRange(watch.Elapsed, settle * 2, settle * 7);
     }
 
     [AvaloniaFact]

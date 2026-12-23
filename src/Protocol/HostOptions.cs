@@ -40,6 +40,9 @@ namespace AxView.Protocol;
 /// <param name="FitsContent">
 /// If true, each snapshot PNG has the size that the view content needs. <see cref="Size"/> then limits that size.
 /// </param>
+/// <param name="JitProfileDirectory">
+/// If set, the host keeps the list of the methods that its start compiles in this folder. The next start compiles them on more threads.
+/// </param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -60,7 +63,8 @@ internal sealed record HostOptions(
     string? TreePath = null,
     string? ReportPath = null,
     string? OutputDirectory = null,
-    bool FitsContent = false)
+    bool FitsContent = false,
+    string? JitProfileDirectory = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -82,12 +86,13 @@ internal sealed record HostOptions(
     private const string TreeKey = "--tree";
     private const string ReportKey = "--report";
     private const string FitContentKey = "--fit-content";
+    private const string JitProfileKey = "--jit-profile";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey,
+        FitContentKey, JitProfileKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -209,7 +214,8 @@ internal sealed record HostOptions(
             treePath,
             reportPath,
             values.GetValueOrDefault(OutputKey),
-            fitsContent);
+            fitsContent,
+            values.GetValueOrDefault(JitProfileKey));
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -238,6 +244,7 @@ internal sealed record HostOptions(
         AddOptional(args, ReportKey, ReportPath);
         AddOptional(args, OutputKey, OutputDirectory);
         AddOptional(args, FitContentKey, FitsContent ? bool.TrueString : null);
+        AddOptional(args, JitProfileKey, JitProfileDirectory);
         return args;
     }
 

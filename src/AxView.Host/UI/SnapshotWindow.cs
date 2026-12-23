@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 
 using AxView.Host.Rendering;
@@ -14,13 +15,19 @@ namespace AxView.Host.UI;
 [SuppressMessage("Design", "CA1001", Justification = "OnClosed disposes the preview. A window has no Dispose.")]
 internal sealed class SnapshotWindow : Window
 {
-    private const double DefaultWidth = 1280;
+    /// <summary>The width of a snapshot without a size.</summary>
+    public const double DefaultWidth = 1280;
+
     private const double DefaultHeight = 800;
     private const double ScreenDpi = 96;
+
+    // The window size is a number of screen pixels. A screen scale can thus change it by a part of a pixel.
+    private const double SizeTolerance = 2;
 
     private readonly PreviewScope scope;
     private readonly LivePreview? livePreview;
     private readonly bool isFullSize;
+    private Size requestedSize = new(DefaultWidth, DefaultHeight);
 
     /// <summary>Loads the file and shows its preview.</summary>
     /// <param name="renderer">The renderer of the project.</param>
@@ -51,6 +58,7 @@ internal sealed class SnapshotWindow : Window
         Height = DefaultHeight;
         scope = new PreviewScope(target);
         Content = scope;
+        AddHandler(InputElement.GotFocusEvent, (_, e) => HasFocusedView |= !ReferenceEquals(e.Source, this), handledEventsToo: true);
     }
 
     /// <summary>Gets or sets the size of the snapshot. <see cref="PreviewSize.Fit"/> gives the default window size.</summary>
@@ -65,8 +73,9 @@ internal sealed class SnapshotWindow : Window
         {
             field = value;
             bool isFit = value.Preset == PreviewSizePreset.Fit;
-            Width = isFit ? DefaultWidth : value.Width;
-            Height = isFit ? DefaultHeight : value.Height;
+            requestedSize = isFit ? new Size(DefaultWidth, DefaultHeight) : new Size(value.Width, value.Height);
+            Width = requestedSize.Width;
+            Height = requestedSize.Height;
         }
     } = PreviewSize.Fit;
 
@@ -76,6 +85,22 @@ internal sealed class SnapshotWindow : Window
     /// A control that has the full size ignores this value.
     /// </remarks>
     public bool FitsContent { get; set; }
+
+    /// <summary>Gets a value that tells if a control of the preview got the focus.</summary>
+    /// <remarks>Such a preview looks different when another window becomes active.</remarks>
+    public bool HasFocusedView { get; private set; }
+
+    /// <summary>Gets the size that the window had at the last <see cref="Save"/>, or null before it.</summary>
+    public Size? SavedSize { get; private set; }
+
+    /// <summary>Tells if the window had the size of a window without others at the last <see cref="Save"/>.</summary>
+    /// <remarks>
+    /// A tiling window manager makes the windows smaller when more of them are open. A small screen makes each window smaller, also a
+    /// window without others.
+    /// </remarks>
+    /// <param name="singleSize">The size that a window without others got, or null when it is not known. Then only the requested size is good.</param>
+    public bool HasSingleSize(Size? singleSize) =>
+        SavedSize is Size saved && (IsNear(saved, requestedSize) || (singleSize is Size single && IsNear(saved, single)));
 
     /// <summary>Gets the preview of the file, or null when the load failed or the window shows a control.</summary>
     public Control? View => livePreview?.View;
@@ -94,6 +119,7 @@ internal sealed class SnapshotWindow : Window
     public void Save(string pngPath)
     {
         Size clientSize = ClientSize;
+        SavedSize = clientSize;
         Visual captured = this;
         if (isFullSize)
         {
@@ -135,4 +161,7 @@ internal sealed class SnapshotWindow : Window
         livePreview?.Dispose();
         base.OnClosed(e);
     }
+
+    private static bool IsNear(Size first, Size second) =>
+        Math.Abs(first.Width - second.Width) <= SizeTolerance && Math.Abs(first.Height - second.Height) <= SizeTolerance;
 }

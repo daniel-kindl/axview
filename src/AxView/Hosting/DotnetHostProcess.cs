@@ -44,7 +44,7 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
     /// <summary>Makes the dotnet command line.</summary>
     /// <remarks>The runtimeconfig and deps file of the output make the host run on the target's runtime and Avalonia.</remarks>
     /// <param name="hostPath">The host build.</param>
-    /// <param name="output">The app output that the host runs in.</param>
+    /// <param name="output">The app output that the host runs in. The host keeps its JIT profile in the folder.</param>
     /// <param name="options">The options of the host.</param>
     public static IReadOnlyList<string> Arguments(string hostPath, AppOutput output, HostOptions options) =>
     [
@@ -52,7 +52,9 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
         "--runtimeconfig", output.RuntimeConfig,
         "--depsfile", output.DepsFile,
         hostPath,
-        .. options.ToArguments(),
+
+        // The lock of the shadow folder also protects the profile file.
+        .. (options with { JitProfileDirectory = output.Directory }).ToArguments(),
     ];
 
     /// <inheritdoc />

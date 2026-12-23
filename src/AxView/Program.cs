@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Threading;
 
 using AxView.Building;
 using AxView.Hosting;
@@ -99,25 +98,15 @@ internal static class Program
                 return snapshotSession.RunAsync(axaml, outputDir, recent.Add, request).GetAwaiter().GetResult();
             }
 
-            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new BuildWindowDisplay());
-            return RunWithBuildWindows(() => session.RunAsync(axaml, outputDir, recent.Add));
+            using OnDemandUi ui = new(() => BuildAvaloniaApp().SetupWithoutStarting());
+            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new OnDemandBuildDisplay(ui, new BuildWindowDisplay()));
+            return ui.Run(() => session.RunAsync(axaml, outputDir, recent.Add));
         }
         catch (PreviewSetupException ex)
         {
             Console.Error.WriteLine($"axview: {ex.Message}");
             return (int)ExitReason.SetupFailed;
         }
-    }
-
-    // The build window needs the UI thread. The session runs on it, and the main loop stops when the session stops.
-    private static int RunWithBuildWindows(Func<Task<int>> run)
-    {
-        _ = BuildAvaloniaApp().SetupWithoutStarting();
-        using CancellationTokenSource stop = new();
-        Task<int> session = Dispatcher.UIThread.InvokeAsync(run);
-        _ = session.ContinueWith(_ => stop.Cancel(), TaskScheduler.Default);
-        Dispatcher.UIThread.MainLoop(stop.Token);
-        return session.GetAwaiter().GetResult();
     }
 
     private static AppBuilder BuildAvaloniaApp() =>

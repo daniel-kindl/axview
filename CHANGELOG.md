@@ -7,7 +7,16 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- The preview shows in about half the time. The host keeps a JIT profile in the copy of the app output, and the next start uses it.
+- A save shows in the preview about 110 ms earlier.
+- `--snapshot-all` renders up to eight files together. Each file still gets the full time to load its content.
+  An error that occurs only one time has a line `FAIL (one of …)` in `summary.txt`.
+- The search for the app output skips the `.git`, `node_modules`, and `obj` folders.
 - A push of a `v*` tag creates the GitHub release with the source and binary archives.
+
+### Fixed
+
+- A task that the shutdown cancels does not change the exit code of a good snapshot or of a rebuild.
 
 ## [1.2.0] - 2026-12-05
 

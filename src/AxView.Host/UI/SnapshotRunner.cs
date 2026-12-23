@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 
 using AxView.Host.Catalog;
 using AxView.Host.Rendering;
@@ -27,13 +29,17 @@ namespace AxView.Host.UI;
 /// FAIL  Views/Broken.axaml    The error text, on one line
 /// ok    (control gallery)
 /// </code>
-/// A failed file does not stop the run.
+/// A failed file does not stop the run. An error that occurs one time, in some files together, has its own line:
+/// <code>
+/// FAIL  (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
+/// </code>
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
 /// Each PNG has the size and the theme of the options, if they are set. The control gallery ignores the size.
 /// With <see cref="HostOptions.FitsContent"/>, each PNG has the size of the view content, in the limits of the size.
-/// Each PNG waits for the settle time after the window shows. The errors go to the standard error stream.
+/// Each PNG waits for the settle time after the window shows. In <see cref="HostMode.SnapshotAll"/>, some windows are open together,
+/// and share one wait. Each of them still gets the full time. A view that takes the focus gets its own window and wait. The errors go to the standard error stream.
 /// </remarks>
 /// <param name="projects">The projects of the preview.</param>
 /// <param name="services">The design services that create the ViewModels.</param>
@@ -41,11 +47,20 @@ namespace AxView.Host.UI;
 /// <param name="settleDelay">The time that layout, bindings, and image loads get before each PNG.</param>
 internal sealed class SnapshotRunner(ProjectSet projects, DesignServices services, Func<TargetStyles> createTarget, TimeSpan settleDelay)
 {
+    // The windows of one batch are in memory together.
+    private const int BatchSize = 8;
+
+    // A view that posts jobs without an end must not stop the run.
+    private static readonly TimeSpan idleLimit = TimeSpan.FromSeconds(2);
+
     private const string SummaryFileName = "summary.txt";
     private const string GalleryFileName = "axview-gallery.png";
     private const string GalleryName = "(control gallery)";
 
     private readonly PreviewRenderer renderer = projects.CreateViewRenderer(services);
+
+    // The size of the last window without others. All windows of a run ask for the same size.
+    private Size? singleSize;
 
     /// <summary>Runs the snapshot mode of the options.</summary>
     /// <param name="options">The options of the host. Their mode is <see cref="HostMode.Snapshot"/> or <see cref="HostMode.SnapshotAll"/>.</param>
@@ -118,12 +133,20 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         _ = Directory.CreateDirectory(outputDirectory);
         StringBuilder summary = new();
         bool isGood = true;
-        foreach (string file in AxamlCatalog.List(projectDirectory))
+        foreach (string[] files in AxamlCatalog.List(projectDirectory).Chunk(BatchSize))
         {
-            string relative = Path.GetRelativePath(projectDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
-            string png = Path.Combine(outputDirectory, Path.ChangeExtension(relative, ".png"));
-            string? error = await SaveAsync(new SnapshotWindow(renderer, file, createTarget()), png, options);
-            isGood &= AddSummaryLine(summary, relative, error);
+            string[] names = [.. files.Select(file => Path.GetRelativePath(projectDirectory, file).Replace(Path.DirectorySeparatorChar, '/'))];
+            string[] pngs = [.. names.Select(name => Path.Combine(outputDirectory, Path.ChangeExtension(name, ".png")))];
+            (IReadOnlyList<string?> errors, string? lostError) = await SaveBatchAsync(files, pngs, options);
+            for (int i = 0; i < files.Length; i++)
+            {
+                isGood &= AddSummaryLine(summary, names[i], errors[i]);
+            }
+
+            if (lostError is not null)
+            {
+                isGood &= AddSummaryLine(summary, $"(one of {string.Join(", ", names)})", lostError);
+            }
         }
 
         TargetStyles galleryTarget = createTarget();
@@ -137,17 +160,87 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         return isGood ? ExitReason.Ok : ExitReason.RenderFailed;
     }
 
-    // Gives the error of the snapshot, or null for a good snapshot.
-    private async Task<string?> SaveAsync(SnapshotWindow window, string png, HostOptions options, string? treePath = null)
+    // Gives the error of each file, or null for a good snapshot. The lost error occurred in the batch, but in no single snapshot.
+    // For example, only the first load of a view throws it. No file can then be named.
+    private async Task<(IReadOnlyList<string?> Errors, string? LostError)> SaveBatchAsync(string[] files, string[] pngs, HostOptions options)
+    {
+        List<SnapshotWindow> windows = [];
+        string?[] errors = new string?[files.Length];
+        bool[] needsOwnWindow = new bool[files.Length];
+        string? batchError = null;
+        try
+        {
+            for (int i = 0; i < files.Length; i++)
+            {
+                SnapshotWindow window = new(renderer, files[i], createTarget());
+                windows.Add(window);
+                errors[i] = window.Error;
+                Prepare(window, pngs[i], options);
+                window.Show();
+            }
+
+            await SettleAsync();
+            for (int i = 0; i < files.Length; i++)
+            {
+                windows[i].Save(pngs[i]);
+            }
+
+            // Each open window gets each dispatcher error. Thus the batch cannot tell which file caused it.
+            batchError = windows.Where((window, i) => window.Error != errors[i]).Select(window => window.Error).FirstOrDefault();
+
+            // Only the active window shows the focus. Thus a view that takes the focus needs a window without others.
+            needsOwnWindow = [.. windows.Select(window => batchError is not null || window.HasFocusedView)];
+        }
+        catch (Exception ex)
+        {
+            // Layout runs user code. It can throw any exception. The single snapshots below give the error to its file.
+            batchError = ExceptionText.Describe(ex);
+            Array.Fill(needsOwnWindow, true);
+        }
+        finally
+        {
+            windows.ForEach(window => window.Close());
+        }
+
+        for (int i = 0; i < files.Length; i++)
+        {
+            // One window without others tells the size that the screen allows. The next windows of that size are good.
+            if (needsOwnWindow[i] || !windows[i].HasSingleSize(singleSize))
+            {
+                SnapshotWindow window = new(renderer, files[i], createTarget());
+                errors[i] = await SaveAsync(window, pngs[i], options);
+                singleSize = window.SavedSize ?? singleSize;
+            }
+        }
+
+        bool isLost = batchError is not null && !errors.Contains(batchError);
+        return (errors, isLost ? batchError : null);
+    }
+
+    private static void Prepare(SnapshotWindow window, string png, HostOptions options)
     {
         window.PreviewSize = options.Size ?? PreviewSize.Fit;
         window.FitsContent = options.FitsContent;
         window.ShowTheme(options.Theme ?? PreviewTheme.Default);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(png))!);
+    }
+
+    // The jobs of the open windows can take longer than the delay. Thus also wait until the dispatcher did them.
+    private async Task SettleAsync()
+    {
+        await Task.Delay(settleDelay);
+        Task idle = Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background).GetTask();
+        _ = await Task.WhenAny(idle, Task.Delay(idleLimit));
+    }
+
+    // Gives the error of the snapshot, or null for a good snapshot.
+    private async Task<string?> SaveAsync(SnapshotWindow window, string png, HostOptions options, string? treePath = null)
+    {
+        Prepare(window, png, options);
         try
         {
             window.Show();
-            await Task.Delay(settleDelay);
+            await SettleAsync();
             window.Save(png);
             if (treePath is not null && window.View is Control view)
             {

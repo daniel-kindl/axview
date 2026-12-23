@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 namespace AxView.Resolution;
 
 /// <summary>Finds an executable Avalonia app output that contains a given assembly.</summary>
@@ -11,6 +13,12 @@ internal static class OutputFinder
     private const string PlatformMarker = "Avalonia.Desktop.dll";
     private const string PreferredConfiguration = "Debug";
 
+    private static readonly StringComparison fileNameComparison =
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    // These folders can contain many thousands of files, and never an app output.
+    private static readonly HashSet<string> skippedFolders = new(StringComparer.OrdinalIgnoreCase) { ".git", "node_modules", "obj" };
+
     public static AppOutput Find(string projectPath, string assemblyName)
     {
         string root = FindSearchRoot(Path.GetDirectoryName(Path.GetFullPath(projectPath))!);
@@ -19,7 +27,7 @@ internal static class OutputFinder
         AppOutput? best = null;
         bool bestIsDebug = false;
         DateTime bestTime = DateTime.MinValue;
-        foreach (string dll in Directory.EnumerateFiles(root, assemblyName + ".dll", options))
+        foreach (string dll in EnumerateAssemblies(root, assemblyName + ".dll", options))
         {
             AppOutput? candidate = TryRead(Path.GetDirectoryName(dll)!);
             DateTime time = File.GetLastWriteTimeUtc(dll);
@@ -49,6 +57,14 @@ internal static class OutputFinder
         return TryRead(full) ?? throw new PreviewSetupException(
             $"'{full}' is not an executable Avalonia app output. It needs a runtimeconfig, a deps file, and {PlatformMarker}.");
     }
+
+    private static FileSystemEnumerable<string> EnumerateAssemblies(string root, string fileName, EnumerationOptions options) =>
+        new(root, (ref entry) => entry.ToFullPath(), options)
+        {
+            ShouldIncludePredicate = (ref entry) =>
+                !entry.IsDirectory && entry.FileName.Equals(fileName, fileNameComparison),
+            ShouldRecursePredicate = (ref entry) => !skippedFolders.Contains(entry.FileName.ToString()),
+        };
 
     private static bool IsDebug(string directory) =>
         directory.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
