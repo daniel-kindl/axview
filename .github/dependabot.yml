@@ -37,7 +37,8 @@ updates:
       - dependency-name: "xunit.v3"
         versions: [">= 4.0.0"]
     groups:
-      # One pull request for all Avalonia packages. They need the same version, or the restore fails.
+      # One pull request for all Avalonia packages.
+      # The lock file of tests/AxView.Host11.Tests also records these versions. That pull request may need a manual update of it.
       avalonia:
         patterns:
           - "Avalonia*"
