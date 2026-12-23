@@ -55,6 +55,7 @@ The build checks the rules that an analyzer can check.
 - ADRs: [docs/adr](docs/adr).
 - Users: [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md).
 - Developers: [README.md](README.md), [GLOSSARY.md](GLOSSARY.md) and [docs/agents/CODING.md](docs/agents/CODING.md).
+- Look of the preview window and the logo: [DESIGN.md](DESIGN.md).
 - Releases: [docs/RELEASE.md](docs/RELEASE.md). AxView is a local tool. It has no operator docs.
 
 ### Work
@@ -68,7 +69,7 @@ That number is not a GitHub issue number.
 
 Finish the task only when the code does the task and the full check of [Verification](#verification) passes.
 
-- For a host change, also run the exercise command and look at the PNG.
+- For a host change, also run `samples/exercise.sh` and look at the PNGs.
 - For a chrome change, also look at the PNGs of the chrome check.
 
 CI runs restore, build, test and the format check in [verify.yml](.github/workflows/verify.yml). The required check is `verify`.
@@ -88,7 +89,8 @@ The times are from a 15 GB Linux machine. The tests need no display. The exercis
 
 - Build: `dotnet restore --locked-mode`, then `dotnet build` (about 25 s, about 5 s for a small change). The analyzers run in the build, and a warning is an error.
 - Run: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml>`. Ready when the standard output has `axview: rendered <path in the project>`. Each good save writes that line again. A file that does not load writes `axview: error: <text>` to the standard error instead. Stop: close the window, or press Ctrl+C. If you stop only the launcher process, the host process stays.
-- Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of another repository, because this one has no AXAML file. Build that app first. When its code is newer than its output, AxView builds it, and the snapshot takes longer. If that build fails, there is no snapshot, and the exit code is 4.
+- Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of `samples/App`, `samples/Library` or another repository. Build that app first. When its code is newer than its output, AxView builds it, and the snapshot takes longer. If that build fails, there is no snapshot, and the exit code is 4.
+- Exercise the samples: `samples/exercise.sh` (about 25 s, after `dotnet build`). It checks the exit codes and the files of the snapshot commands on `samples/App`, with Avalonia 12 and 11, and on `samples/Library`, a library without an app. The PNGs are in `artifacts/exercise`. `AxView.sln` and CI do not contain the samples: they need a display.
 - Exercise all views of a project: replace `--snapshot <file.png>` with `--snapshot-all <dir>` (up to 1 s for each view). `summary.txt` in the folder has one line for each file and one for the control gallery.
 - Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher&FullyQualifiedName!~PublishTests"` (about 12 s).
 - Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. The `Host` tests run on both host builds, except `PreviewWindowChromeTests` and `BuilderExtensionsTests`. The other tests run only in `tests/AxView.Tests`.
