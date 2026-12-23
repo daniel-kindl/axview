@@ -146,6 +146,8 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             }
         }
 
+        // The window of the gallery is without others. Thus it tells the size that the screen allows, before the first batch.
+        string? galleryError = await SaveGalleryAsync(Path.Combine(outputDirectory, GalleryFileName), options);
         Dictionary<string, string?> errors = [];
         List<(string Name, string Error)> lostErrors = [];
         foreach (string[] files in catalog.Where(file => !skipReasons.ContainsKey(file)).Chunk(BatchSize))
@@ -180,15 +182,35 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             isGood &= AddSummaryLine(summary, name, error);
         }
 
-        TargetStyles galleryTarget = createTarget();
-        SnapshotWindow galleryWindow = new(ControlGallery.Create(galleryTarget.Styles, galleryTarget.Resources), galleryTarget);
-        string? galleryError = await SaveAsync(galleryWindow, Path.Combine(outputDirectory, GalleryFileName), options);
         isGood &= AddSummaryLine(summary, GalleryName, galleryError);
 
         string summaryText = summary.ToString();
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, SummaryFileName), summaryText);
         await Console.Error.WriteAsync(summaryText);
         return isGood ? ExitReason.Ok : ExitReason.RenderFailed;
+    }
+
+    // Gives the error of the gallery, or null for a good snapshot. The gallery runs code of the app, and can fail in each step.
+    private async Task<string?> SaveGalleryAsync(string png, HostOptions options)
+    {
+        string? jobError = null;
+        Action? unsubscribe = DispatcherErrors.Subscribe(ex => jobError = ExceptionText.Describe(ex));
+        try
+        {
+            TargetStyles target = createTarget();
+            SnapshotWindow window = new(ControlGallery.Create(target.Styles, target.Resources), target);
+            string? error = await SaveAsync(window, png, options);
+            singleSize = window.SavedSize;
+            return error ?? jobError;
+        }
+        catch (Exception ex)
+        {
+            return ExceptionText.Describe(ex);
+        }
+        finally
+        {
+            unsubscribe?.Invoke();
+        }
     }
 
     // Gives the error of each file, or null for a good snapshot. The lost error occurred in the batch, but in no single snapshot.

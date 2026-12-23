@@ -21,6 +21,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A load error has the correct place when a `d:DesignInstance` has more than one line.
 - A rename of a C# file to another extension starts a rebuild.
 - A repository behind a symbolic link works, for example in `/home` on Fedora Atomic. Before, a build with the other path of the same repository could delete the app output or fail.
+- An error in the control gallery does not stop `--snapshot-all`. The line of the gallery in `summary.txt` has the error.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
 
 ### Changed
@@ -29,6 +30,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A save shows in the preview about 110 ms earlier.
 - `--snapshot-all` renders up to eight files together. Each file still gets the full time to load its content.
   An error that occurs only one time has a line `FAIL (one of …)` in `summary.txt`.
+- `--snapshot-all` renders each file only one time on a screen that is smaller than the snapshot. Before, it rendered the first file again.
 - The search for the app output skips the `.git`, `node_modules`, and `obj` folders.
 - AxView has a new logo, the axis monogram, and a blue accent color.
 - The launcher and the tests compile against Avalonia 12.2.2.
