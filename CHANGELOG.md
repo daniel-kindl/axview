@@ -29,6 +29,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A save shows in the preview about 110 ms earlier.
 - `--snapshot-all` renders up to eight files together. Each file still gets the full time to load its content.
   An error that occurs only one time has a line `FAIL (one of …)` in `summary.txt`.
+- `--snapshot-all` renders each file only one time on a screen that is smaller than the snapshot. Before, it rendered the first file again.
 - The search for the app output skips the `.git`, `node_modules`, and `obj` folders.
 - AxView has a new logo, the axis monogram, and a blue accent color.
 - A push of a `v*` tag creates the GitHub release with the source and binary archives.

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 
@@ -338,6 +339,30 @@ public sealed class SnapshotRunnerTests
         Assert.Equal(ExitReason.Ok, reason);
         Assert.Equal(expectedWindows, windows);
         Assert.Equal([expectedWidth, expectedWidth], [first.Size.Width, second.Size.Width]);
+    }
+
+    // A small screen makes each window smaller. The window of the gallery is without others, and tells that size.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllOnASmallScreen_RendersEachFileOneTimeAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/A.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        _ = dir.Write("Views/B.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        int windows = 0;
+        TargetStyles CreateTarget()
+        {
+            windows++;
+            return TargetStyles.None;
+        }
+
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
+        using IDisposable smallScreen = Window.WindowOpenedEvent.AddClassHandler<SnapshotWindow>((window, _) => window.Height = 600);
+
+        ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out") });
+
+        // The gallery and the two files of the batch.
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Equal(3, windows);
     }
 
     [AvaloniaFact]

@@ -61,7 +61,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
 
     private readonly PreviewRenderer renderer = projects.CreateViewRenderer(services);
 
-    // The size of the last window without others. All windows of a run ask for the same size.
+    // The size of the last window without others. All windows of a run ask for the same size, except the gallery.
     private Size? singleSize;
 
     /// <summary>Runs the snapshot mode of the options.</summary>
@@ -146,6 +146,15 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             }
         }
 
+        TargetStyles galleryTarget = createTarget();
+        SnapshotWindow galleryWindow = new(ControlGallery.Create(galleryTarget.Styles, galleryTarget.Resources), galleryTarget);
+        string? galleryError = await SaveAsync(galleryWindow, Path.Combine(outputDirectory, GalleryFileName), options);
+        if ((options.Size ?? PreviewSize.Fit).Preset == PreviewSizePreset.Fit)
+        {
+            // The window of the gallery is without others, and asks for the same size as the windows of the files.
+            singleSize = galleryWindow.SavedSize;
+        }
+
         Dictionary<string, string?> errors = [];
         List<(string Name, string Error)> lostErrors = [];
         foreach (string[] files in catalog.Where(file => !skipReasons.ContainsKey(file)).Chunk(BatchSize))
@@ -180,9 +189,6 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             isGood &= AddSummaryLine(summary, name, error);
         }
 
-        TargetStyles galleryTarget = createTarget();
-        SnapshotWindow galleryWindow = new(ControlGallery.Create(galleryTarget.Styles, galleryTarget.Resources), galleryTarget);
-        string? galleryError = await SaveAsync(galleryWindow, Path.Combine(outputDirectory, GalleryFileName), options);
         isGood &= AddSummaryLine(summary, GalleryName, galleryError);
 
         string summaryText = summary.ToString();
