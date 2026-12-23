@@ -9,6 +9,7 @@ output="${1:-$samples/../artifacts/exercise}"
 broken="$samples/Library/Broken.cs"
 log="$output/last.log"
 trap 'rm -f "$broken"' EXIT
+rm -f "$broken"
 
 fail() {
   echo "FAIL $1"
@@ -16,32 +17,39 @@ fail() {
   exit 1
 }
 
-# expect <exit code> <name> <file that must exist, or -> <arguments of axview>
+# expect <exit code> <name> <files in the output folder that the run must write> <arguments of axview>
 expect() {
-  local code="$1" name="$2" file="$3" actual=0
+  local code="$1" name="$2" files="$3" actual=0 file
   shift 3
-  if [ "$file" != - ]; then rm -f "$file"; fi
+  for file in $files; do rm -f "$output/$file"; done
   dotnet "$axview" "$@" > "$log" 2>&1 || actual=$?
   if [ "$actual" != "$code" ]; then fail "$name: exit code $actual, not $code"; fi
-  if [ "$file" != - ] && [ ! -s "$file" ]; then fail "$name: no $file"; fi
+  for file in $files; do
+    if [ ! -s "$output/$file" ]; then fail "$name: no $file"; fi
+  done
   echo "ok   $name"
 }
 
 [ -f "$axview" ] || { echo "Build AxView first: dotnet build"; exit 1; }
 mkdir -p "$output"
 dotnet build "$samples/App/Sample.App.csproj" -v quiet --nologo
+dotnet build "$samples/App/Sample.App.csproj" -v quiet --nologo -p:AvaloniaVersion=11.3.23 --artifacts-path "$output/avalonia11"
 
 app="$samples/App/Views/MainView.axaml"
 library="$samples/Library/Views/CardView.axaml"
-expect 0 "one view" "$output/main.png" "$app" --snapshot "$output/main.png"
-expect 0 "report and tree" "$output/tree.json" \
+all="all/Views/MainView.png all/Views/FormView.png all/axview-gallery.png all/summary.txt"
+expect 0 "one view" main.png "$app" --snapshot "$output/main.png"
+expect 0 "report and tree" "main.png report.json tree.json" \
   "$app" --snapshot "$output/main.png" --report "$output/report.json" --tree "$output/tree.json"
-expect 0 "all views and the gallery" "$output/all/axview-gallery.png" "$app" --snapshot-all "$output/all"
-expect 0 "a library without an app" "$output/card.png" "$library" --snapshot "$output/card.png"
-expect 2 "an unknown option" - "$app" --unknown
+expect 0 "all views and the gallery" "$all" "$app" --snapshot-all "$output/all"
+expect 0 "one view on Avalonia 11" main11.png \
+  "$app" --output "$output/avalonia11/bin/Sample.App/debug" --snapshot "$output/main11.png"
+expect 0 "a library without an app" card.png "$library" --snapshot "$output/card.png"
+expect 2 "an unknown option" "" "$app" --unknown
+rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"
-expect 4 "a code error" - "$library" --snapshot "$output/broken.png"
+expect 4 "a code error" "" "$library" --snapshot "$output/broken.png"
 if [ -e "$output/broken.png" ]; then fail "a code error: it wrote a PNG"; fi
-rm "$broken"
-expect 0 "the repaired library" "$output/card.png" "$library" --snapshot "$output/card.png"
+echo '// Repaired' > "$broken"
+expect 0 "the repaired library" card.png "$library" --snapshot "$output/card.png"
 echo "The PNG files are in $output"
