@@ -26,6 +26,42 @@ public sealed class PreviewTargetResolverTests
         Assert.Equal(FakePackageSource.LoaderPath, target.LoaderPath);
     }
 
+    // MSBuild keeps full paths. A build with another path of the same project deletes the output.
+    [Fact]
+    public void Resolve_ProjectThroughALink_GivesThePathsWithoutTheLink()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string axaml = AppFixture.WriteProject(dir, "Ui");
+        string link = Path.Combine(dir.Path, "link");
+        _ = Directory.CreateSymbolicLink(link, Path.Combine(dir.Path, "src"));
+        PreviewTargetResolver resolver = new(new FakePackageSource());
+        PreviewTarget expected = resolver.Resolve(axaml, outputDir: null);
+
+        PreviewTarget found = resolver.Resolve(Path.Combine(link, "Ui", "Views", "Main.axaml"), outputDir: null);
+
+        Assert.Equal(expected.AxamlPath, found.AxamlPath);
+        Assert.Equal(expected.ProjectDirectory, found.ProjectDirectory);
+        Assert.Equal(expected.Output, found.Output);
+    }
+
+    // The target of the link can be in no project.
+    [Fact]
+    public void Resolve_LinkInsideAProject_KeepsTheProject()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string axaml = AppFixture.WriteProject(dir, "Ui");
+        _ = dir.Write("shared/Card.axaml");
+        string project = Path.GetDirectoryName(Path.GetDirectoryName(axaml))!;
+        _ = Directory.CreateSymbolicLink(Path.Combine(project, "Shared"), Path.Combine(dir.Path, "shared"));
+
+        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
+            .Resolve(Path.Combine(project, "Shared", "Card.axaml"), outputDir: null);
+
+        Assert.Equal(Path.Combine("Shared", "Card.axaml"), Path.GetRelativePath(target.ProjectDirectory, target.AxamlPath));
+    }
+
     [Fact]
     public void Resolve_AppWithoutATheme_GivesTheSimpleThemeOfTheAppVersionToTheHost()
     {

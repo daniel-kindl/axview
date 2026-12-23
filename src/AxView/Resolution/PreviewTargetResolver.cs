@@ -21,7 +21,8 @@ internal sealed class PreviewTargetResolver(IPackageSource packageSource)
             throw new PreviewSetupException($"File not found: '{fullPath}'.");
         }
 
-        string project = ProjectFinder.FindProject(fullPath);
+        string viewPath = PhysicalFolder.ResolveProjectFolder(fullPath);
+        string project = ProjectFinder.FindProject(viewPath);
         string assemblyName = ProjectAssembly.ReadNameOrFileName(project);
         AppOutput output = outputDir is null
             ? OutputFinder.Find(project, assemblyName)
@@ -34,7 +35,7 @@ internal sealed class PreviewTargetResolver(IPackageSource packageSource)
         string? chromeThemePath = output.ReferencesStandardTheme() ? null : packageSource.Find(ChromeThemePackage, version);
 
         return new PreviewTarget(
-            fullPath,
+            viewPath,
             Path.GetDirectoryName(project)!,
             assemblyName,
             output,

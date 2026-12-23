@@ -44,6 +44,8 @@
   <ItemGroup>
     <Compile Include="..\AxView.Tests\Host\**\*.cs" Exclude="..\AxView.Tests\Host\PreviewWindowChromeTests.cs;..\AxView.Tests\Host\BuilderExtensionsTests.cs" Link="Host\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\AxView.Tests\Fixtures\*.cs" Exclude="..\AxView.Tests\Fixtures\Chrome*.cs;..\AxView.Tests\Fixtures\FakeBuild*.cs;..\AxView.Tests\Fixtures\FakeHostProcess.cs;..\AxView.Tests\Fixtures\FakeOutputBuilder.cs;..\AxView.Tests\Fixtures\FakePackageSource.cs;..\AxView.Tests\Fixtures\FakeProjectFactsReader.cs;..\AxView.Tests\Fixtures\FakeNuGetCommands.cs" Link="Fixtures\%(Filename)%(Extension)" />
+    <!-- TempDir uses it. The launcher itself is not in this project. -->
+    <Compile Include="..\..\src\AxView\Resolution\PhysicalFolder.cs" Link="Fixtures\PhysicalFolder.cs" />
   </ItemGroup>
 
   <ItemGroup>

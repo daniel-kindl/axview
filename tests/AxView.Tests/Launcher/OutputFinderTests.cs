@@ -101,4 +101,21 @@ public sealed class OutputFinderTests
         _ = dir.Write($"{relativeDir}/{exeName}.runtimeconfig.json", "{}");
         return Path.Combine(dir.Path, relativeDir.Replace('/', Path.DirectorySeparatorChar));
     }
+
+    // The build gets the configuration from the output path relative to the project. The link of the bin folder must stay.
+    [Fact]
+    public void FromDirectory_OutputThroughLinks_ReplacesOnlyTheLinksOfTheProjectFolder()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string project = dir.Write("Desktop/Desktop.csproj", "<Project />");
+        _ = AppFixture.WriteAppOutput(dir, "disk/Debug", "Desktop", "Ui");
+        _ = Directory.CreateSymbolicLink(Path.Combine(dir.Path, "Desktop", "bin"), Path.Combine(dir.Path, "disk"));
+        _ = Directory.CreateSymbolicLink(Path.Combine(dir.Path, "link"), Path.Combine(dir.Path, "Desktop"));
+
+        AppOutput output = OutputFinder.FromDirectory(Path.Combine(dir.Path, "link", "bin", "Debug"), "Ui");
+
+        Assert.Equal(Path.Combine(dir.Path, "Desktop", "bin", "Debug"), output.Directory);
+        Assert.Equal(project, ProjectFinder.FindAppProject(output));
+    }
 }
