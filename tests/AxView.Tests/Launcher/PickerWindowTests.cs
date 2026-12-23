@@ -75,7 +75,8 @@ public sealed class PickerWindowTests
         DockPanel header = window.GetLogicalDescendants().OfType<DockPanel>()
             .Last(panel => panel.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "AxView"));
         List<string?> texts = [.. header.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text)];
-        Assert.Equal(["Ax", "AxView", PickerWindow.SubtitleText], texts);
+        Assert.Equal(["AxView", PickerWindow.SubtitleText], texts);
+        _ = Assert.Single(header.GetLogicalDescendants().OfType<Control>(), control => control.Classes.Contains(AppIcon.FaceClass));
         Button about = header.GetLogicalDescendants().OfType<Button>().Single();
         Assert.Equal("About AxView", ToolTip.GetTip(about));
         _ = Assert.IsType<PathIcon>(about.Content);
