@@ -163,6 +163,8 @@ public sealed class ShellAppsTests
     [Theory]
     [InlineData("../../build/Avalonia.props")]
     [InlineData("$(MSBuildThisFileDirectory)..\\..\\build\\Avalonia.props")]
+    [InlineData("$(MSBuildThisFileDirectory)/../../build/Avalonia.props")]
+    [InlineData("../../build/A*.props")]
     public async Task OpenAsync_AfterAChangeOfAnImportOfAnImport_MakesTheShellAppAgainAsync(string import)
     {
         using TempDir dir = new();
