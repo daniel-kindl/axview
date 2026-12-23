@@ -15,7 +15,9 @@ namespace AxView.Host.UI;
 [SuppressMessage("Design", "CA1001", Justification = "OnClosed disposes the preview. A window has no Dispose.")]
 internal sealed class SnapshotWindow : Window
 {
-    private const double DefaultWidth = 1280;
+    /// <summary>The width of a snapshot without a size.</summary>
+    public const double DefaultWidth = 1280;
+
     private const double DefaultHeight = 800;
     private const double ScreenDpi = 96;
 
@@ -88,10 +90,17 @@ internal sealed class SnapshotWindow : Window
     /// <remarks>Such a preview looks different when another window becomes active.</remarks>
     public bool HasFocusedView { get; private set; }
 
-    /// <summary>Gets a value that tells if the open window has the size that it asked for.</summary>
-    /// <remarks>A tiling window manager makes the windows smaller when more of them are open.</remarks>
-    public bool HasRequestedSize =>
-        Math.Abs(ClientSize.Width - requestedSize.Width) <= SizeTolerance && Math.Abs(ClientSize.Height - requestedSize.Height) <= SizeTolerance;
+    /// <summary>Gets the size that the window had at the last <see cref="Save"/>, or null before it.</summary>
+    public Size? SavedSize { get; private set; }
+
+    /// <summary>Tells if the window had the size of a window without others at the last <see cref="Save"/>.</summary>
+    /// <remarks>
+    /// A tiling window manager makes the windows smaller when more of them are open. A small screen makes each window smaller, also a
+    /// window without others.
+    /// </remarks>
+    /// <param name="singleSize">The size that a window without others got, or null when it is not known. Then only the requested size is good.</param>
+    public bool HasSingleSize(Size? singleSize) =>
+        SavedSize is Size saved && (IsNear(saved, requestedSize) || (singleSize is Size single && IsNear(saved, single)));
 
     /// <summary>Gets the preview of the file, or null when the load failed or the window shows a control.</summary>
     public Control? View => livePreview?.View;
@@ -110,6 +119,7 @@ internal sealed class SnapshotWindow : Window
     public void Save(string pngPath)
     {
         Size clientSize = ClientSize;
+        SavedSize = clientSize;
         Visual captured = this;
         if (isFullSize)
         {
@@ -151,4 +161,7 @@ internal sealed class SnapshotWindow : Window
         livePreview?.Dispose();
         base.OnClosed(e);
     }
+
+    private static bool IsNear(Size first, Size second) =>
+        Math.Abs(first.Width - second.Width) <= SizeTolerance && Math.Abs(first.Height - second.Height) <= SizeTolerance;
 }

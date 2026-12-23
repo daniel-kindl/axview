@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 
@@ -28,7 +29,10 @@ namespace AxView.Host.UI;
 /// FAIL  Views/Broken.axaml    The error text, on one line
 /// ok    (control gallery)
 /// </code>
-/// A failed file does not stop the run.
+/// A failed file does not stop the run. An error that occurs one time, in some files together, has its own line:
+/// <code>
+/// FAIL  (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
+/// </code>
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
@@ -54,6 +58,9 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     private const string GalleryName = "(control gallery)";
 
     private readonly PreviewRenderer renderer = projects.CreateViewRenderer(services);
+
+    // The size of the last window without others. All windows of a run ask for the same size.
+    private Size? singleSize;
 
     /// <summary>Runs the snapshot mode of the options.</summary>
     /// <param name="options">The options of the host. Their mode is <see cref="HostMode.Snapshot"/> or <see cref="HostMode.SnapshotAll"/>.</param>
@@ -182,7 +189,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             batchError = windows.Where((window, i) => window.Error != errors[i]).Select(window => window.Error).FirstOrDefault();
 
             // Only the active window shows the focus. Thus a view that takes the focus needs a window without others.
-            needsOwnWindow = [.. windows.Select(window => batchError is not null || window.HasFocusedView || !window.HasRequestedSize)];
+            needsOwnWindow = [.. windows.Select(window => batchError is not null || window.HasFocusedView)];
         }
         catch (Exception ex)
         {
@@ -197,9 +204,12 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
 
         for (int i = 0; i < files.Length; i++)
         {
-            if (needsOwnWindow[i])
+            // One window without others tells the size that the screen allows. The next windows of that size are good.
+            if (needsOwnWindow[i] || !windows[i].HasSingleSize(singleSize))
             {
-                errors[i] = await SaveAsync(new SnapshotWindow(renderer, files[i], createTarget()), pngs[i], options);
+                SnapshotWindow window = new(renderer, files[i], createTarget());
+                errors[i] = await SaveAsync(window, pngs[i], options);
+                singleSize = window.SavedSize ?? singleSize;
             }
         }
 

@@ -144,6 +144,12 @@ FAIL    Views/Broken.axaml    The error text, on one line
 ```
 
 A failed file does not stop the run.
+AxView renders some files together. When an error occurs only one time, AxView cannot tell which file caused it.
+The line then has the names of the files in the place of the path:
+
+```text
+FAIL    (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
+```
 
 `--tree` writes the visual tree of the `--snapshot` view, for agents and scripts.
 The file is one line of JSON, with one object for each visual:
