@@ -1,4 +1,4 @@
-namespace AxView.Resolution;
+namespace AxView.Protocol;
 
 /// <summary>Gives the path of a folder without symbolic links.</summary>
 /// <remarks>

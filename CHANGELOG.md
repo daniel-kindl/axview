@@ -20,6 +20,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - When a switch to another project fails, AxView keeps the app output of `--output`.
 - A load error has the correct place when a `d:DesignInstance` has more than one line.
 - A rename of a C# file to another extension starts a rebuild.
+- The Open button shows a file of the same project also through another path, for example `/home` and `/var/home`. Before, the preview started again and lost `--output`.
 - A repository behind a symbolic link works, for example in `/home` on Fedora Atomic. Before, a build with the other path of the same repository could delete the app output or fail.
 - An error in the control gallery does not stop `--snapshot-all`. The line of the gallery in `summary.txt` has the error.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
