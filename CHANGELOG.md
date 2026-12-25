@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

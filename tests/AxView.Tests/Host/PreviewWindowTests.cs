@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
@@ -58,6 +59,33 @@ public sealed class PreviewWindowTests
         Point edge = Assert.NotNull(rightEdge);
         Assert.InRange(edge.X, window.ClientSize.Width - ChromeStyle.SpacingLarge, window.ClientSize.Width);
         Assert.InRange(rightEdge.Value.X, window.ClientSize.Width - ChromeStyle.SpacingLarge, window.ClientSize.Width);
+    }
+
+    // 520 with Fit and 640 with a preset covered the About button. 800 with the open sidebar has about the same toolbar width.
+    [AvaloniaTheory]
+    [InlineData(520, "Fit", true)]
+    [InlineData(520, "Phone", true)]
+    [InlineData(640, "Phone", true)]
+    [InlineData(800, "Desktop", false)]
+    public void Toolbar_InANarrowWindow_ShowsEachControlWithoutAnOverlap(double width, string preset, bool isSidebarCollapsed)
+    {
+        using TempDir view = new();
+
+        ToolbarBounds toolbar = MeasureToolbar(view, width, preset, isSidebarCollapsed);
+
+        Assert.All(toolbar.Switches, bounds => Assert.InRange(bounds.Right, 0, toolbar.About.Left));
+        Assert.All(toolbar.Switches, bounds => Assert.Single(toolbar.Switches, other => other.Intersects(bounds)));
+        Assert.All(toolbar.Switches, bounds => Assert.InRange(bounds.Bottom, 0, toolbar.PreviewTop));
+    }
+
+    [AvaloniaFact]
+    public void Toolbar_InAWideWindow_KeepsOneRow()
+    {
+        using TempDir view = new();
+
+        ToolbarBounds toolbar = MeasureToolbar(view, 1280, "Phone", isSidebarCollapsed: false);
+
+        Assert.All(toolbar.Switches, bounds => Assert.Equal(toolbar.About.Center.Y, bounds.Center.Y, 1.0));
     }
 
     [AvaloniaFact]
@@ -175,6 +203,43 @@ public sealed class PreviewWindowTests
         return new PreviewWindow(options, projects, [], DesignServices.None, appStyles);
     }
 
+    // The controls need a theme to have their real size. The other tests run with no theme.
+    private static ToolbarBounds MeasureToolbar(TempDir view, double width, string preset, bool isSidebarCollapsed)
+    {
+        string settings = $$"""{ "Size": { "Preset": "{{preset}}" }, "IsSidebarCollapsed": {{(isSidebarCollapsed ? "true" : "false")}} }""";
+        string settingsFile = view.Write("settings.json", settings);
+        Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
+        FluentTheme theme = [];
+        app.Styles.Add(theme);
+        try
+        {
+            PreviewWindow window = CreateWindow(view, settingsFile);
+            window.Width = width;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Control[] switches =
+            [
+                window.GetLogicalDescendants().OfType<ThemeSwitch>().Single(),
+                window.GetLogicalDescendants().OfType<PreviewSizeSwitch>().Single(),
+                window.GetLogicalDescendants().OfType<ViewModelSwitch>().Single(),
+            ];
+            PreviewStage stage = window.GetLogicalDescendants().OfType<PreviewStage>().Single();
+            ToolbarBounds bounds = new(
+                [.. switches.Select(control => BoundsIn(window, control))],
+                BoundsIn(window, ButtonOf(window, "About AxView")),
+                BoundsIn(window, stage).Top);
+            window.Close();
+            return bounds;
+        }
+        finally
+        {
+            _ = app.Styles.Remove(theme);
+        }
+    }
+
+    private static Rect BoundsIn(Window window, Control control) =>
+        new(Assert.NotNull(control.TranslatePoint(default, window)), control.Bounds.Size);
+
     private static Button ButtonOf(Window window, string tip) =>
         window.GetLogicalDescendants().OfType<Button>().Single(button => Equals(ToolTip.GetTip(button), tip));
 
@@ -188,4 +253,6 @@ public sealed class PreviewWindowTests
         TSwitch control = window.GetLogicalDescendants().OfType<TSwitch>().Single();
         return Assert.IsType<Panel>(control.Parent, exactMatch: false);
     }
+
+    private sealed record ToolbarBounds(IReadOnlyList<Rect> Switches, Rect About, double PreviewTop);
 }
