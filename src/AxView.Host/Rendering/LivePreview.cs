@@ -14,7 +14,7 @@ internal sealed class LivePreview : IDisposable
 {
     private readonly PreviewRenderer renderer;
     private readonly IChangedIncludes? includes;
-    private readonly Action? unsubscribeErrors;
+    private readonly Action unsubscribeErrors;
     private FileChangeWatcher? watcher;
     private Type? viewModelType;
 
@@ -70,7 +70,7 @@ internal sealed class LivePreview : IDisposable
     {
         watcher?.Dispose();
         watcher = null;
-        unsubscribeErrors?.Invoke();
+        unsubscribeErrors();
     }
 
     private void Load(string path)
