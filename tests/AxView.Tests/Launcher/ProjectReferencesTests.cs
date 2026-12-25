@@ -101,6 +101,7 @@ public sealed class ProjectReferencesTests
     [InlineData("[]")]
     [InlineData("{}")]
     [InlineData("""{ "projects": { "Ui.csproj": { "restore": 1 } } }""")]
+    [InlineData("""{ "projects": { "Ui.csproj": { "restore": { "projectPath": "Ui.csproj" } } } }""")]
     public void FindDirectories_DamagedRestoreFile_SkipsTheReference(string text)
     {
         using TempDir dir = new();

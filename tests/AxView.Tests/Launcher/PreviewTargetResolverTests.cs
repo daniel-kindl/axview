@@ -111,11 +111,14 @@ public sealed class PreviewTargetResolverTests
             { "projects": { "{{restored}}/Ui.csproj": { "restore": { "projectPath": "{{restored}}/Ui.csproj" } } } }
             """);
 
-        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
-            .Resolve(Path.Combine(link, "Main.axaml"), outputDir: null);
+        PreviewTargetResolver resolver = new(new FakePackageSource());
+
+        PreviewTarget target = resolver.Resolve(Path.Combine(link, "Main.axaml"), outputDir: null);
+        PreviewTarget withOutput = resolver.Resolve(Path.Combine(link, "Main.axaml"), Path.Combine(link, "bin", "Debug", "net9.0"));
 
         Assert.Equal(restored, target.ProjectDirectory);
         Assert.Equal(Path.Combine(restored, "bin", "Debug", "net9.0"), target.Output.Directory);
+        Assert.Equal(target.Output, withOutput.Output);
     }
 
     // The target of the link can be in no project.
