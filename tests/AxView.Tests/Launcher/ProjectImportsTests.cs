@@ -15,6 +15,16 @@ public sealed class ProjectImportsTests
         Assert.Equal([first, second], ProjectImports.FindAll([first]).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void FindAll_RepositoryInAFolderWithTheNameObj_GivesTheImport()
+    {
+        using TempDir dir = new();
+        string import = dir.Write("obj/repo/Version.props", "<Project />");
+        string project = dir.Write("obj/repo/Ui/Ui.csproj", """<Project><Import Project="../Version.props" /></Project>""");
+
+        Assert.Equal([project, import], ProjectImports.FindAll([project]).Order(StringComparer.Ordinal));
+    }
+
     // A build can write such a file each time. The shell app would then be too old in each session.
     [Theory]
     [InlineData("obj/Version.props")]

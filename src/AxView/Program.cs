@@ -118,7 +118,7 @@ internal static class Program
 
     // The next option is not a value. Without this rule, a missing file name gives a file with the name of the option.
     private static bool HasValue(string[] args, int index) =>
-        (index + 1 < args.Length) && !args[index + 1].StartsWith("--", StringComparison.Ordinal);
+        (index + 1 < args.Length) && !args[index + 1].StartsWith('-');
 
     private static int RejectArguments(string message)
     {

@@ -1,6 +1,8 @@
 using System.Xml;
 using System.Xml.Linq;
 
+using AxView.Protocol;
+
 namespace AxView.Host.Rendering;
 
 /// <summary>Finds and reads the file of an include element. Keeps the errors of the reads.</summary>
@@ -99,7 +101,7 @@ internal sealed class IncludeFiles(IReadOnlyList<PreviewRenderer> projects)
     // The project with the longest folder that contains the file. A referenced project can sit inside another project.
     private PreviewRenderer ProjectOf(string file) =>
         projects
-            .Where(p => file.StartsWith(Path.GetFullPath(p.ProjectDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .Where(p => file.StartsWith(Path.GetFullPath(p.ProjectDirectory) + Path.DirectorySeparatorChar, FilePaths.Comparison))
             .OrderByDescending(p => p.ProjectDirectory.Length)
             .FirstOrDefault() ?? projects[0];
 }

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -63,9 +65,9 @@ internal sealed class FileRow : DockPanel
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The kind is not a defined value."),
         };
 
-    /// <summary>Creates the styles that show the accent bar only for the selected row. Add them to the list.</summary>
+    /// <summary>Creates the styles that show the accent bar only for the selected row, also under the pointer. Add them to the list.</summary>
     /// <returns>New styles. The second style wins for a selected row, because it comes later.</returns>
-    /// <remarks>The styles set the opacity, not the visibility. Thus the row keeps its layout when the selection changes.</remarks>
+    /// <remarks>The styles of the bar set the opacity, not the visibility. Thus the row keeps its layout when the selection changes.</remarks>
     public static Styles CreateSelectionStyles() =>
     [
         new Style(selector => selector.OfType<Border>().Class(SelectionBarClass))
@@ -76,5 +78,15 @@ internal sealed class FileRow : DockPanel
         {
             Setters = { new Setter(OpacityProperty, 1.0) },
         },
+
+        // The themes use a strong accent color for these states. The accent bar is not visible on it.
+        CreateRowStyle(":pointerover"),
+        CreateRowStyle(":pressed"),
     ];
+
+    private static Style CreateRowStyle(string state) =>
+        new(selector => selector.OfType<ListBoxItem>().Class(":selected").Class(state).Template().OfType<ContentPresenter>())
+        {
+            Setters = { new Setter(ContentPresenter.BackgroundProperty, new DynamicResourceExtension(ChromeStyle.SelectedRowBrushKey)) },
+        };
 }
