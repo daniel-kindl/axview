@@ -218,9 +218,15 @@ internal sealed class PreviewWindow : Window
         return button;
     }
 
-    // The label of a group is an icon or a text in front of its control.
+    // The label of a group is an icon or a text in front of its control. The margin is the space between two rows of groups.
     private static StackPanel ToolbarGroup(Control label, Control control) =>
-        new() { Orientation = Orientation.Horizontal, Spacing = ChromeStyle.SpacingMedium, Children = { label, control } };
+        new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ChromeStyle.SpacingMedium,
+            Margin = new Thickness(0, ChromeStyle.SpacingExtraSmall),
+            Children = { label, control },
+        };
 
     private static PathIcon ToolbarIcon(ChromeIcon icon, string tip)
     {
@@ -279,14 +285,15 @@ internal sealed class PreviewWindow : Window
         {
             Child = new DockPanel
             {
-                Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall),
+                Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingExtraSmall),
                 Children =
                 {
                     aboutButton,
                     expandSidebarGroup,
-                    new StackPanel
+
+                    // In a narrow window, a group goes to the next row. It does not go under the About button.
+                    new WrapPanel
                     {
-                        Orientation = Orientation.Horizontal,
                         Children =
                         {
                             ToolbarGroup(ToolbarIcon(ChromeIcon.Theme, "Preview theme"), themeSwitch),
