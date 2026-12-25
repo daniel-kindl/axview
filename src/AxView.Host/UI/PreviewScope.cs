@@ -8,7 +8,7 @@ namespace AxView.Host.UI;
 
 /// <summary>Holds the preview. Gives the preview the styles, resources, data templates, and theme variant of the target app.</summary>
 /// <remarks>
-/// The target styles apply only inside the scope. Thus the AxView chrome keeps its own theme.
+/// The app styles apply only inside the scope. Thus the AxView chrome keeps its own theme.
 /// A popup of the preview finds the styles through its logical parent.
 /// </remarks>
 internal sealed class PreviewScope : ThemeVariantScope
@@ -17,7 +17,7 @@ internal sealed class PreviewScope : ThemeVariantScope
 
     /// <summary>Puts the styles of the target app in the scope.</summary>
     /// <param name="target">The styles of the target app. The scope becomes their owner.</param>
-    public PreviewScope(TargetStyles target)
+    public PreviewScope(AppStylesCopy target)
     {
         Styles.Add(target.Styles);
         Resources = target.Resources;

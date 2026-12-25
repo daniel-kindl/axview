@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 
+using AxView.Chrome;
 using AxView.Host.Rendering;
 using AxView.Host.Startup;
 using AxView.Protocol;

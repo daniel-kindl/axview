@@ -10,6 +10,7 @@ using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
 
+using host::AxView.Chrome;
 using host::AxView.Host.Rendering;
 using host::AxView.Host.Startup;
 using host::AxView.Host.UI;
@@ -31,7 +32,7 @@ public sealed class PreviewWindowTests
             SettingsFile = Path.Combine(view.Path, "settings.json"),
         };
         ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         PreviewWindow window = new(options, projects, [], DesignServices.None, appStyles);
 
         window.Show();
@@ -170,7 +171,7 @@ public sealed class PreviewWindowTests
         string file = view.Write("Views/Main.axaml", TextBlockXaml);
         HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null) { SettingsFile = settingsFile };
         ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         return new PreviewWindow(options, projects, [], DesignServices.None, appStyles);
     }
 

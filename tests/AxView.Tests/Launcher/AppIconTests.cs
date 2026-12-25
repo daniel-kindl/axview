@@ -5,8 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 
+using AxView.Chrome;
 using AxView.Picker;
-using AxView.Protocol;
 using AxView.Tests.Fixtures;
 
 using ShapePath = Avalonia.Controls.Shapes.Path;

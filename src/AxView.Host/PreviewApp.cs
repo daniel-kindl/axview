@@ -29,7 +29,7 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     private AppStyles? appStyles;
 
     // Load the services first. The factory can initialize static services that App.axaml needs.
-    // The target styles go only to the preview. The AxView chrome gets its own theme.
+    // The app styles go only to the preview. The AxView chrome gets its own theme.
     public override void Initialize()
     {
         Settings settings = options.LoadSettings();

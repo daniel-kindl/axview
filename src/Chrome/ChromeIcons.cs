@@ -1,6 +1,6 @@
 using Avalonia.Media;
 
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>The vector icons of the AxView chrome. Each icon is a filled path in a square view box.</summary>
 /// <remarks>
@@ -48,9 +48,6 @@ internal static class ChromeIcons
         "M1.5,1.5 L7,1.5 L7,7 L1.5,7 Z M9,1.5 L14.5,1.5 L14.5,7 L9,7 Z "
         + "M1.5,9 L7,9 L7,14.5 L1.5,14.5 Z M9,9 L14.5,9 L14.5,14.5 L9,14.5 Z";
 
-    private const string WarningData =
-        "M8,1 L15.5,14.5 L0.5,14.5 Z M7.25,5.5 L8.75,5.5 L8.75,10 L7.25,10 Z M7.25,11 L8.75,11 L8.75,12.5 L7.25,12.5 Z";
-
     private const string ErrorData =
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
@@ -77,7 +74,6 @@ internal static class ChromeIcons
             ChromeIcon.Styles => StylesData,
             ChromeIcon.Resources => ResourcesData,
             ChromeIcon.Gallery => GalleryData,
-            ChromeIcon.Warning => WarningData,
             ChromeIcon.Error => ErrorData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };

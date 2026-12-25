@@ -137,7 +137,7 @@ public sealed class ControlGalleryTests
             Setters = { new Setter(Button.BackgroundProperty, Brushes.Red) },
         };
         GallerySection section = new("Buttons", [GalleryState.PointerOver], [button]);
-        PreviewScope scope = new(new TargetStyles([hoverStyle], new ResourceDictionary(), [], null))
+        PreviewScope scope = new(new AppStylesCopy([hoverStyle], new ResourceDictionary(), [], null))
         {
             Content = ControlGallery.Create([section]),
         };

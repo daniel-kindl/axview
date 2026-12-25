@@ -34,7 +34,7 @@ internal sealed class SnapshotWindow : Window
     /// <param name="axamlPath">The AXAML file to capture.</param>
     /// <param name="target">The styles of the target app. The window becomes their owner.</param>
     /// <param name="viewModelType">The type of the root DataContext, or null to use the DataContext from the XAML.</param>
-    public SnapshotWindow(PreviewRenderer renderer, string axamlPath, TargetStyles target, Type? viewModelType = null)
+    public SnapshotWindow(PreviewRenderer renderer, string axamlPath, AppStylesCopy target, Type? viewModelType = null)
         : this(target)
     {
         livePreview = new LivePreview(renderer);
@@ -45,14 +45,14 @@ internal sealed class SnapshotWindow : Window
     /// <summary>Shows a control, for example the control gallery. The snapshot has the full size of the control.</summary>
     /// <param name="content">The control to capture.</param>
     /// <param name="target">The styles of the target app. The window becomes their owner.</param>
-    public SnapshotWindow(Control content, TargetStyles target)
+    public SnapshotWindow(Control content, AppStylesCopy target)
         : this(target)
     {
         isFullSize = true;
         scope.Content = content;
     }
 
-    private SnapshotWindow(TargetStyles target)
+    private SnapshotWindow(AppStylesCopy target)
     {
         Width = DefaultWidth;
         Height = DefaultHeight;

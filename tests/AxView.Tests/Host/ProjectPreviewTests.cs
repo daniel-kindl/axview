@@ -175,7 +175,7 @@ public sealed class ProjectPreviewTests
         string file = view.Write("Views/Main.axaml", TextBlockXaml);
         string app = view.Write("App.axaml", """<Application xmlns="https://github.com/avaloniaui" />""");
         ProjectSet projects = ProjectSet.Load(Options(view, file));
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         _ = appStyles.CreateCopy();
         using ProjectPreview preview = new(Options(view, file), projects, DesignServices.None, appStyles, new Dictionary<string, string>());
         preview.Show(file);
@@ -196,7 +196,7 @@ public sealed class ProjectPreviewTests
     private static ProjectPreview Create(HostOptions options)
     {
         ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         return new ProjectPreview(options, projects, DesignServices.None, appStyles, new Dictionary<string, string>());
     }
 

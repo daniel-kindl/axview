@@ -2,7 +2,7 @@ using System.Reflection;
 
 using Avalonia;
 
-using AxView.Protocol;
+using AxView.Chrome;
 
 namespace AxView.Tests.Launcher;
 

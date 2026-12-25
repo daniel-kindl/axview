@@ -1,4 +1,4 @@
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>An icon of the AxView chrome. <see cref="ChromeIcons"/> gives its geometry.</summary>
 internal enum ChromeIcon
@@ -35,9 +35,6 @@ internal enum ChromeIcon
 
     /// <summary>Four tiles, for the control gallery.</summary>
     Gallery,
-
-    /// <summary>A triangle with an exclamation mark, for a warning.</summary>
-    Warning,
 
     /// <summary>A circle with a cross, for an error.</summary>
     Error,

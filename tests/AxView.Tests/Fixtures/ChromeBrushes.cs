@@ -4,7 +4,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-using AxView.Protocol;
+using AxView.Chrome;
 
 namespace AxView.Tests.Fixtures;
 

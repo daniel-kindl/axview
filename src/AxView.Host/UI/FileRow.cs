@@ -4,7 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-using AxView.Protocol;
+using AxView.Chrome;
 
 namespace AxView.Host.UI;
 

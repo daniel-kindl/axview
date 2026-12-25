@@ -5,7 +5,7 @@ using Avalonia.Media.Imaging;
 
 using ShapePath = Avalonia.Controls.Shapes.Path;
 
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>The icon of the AxView windows: a rounded square with the axis monogram.</summary>
 /// <remarks>

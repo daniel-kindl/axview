@@ -13,7 +13,7 @@ namespace AxView.Host.Startup;
 /// <param name="Resources">The resources of the app.</param>
 /// <param name="DataTemplates">The data templates of the app.</param>
 /// <param name="ThemeVariant">The theme variant that the app requests. Null when the app requests none.</param>
-internal sealed record TargetStyles(
+internal sealed record AppStylesCopy(
     Styles Styles,
     IResourceDictionary Resources,
     IReadOnlyList<IDataTemplate> DataTemplates,
@@ -23,7 +23,7 @@ internal sealed record TargetStyles(
     private readonly List<DataTemplates> templateOwners = [];
 
     /// <summary>Gets an empty set, for a target app that has no Application class.</summary>
-    public static TargetStyles None => new([], new ResourceDictionary(), [], null);
+    public static AppStylesCopy None => new([], new ResourceDictionary(), [], null);
 
     /// <summary>Gets the data templates of the app.</summary>
     public IReadOnlyList<IDataTemplate> DataTemplates { get; private set; } = DataTemplates;
@@ -57,7 +57,7 @@ internal sealed record TargetStyles(
     /// The owners of this set see the change.
     /// </summary>
     /// <param name="source">The set that gives its styles and resources. It is empty after the call.</param>
-    public void ReplaceWith(TargetStyles source)
+    public void ReplaceWith(AppStylesCopy source)
     {
         // A style or a dictionary can have only one owner. Thus remove each one from the source before this set gets it.
         List<IStyle> styles = [.. source.Styles];

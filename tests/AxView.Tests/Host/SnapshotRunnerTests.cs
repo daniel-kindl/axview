@@ -323,10 +323,10 @@ public sealed class SnapshotRunnerTests
         _ = dir.Write("Views/B.axaml", xaml);
         string output = Path.Combine(dir.Path, "out");
         int windows = 0;
-        TargetStyles CreateTarget()
+        AppStylesCopy CreateTarget()
         {
             windows++;
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
 
         SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
@@ -352,7 +352,7 @@ public sealed class SnapshotRunnerTests
         string file = dir.Write("Views/A.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         string output = Path.Combine(dir.Path, "out");
         bool isGallery = true;
-        TargetStyles CreateTarget()
+        AppStylesCopy CreateTarget()
         {
             InvalidOperationException error = new("No gallery.");
             if (isGallery && !isInJob)
@@ -367,7 +367,7 @@ public sealed class SnapshotRunnerTests
                 Dispatcher.UIThread.Post(() => throw error);
             }
 
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
 
         SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
@@ -390,10 +390,10 @@ public sealed class SnapshotRunnerTests
         string file = dir.Write("Views/A.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         _ = dir.Write("Views/B.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         int windows = 0;
-        TargetStyles CreateTarget()
+        AppStylesCopy CreateTarget()
         {
             windows++;
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
 
         SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
@@ -414,10 +414,10 @@ public sealed class SnapshotRunnerTests
             "Views/Focused.axaml", $"""<local:FixtureFocusedControl {AvaloniaXmlns} xmlns:local="using:AxView.Tests.Fixtures" />""");
         _ = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         int windows = 0;
-        TargetStyles CreateTarget()
+        AppStylesCopy CreateTarget()
         {
             windows++;
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
 
         SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, CreateTarget, TimeSpan.Zero);
@@ -467,7 +467,7 @@ public sealed class SnapshotRunnerTests
         }
 
         TimeSpan settle = TimeSpan.FromSeconds(1);
-        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => TargetStyles.None, settle);
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => AppStylesCopy.None, settle);
         Stopwatch watch = Stopwatch.StartNew();
 
         ExitReason reason = await runner.RunAsync(Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out") });
@@ -516,7 +516,7 @@ public sealed class SnapshotRunnerTests
     }
 
     private static SnapshotRunner Runner(TempDir dir) =>
-        new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => TargetStyles.None, TimeSpan.Zero);
+        new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => AppStylesCopy.None, TimeSpan.Zero);
 
     private static HostOptions Options(TempDir dir, string file) =>
         new(file, dir.Path, "AxView.Tests", null, "Loader.dll", null, null);
