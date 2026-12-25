@@ -18,10 +18,15 @@ internal static class DispatcherErrors
 
     /// <summary>Calls the handler for each unhandled exception and marks the exception handled.</summary>
     /// <returns>An action that unsubscribes.</returns>
-    public static Action Subscribe(Action<Exception> handler)
+    public static Action Subscribe(Action<Exception> handler) => Subscribe(handler, typeof(Dispatcher).GetEvent("UnhandledException"));
+
+    /// <summary>Calls the handler for each unhandled exception and marks the exception handled.</summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="info">The event of the dispatcher, or null when the runtime does not have it.</param>
+    /// <returns>An action that unsubscribes.</returns>
+    public static Action Subscribe(Action<Exception> handler, EventInfo? info)
     {
         Dispatcher dispatcher = Dispatcher.UIThread;
-        EventInfo? info = typeof(Dispatcher).GetEvent("UnhandledException");
         Type? handlerType = info?.EventHandlerType;
         MethodInfo? invoke = handlerType?.GetMethod("Invoke");
         if (info is null || handlerType is null || invoke?.GetParameters() is not [_, { ParameterType: Type argsType }])

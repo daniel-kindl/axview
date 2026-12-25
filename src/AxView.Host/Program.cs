@@ -56,14 +56,17 @@ internal static class Program
             .UsePlatformDetect()
             .LogToTrace();
         builder = BuilderExtensions.ApplyAvailable(builder, extensions);
-        return HostLoop.Run(() => builder.StartWithClassicDesktopLifetime([]), ResumeLoop, DispatcherErrors.TryHandle);
+        return HostLoop.Run(
+            () => builder.StartWithClassicDesktopLifetime([]),
+            ResumeLoop,
+            ex => PreviewApp.IsLoopRunning && DispatcherErrors.TryHandle(ex));
     }
 
     // The lifetime stops only the loop that it started. Thus the exit of the app must stop this loop.
     private static int ResumeLoop()
     {
         using CancellationTokenSource stop = new();
-        if (PreviewApp.ExitCode is null && Application.Current?.ApplicationLifetime is IControlledApplicationLifetime lifetime)
+        if (Application.Current?.ApplicationLifetime is IControlledApplicationLifetime lifetime)
         {
             void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e) => stop.Cancel();
 
