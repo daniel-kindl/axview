@@ -188,6 +188,38 @@ public sealed class ShellAppsTests
         Assert.Equal(2, facts.Reads.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenAsync_AfterAChangeOfAnImportThatOnlyMsBuildKnows_MakesTheShellAppAgainAsync(bool isDeleted)
+    {
+        using TempDir dir = new();
+        string versions = dir.Write("build/Versions.props", "<Project />");
+        string library = dir.Write("src/Ui/Ui.csproj", """<Project><Import Project="$(Root)/build/Versions.props" /></Project>""");
+        foreach (string file in Directory.EnumerateFiles(dir.Path, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1));
+        }
+
+        FakeProjectFactsReader facts = new() { ImportedFiles = [library, versions] };
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+        int readsBeforeTheChange = facts.Reads.Count;
+        if (isDeleted)
+        {
+            File.Delete(versions);
+        }
+        else
+        {
+            File.SetLastWriteTimeUtc(versions, DateTime.UtcNow.AddHours(1));
+        }
+
+        _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
+
+        Assert.Equal(1, readsBeforeTheChange);
+        Assert.Equal(2, facts.Reads.Count);
+    }
+
     // The old output of the previous framework must not count as the output of the new one.
     [Fact]
     public async Task OpenAsync_AfterANewFrameworkThatDidNotBuild_BuildsAgainAsync()

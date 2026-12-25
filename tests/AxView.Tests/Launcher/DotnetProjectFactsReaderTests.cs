@@ -1,5 +1,8 @@
+using Avalonia;
+
 using AxView.Building;
 using AxView.Resolution;
+using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;
 
@@ -34,6 +37,66 @@ public sealed class DotnetProjectFactsReaderTests
         ProjectFacts facts = DotnetProjectFactsReader.Parse("Ui.csproj", Properties("netstandard2.0", string.Empty, "9.0"), ReadAssets);
 
         Assert.Equal("net9.0", facts.TargetFramework);
+    }
+
+    // A real restore and a real evaluation. MSBuild writes the two hyphens of the folder as two underscores.
+    [Fact]
+    public async Task ReadAsync_ImportWithAProperty_GivesTheImportedFileAsync()
+    {
+        using TempDir dir = new();
+        string version = dir.Write("my--repo/build/Version.props", "<Project />");
+        string avalonia = typeof(Application).Assembly.GetName().Version!.ToString(3);
+        string project = dir.Write("my--repo/Ui/Ui.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <Root>$(MSBuildThisFileDirectory)../</Root>
+              </PropertyGroup>
+              <Import Project="$(Root)build/Version.props" />
+              <ItemGroup><PackageReference Include="Avalonia" Version="{avalonia}" /></ItemGroup>
+            </Project>
+            """);
+
+        ProjectFacts facts = await new DotnetProjectFactsReader().ReadAsync(project);
+
+        Assert.Equal(avalonia, facts.AvaloniaVersion);
+        Assert.Contains(version, facts.ImportedFiles);
+        Assert.DoesNotContain(facts.ImportedFiles, file => file.EndsWith(".nuget.g.props", StringComparison.Ordinal));
+    }
+
+    // MSBuild writes the full path of each imported file in a comment.
+    [Fact]
+    public void ParseImports_GivesTheFilesOfThePreprocessedProject_WithoutTheObjFolder()
+    {
+        using TempDir dir = new();
+        string project = dir.Write("Ui/Ui.csproj");
+        string version = dir.Write("build/Version.props");
+        string generated = dir.Write("Ui/obj/Ui.csproj.nuget.g.props");
+        string text = $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <!--
+            ============================
+            {project}
+            ============================
+            -->
+            <Project>
+              <!--
+            ============================
+              <Import Project="$(Root)/Version.props">
+
+            {version}
+            ============================
+            -->
+              <!--
+            ============================
+            {generated}
+            ============================
+            -->
+              <Root>{Path.Combine(dir.Path, "missing.props")}</Root>
+            </Project>
+            """;
+
+        Assert.Equal([project, version], DotnetProjectFactsReader.ParseImports(project, text));
     }
 
     private static string ReadAssets(string path)

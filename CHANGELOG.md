@@ -22,10 +22,11 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A load error has the correct place when a `d:DesignInstance` has more than one line.
 - A rename of a C# file to another extension starts a rebuild.
 - The Open button shows a file of the same project also through another path, for example `/home` and `/var/home`. Before, the preview started again and lost `--output`.
-- A repository behind a symbolic link works, for example in `/home` on Fedora Atomic. Before, a build with the other path of the same repository could delete the app output or fail.
+- A repository behind a symbolic link works, for example in `/home` on Fedora Atomic. Before, a build with the other path of the same repository could delete the app output or fail. When the folders do not tell which path the builds use, AxView uses the path of the last restore.
 - An error in the control gallery does not stop `--snapshot-all`. The line of the gallery in `summary.txt` has the error.
 - An option that starts with `-` is not a value: `--snapshot -h` gives exit code 2. Before, it wrote a file with the name `-h`. For such a file name, write `./-h`.
 - On Linux, two project folders or recent files whose names differ only in case are two different items.
+- The preview of a library follows an import or a project reference with an MSBuild property. A project reference with a wildcard works too.
 - The preview of a library sees a change of an imported project file also when the repository is below a folder with the name `obj`.
 - The accent bar of the selected file stays visible under the pointer.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.

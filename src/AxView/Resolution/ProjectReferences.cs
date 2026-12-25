@@ -9,6 +9,7 @@ namespace AxView.Resolution;
 /// <remarks>
 /// A project file lists each reference as <c>&lt;ProjectReference Include="../Core/Core.csproj" /&gt;</c>.
 /// The path is relative to the folder of the project. It can contain a backslash.
+/// Only MSBuild can read a path with a property or a wildcard. For such a path, the references come from the <see cref="RestoreFile"/>.
 /// </remarks>
 internal static class ProjectReferences
 {
@@ -58,11 +59,12 @@ internal static class ProjectReferences
         }
 
         string directory = Path.GetDirectoryName(projectPath)!;
-        return document.Descendants()
+        string[] references = [.. document.Descendants()
             .Where(e => e.Name.LocalName == ReferenceElement)
             .Select(e => e.Attribute(IncludeAttribute)?.Value)
             .OfType<string>()
-            .Select(include => Path.GetFullPath(Path.Combine(directory, include.Replace('\\', '/'))))
-            .Where(File.Exists);
+            .Select(include => Path.GetFullPath(Path.Combine(directory, include.Replace('\\', '/'))))];
+        string[] found = [.. references.Where(File.Exists)];
+        return found.Length == references.Length ? found : found.Concat(RestoreFile.Read(projectPath)?.References.Where(File.Exists) ?? []);
     }
 }
