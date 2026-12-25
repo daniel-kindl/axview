@@ -18,6 +18,9 @@ namespace AxView.Chrome;
 /// </example>
 internal static class ChromeStyle
 {
+    // The accent bar needs a contrast of 3:1 to the row in both theme variants.
+    private const double SelectedRowOpacity = 0.35;
+
     /// <summary>The smallest space, for example between a label and its control.</summary>
     public const double SpacingExtraSmall = 2;
 
@@ -59,6 +62,9 @@ internal static class ChromeStyle
 
     /// <summary>The resource key of the AxView accent brush.</summary>
     public const string AccentBrushKey = "AxView.Chrome.AccentBrush";
+
+    /// <summary>The resource key of the background brush of a selected row under the pointer. The accent bar stays visible on it.</summary>
+    public const string SelectedRowBrushKey = "AxView.Chrome.SelectedRowBrush";
 
     /// <summary>The resource key of the brush of a warning, as text or as a fill.</summary>
     public const string WarningBrushKey = "AxView.Chrome.WarningBrush";
@@ -109,6 +115,7 @@ internal static class ChromeStyle
             [BorderBrushKey] = CreateBrush(border),
             [MutedTextBrushKey] = CreateBrush(mutedText),
             [AccentBrushKey] = CreateBrush(accent),
+            [SelectedRowBrushKey] = new SolidColorBrush(Color.Parse(accent), SelectedRowOpacity),
             [WarningBrushKey] = CreateBrush(warning),
             [ErrorBrushKey] = CreateBrush(error),
             [StageBrushKey] = CreateBrush(stage),

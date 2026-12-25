@@ -20,7 +20,7 @@ internal sealed class RecentFiles(string settingsFile)
     public void Add(string path)
     {
         string full = Path.GetFullPath(path);
-        _ = files.RemoveAll(f => string.Equals(f, full, StringComparison.OrdinalIgnoreCase));
+        _ = files.RemoveAll(f => string.Equals(f, full, FilePaths.Comparison));
         files.Insert(0, full);
         if (files.Count > Capacity)
         {

@@ -55,7 +55,8 @@ internal static class ProjectImports
             .OfType<string>()
             .Select(path => path.Replace(ThisDirectoryProperty, "./", StringComparison.OrdinalIgnoreCase).Replace('\\', '/'))
             .Select(path => Path.GetFullPath(Path.Combine(directory, path)))
-            .Where(path => !path.Split(Path.DirectorySeparatorChar).Contains(BuildFolder, StringComparer.OrdinalIgnoreCase))
+            // The repository itself can be below a folder with that name.
+            .Where(path => !Path.GetRelativePath(directory, path).Split(Path.DirectorySeparatorChar).Contains(BuildFolder, StringComparer.OrdinalIgnoreCase))
             .SelectMany(Expand);
     }
 

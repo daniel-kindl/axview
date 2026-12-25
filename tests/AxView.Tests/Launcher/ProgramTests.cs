@@ -65,6 +65,7 @@ public sealed class ProgramTests
     [InlineData("Main.axaml", "--snaphot", "shot.png")]
     [InlineData("Main.axaml", "--snapshot")]
     [InlineData("Main.axaml", "--snapshot", "--fit-content")]
+    [InlineData("Main.axaml", "--snapshot", "-h")]
     [InlineData("--snapshot", "shot.png", "Main.axaml", "--size")]
     [InlineData("Main.axaml", "Other.axaml")]
     public void Main_RejectsAnArgumentThatItDoesNotUse(params string[] args)
