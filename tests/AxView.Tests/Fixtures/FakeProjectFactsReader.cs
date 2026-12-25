@@ -15,12 +15,15 @@ internal sealed class FakeProjectFactsReader(string? error = null) : IProjectFac
     /// <summary>The target framework of the facts.</summary>
     public string Framework { get; set; } = "net10.0";
 
+    /// <summary>The imported files of the facts.</summary>
+    public IReadOnlyList<string> ImportedFiles { get; set; } = [];
+
     /// <inheritdoc />
     public Task<ProjectFacts> ReadAsync(string projectPath)
     {
         reads.Add(projectPath);
         return error is null
-            ? Task.FromResult(new ProjectFacts(Framework, "11.3.22"))
+            ? Task.FromResult(new ProjectFacts(Framework, "11.3.22") { ImportedFiles = ImportedFiles })
             : Task.FromException<ProjectFacts>(new PreviewSetupException($"{error} {projectPath}"));
     }
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using AxView.Hosting;
+using AxView.Protocol;
 using AxView.Resolution;
 
 namespace AxView.Building;
@@ -35,25 +36,23 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
             $"-getProperty:{SdkFrameworkProperty}",
         ];
 
-        // The folder of the project selects its global.json and its NuGet config.
-        ProcessStartInfo info = new(DotnetHost.Path(), arguments)
-        {
-            WorkingDirectory = Path.GetDirectoryName(projectPath),
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+        string output = await RunAsync(projectPath, arguments, "restore");
+        ProjectFacts facts = Parse(projectPath, output, File.ReadAllText);
+        return facts with { ImportedFiles = await ReadImportsAsync(projectPath, facts.TargetFramework) };
+    }
 
-        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start dotnet msbuild.");
-        Task<string> error = process.StandardError.ReadToEndAsync();
-        string output = await process.StandardOutput.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        if (process.ExitCode != 0)
-        {
-            throw new PreviewSetupException($"The restore of '{projectPath}' failed.{Environment.NewLine}{output}{await error}".TrimEnd());
-        }
-
-        return Parse(projectPath, output, File.ReadAllText);
+    /// <summary>Gives the files of a project that MSBuild wrote as one file with <c>-preprocess</c>.</summary>
+    /// <remarks>A comment before the content of each file has the full path of the file on its own line. A file that a build writes is skipped.</remarks>
+    /// <param name="projectPath">The full path of the project file.</param>
+    /// <param name="text">The text that MSBuild writes.</param>
+    /// <returns>Each file once, also the project file.</returns>
+    public static IReadOnlyList<string> ParseImports(string projectPath, string text)
+    {
+        string directory = Path.GetDirectoryName(projectPath)!;
+        return [.. text.Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => Path.IsPathFullyQualified(line) && File.Exists(line) && !ProjectImports.IsBuildFile(directory, line))
+            .Distinct(FilePaths.Comparer)];
     }
 
     /// <summary>Makes the facts from the MSBuild output and the assets file.</summary>
@@ -83,6 +82,44 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
             .FirstOrDefault(name => name.StartsWith(AvaloniaLibraryPrefix, StringComparison.OrdinalIgnoreCase))
             ?? throw new PreviewSetupException($"'{projectPath}' does not reference the Avalonia package.");
         return new ProjectFacts(framework, library[AvaloniaLibraryPrefix.Length..]);
+    }
+
+    // An evaluation takes about 0.6 s. Thus only a project with an import that AxView cannot follow gets one.
+    // The restore ran before. Thus the search for the referenced projects can use its file.
+    private static async Task<IReadOnlyList<string>> ReadImportsAsync(string libraryProject, string framework)
+    {
+        List<string> files = [];
+        foreach (string project in ProjectReferences.FindProjects([libraryProject]).Prepend(libraryProject))
+        {
+            if (ProjectImports.HasUnknown(SharedProjectFiles.FindAbove(project).Prepend(project)))
+            {
+                // Without a framework, MSBuild skips the imports of one framework in a project with more than one.
+                string[] selected = project == libraryProject ? [$"-p:TargetFramework={framework}"] : [];
+                files.AddRange(ParseImports(project, await RunAsync(project, ["msbuild", project, "-nologo", "-preprocess", .. selected], "evaluation")));
+            }
+        }
+
+        return [.. files.Distinct(FilePaths.Comparer)];
+    }
+
+    private static async Task<string> RunAsync(string projectPath, IEnumerable<string> arguments, string step)
+    {
+        // The folder of the project selects its global.json and its NuGet config.
+        ProcessStartInfo info = new(DotnetHost.Path(), arguments)
+        {
+            WorkingDirectory = Path.GetDirectoryName(projectPath),
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+
+        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start dotnet msbuild.");
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        string output = await process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return process.ExitCode == 0
+            ? output
+            : throw new PreviewSetupException($"The {step} of '{projectPath}' failed.{Environment.NewLine}{output}{await error}".TrimEnd());
     }
 
     // A framework with a platform, such as net10.0-android, cannot run in a desktop app. The newest of the others wins.

@@ -29,6 +29,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
     private const int HashLength = 16;
     private const string ProjectFileName = AppName + ".csproj";
     private const string AppFileName = "App.cs";
+    private const string ImportsFileName = "imports.txt";
     private const string LockFileName = "build.lock";
 
     // These characters have a meaning in the Include attribute of MSBuild. The percent sign comes first, because the others become one.
@@ -122,6 +123,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
         ProjectFacts project = await facts.ReadAsync(libraryProject);
         string shellProject = Path.Combine(directory, ProjectFileName);
         await File.WriteAllTextAsync(Path.Combine(directory, AppFileName), appText);
+        await File.WriteAllLinesAsync(Path.Combine(directory, ImportsFileName), project.ImportedFiles);
         CopySdkFile(libraryProject, directory);
         await File.WriteAllTextAsync(shellProject, ProjectText(libraryProject, project));
         File.SetLastWriteTimeUtc(shellProject, start);
@@ -150,7 +152,7 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
         AppOutput output = OutputOf(directory, framework);
         string assembly = Path.Combine(output.Directory, AppName + ".dll");
         DateTime projectTime = File.GetLastWriteTimeUtc(shellProject);
-        return File.Exists(assembly) && (File.GetLastWriteTimeUtc(assembly) > projectTime) && (projectTime > LastProjectChange(libraryProject))
+        return File.Exists(assembly) && (File.GetLastWriteTimeUtc(assembly) > projectTime) && (projectTime > LastProjectChange(libraryProject, directory))
             ? output
             : null;
     }
@@ -252,12 +254,18 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
     }
 
     // A new framework or a new Avalonia version is in one of these files.
-    private static DateTime LastProjectChange(string projectPath) =>
-        ProjectImports.FindAll(
+    // The shell folder has the list of the imports that only MSBuild knows. A run of MSBuild for each start takes too long.
+    private static DateTime LastProjectChange(string projectPath, string directory)
+    {
+        string importsFile = Path.Combine(directory, ImportsFileName);
+        string[] recorded = File.Exists(importsFile) ? File.ReadAllLines(importsFile) : [];
+        return ProjectImports.FindAll(
             ProjectReferences.FindProjects([projectPath])
                 .Prepend(projectPath)
                 .SelectMany(project => SharedProjectFiles.FindAbove(project).Prepend(project)))
+            .Concat(recorded)
             .Max(File.GetLastWriteTimeUtc);
+    }
 
     private static string FolderNameOf(string projectPath) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(projectPath)))[..HashLength];

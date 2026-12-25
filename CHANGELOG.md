@@ -25,6 +25,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - An error in the control gallery does not stop `--snapshot-all`. The line of the gallery in `summary.txt` has the error.
 - An option that starts with `-` is not a value: `--snapshot -h` gives exit code 2. Before, it wrote a file with the name `-h`. For such a file name, write `./-h`.
 - On Linux, two project folders or recent files whose names differ only in case are two different items.
+- The preview of a library follows an import or a project reference with an MSBuild property. A project reference with a wildcard works too.
 - The preview of a library sees a change of an imported project file also when the repository is below a folder with the name `obj`.
 - The accent bar of the selected file stays visible under the pointer.
 - A build of the app uses the SDK of the `global.json` of the app. Before, it used the SDK of the current folder.
