@@ -18,14 +18,19 @@ internal static class ChromeTheme
 
     /// <summary>Creates the Fluent theme, else the Simple theme, when the target app ships it.</summary>
     /// <returns>The theme, or null when the target app ships neither theme.</returns>
-    public static IStyle? Load()
+    public static IStyle? Load() => Load(Assembly.Load);
+
+    /// <summary>Creates the first known theme that loads.</summary>
+    /// <param name="loadAssembly">Loads the assembly of a theme by its name.</param>
+    /// <returns>The theme, or null when no theme loads.</returns>
+    public static IStyle? Load(Func<string, Assembly> loadAssembly)
     {
         foreach ((string assemblyName, string typeName) in known)
         {
             Type? type;
             try
             {
-                type = Assembly.Load(assemblyName).GetType(typeName);
+                type = loadAssembly(assemblyName).GetType(typeName);
             }
             catch (FileNotFoundException)
             {

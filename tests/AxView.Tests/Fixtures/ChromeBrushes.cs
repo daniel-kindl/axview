@@ -17,6 +17,7 @@ internal static class ChromeBrushes
         ChromeStyle.BorderBrushKey,
         ChromeStyle.MutedTextBrushKey,
         ChromeStyle.AccentBrushKey,
+        ChromeStyle.SelectedRowBrushKey,
         ChromeStyle.WarningBrushKey,
         ChromeStyle.ErrorBrushKey,
         ChromeStyle.StageBrushKey,

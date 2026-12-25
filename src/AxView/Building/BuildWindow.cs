@@ -26,6 +26,7 @@ internal sealed class BuildWindow : Window, IBuildProgress
         Justification = "The build reads the token after Dispose. A source without a timer holds no resources.")]
     private readonly CancellationTokenSource cancellation = new();
     private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+    private readonly Dispatcher dispatcher = Dispatcher.UIThread;
     private readonly DispatcherTimer timer;
     private readonly TextBlock elapsed;
     private readonly TextBlock lastLine;
@@ -86,8 +87,8 @@ internal sealed class BuildWindow : Window, IBuildProgress
     public CancellationToken Cancellation => cancellation.Token;
 
     /// <inheritdoc />
-    /// <remarks>The build calls this method on a worker thread.</remarks>
-    public void Report(string value) => Dispatcher.UIThread.Post(() => lastLine.Text = value.Trim());
+    /// <remarks>The build calls this method on a worker thread. Thus it must not ask for the dispatcher of the current thread.</remarks>
+    public void Report(string value) => dispatcher.Post(() => lastLine.Text = value.Trim());
 
     /// <summary>Closes the window. The build is not canceled.</summary>
     public void Dispose()

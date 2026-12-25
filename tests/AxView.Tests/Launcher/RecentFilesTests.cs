@@ -32,6 +32,18 @@ public sealed class RecentFilesTests
     }
 
     [Fact]
+    public void Add_FileWithOtherCase_FollowsTheRuleOfTheOperatingSystem()
+    {
+        using TempDir dir = new();
+        RecentFiles recent = new(Path.Combine(dir.Path, "settings.json"));
+
+        recent.Add("a.axaml");
+        recent.Add("A.axaml");
+
+        Assert.Equal(OperatingSystem.IsLinux() ? 2 : 1, recent.Files.Count);
+    }
+
+    [Fact]
     public void Add_KeepsOnlyTheNewestFiles()
     {
         using TempDir dir = new();
