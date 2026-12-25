@@ -24,12 +24,12 @@ namespace AxView.Host.Startup;
 /// </param>
 /// <param name="appType">The type of the target app. Null when there is none. Then a change of the app file does not load.</param>
 internal sealed class AppStyles(
-    TargetStyles firstImport, Func<TargetStyles> import, IReadOnlyList<PreviewRenderer> renderers, Type? appType = null)
+    AppStylesCopy firstImport, Func<AppStylesCopy> import, IReadOnlyList<PreviewRenderer> renderers, Type? appType = null)
 {
     private readonly (PreviewRenderer Renderer, string Path)? appFile = FindAppFile(renderers);
     private readonly ConditionalWeakTable<IResourceDictionary, LiveCopy> liveCopies = [];
     private readonly Dictionary<string, string> buildTexts = ReadBuildTexts(renderers);
-    private TargetStyles? unclaimedImport = firstImport;
+    private AppStylesCopy? unclaimedImport = firstImport;
 
     // The text of the app file that the copies show. Null until the first copy.
     private string? appText;
@@ -51,9 +51,9 @@ internal sealed class AppStyles(
 
     /// <summary>Gives a live copy of the app styles. The caller becomes its owner.</summary>
     /// <remarks>After a change of the app file, the copy shows the changed app file and the changed includes.</remarks>
-    public TargetStyles CreateCopy()
+    public AppStylesCopy CreateCopy()
     {
-        TargetStyles copy = unclaimedImport ?? ImportCopy();
+        AppStylesCopy copy = unclaimedImport ?? ImportCopy();
         unclaimedImport = null;
         if (appFile is not null)
         {
@@ -82,7 +82,7 @@ internal sealed class AppStyles(
     {
         // A dictionary reads only the resources of a merged style. Thus the styles do not apply to the chrome.
         // The last dictionary wins. In an app, the app resources win too.
-        TargetStyles copy = CreateCopy();
+        AppStylesCopy copy = CreateCopy();
         app.Styles.Add(new Styles { Resources = new ResourceDictionary { MergedDictionaries = { copy.Styles, copy.Resources } } });
     }
 
@@ -111,7 +111,7 @@ internal sealed class AppStyles(
     }
 
     // A copy after a change of the app file shows the changed text, not the text of the build.
-    private TargetStyles ImportCopy()
+    private AppStylesCopy ImportCopy()
     {
         if (appFile is null || appType is null || appText is null || appText == buildTexts[appFile.Value.Path])
         {
@@ -146,7 +146,7 @@ internal sealed class AppStyles(
             return false;
         }
 
-        List<(TargetStyles Copy, TargetStyles Loaded)> loads = [];
+        List<(AppStylesCopy Copy, AppStylesCopy Loaded)> loads = [];
         try
         {
             foreach (KeyValuePair<IResourceDictionary, LiveCopy> copy in liveCopies)
@@ -161,7 +161,7 @@ internal sealed class AppStyles(
             return false;
         }
 
-        foreach ((TargetStyles copy, TargetStyles loaded) in loads)
+        foreach ((AppStylesCopy copy, AppStylesCopy loaded) in loads)
         {
             copy.ReplaceWith(loaded);
         }

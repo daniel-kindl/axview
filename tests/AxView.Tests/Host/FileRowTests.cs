@@ -4,8 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 
+using host::AxView.Chrome;
 using host::AxView.Host.UI;
-using host::AxView.Protocol;
 
 namespace AxView.Tests.Host;
 

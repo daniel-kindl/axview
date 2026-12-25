@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>The style set of the AxView chrome: a spacing scale, font sizes, a corner radius, and theme brushes.</summary>
 /// <remarks>

@@ -25,7 +25,7 @@ public sealed class SnapshotWindowTests
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
 
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None);
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None);
         window.Show();
 
         Assert.Equal("Hello", Assert.IsType<TextBlock>(Assert.IsType<PreviewScope>(window.Content).Content).Text);
@@ -38,7 +38,7 @@ public sealed class SnapshotWindowTests
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
 
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None, typeof(FixtureViewModel));
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None, typeof(FixtureViewModel));
         window.Show();
 
         TextBlock text = Assert.IsType<TextBlock>(Assert.IsType<PreviewScope>(window.Content).Content);
@@ -51,7 +51,7 @@ public sealed class SnapshotWindowTests
     {
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBox {AvaloniaXmlns} Text="Hello" />""");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None);
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None);
         window.Show();
         bool isFocusedBefore = window.HasFocusedView;
 
@@ -68,7 +68,7 @@ public sealed class SnapshotWindowTests
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         string png = Path.Combine(dir.Path, "hello.png");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None) { PreviewSize = PreviewSize.Parse("Phone") };
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None) { PreviewSize = PreviewSize.Parse("Phone") };
         window.Show();
 
         window.Save(png);
@@ -84,7 +84,7 @@ public sealed class SnapshotWindowTests
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
         string png = Path.Combine(dir.Path, "hello.png");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None);
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None);
         window.Show();
 
         window.Save(png);
@@ -102,7 +102,7 @@ public sealed class SnapshotWindowTests
             "Views/Card.axaml",
             $"""<Border {AvaloniaXmlns} Width="300" Height="200" Margin="8" />""");
         string png = Path.Combine(dir.Path, "card.png");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None) { FitsContent = true };
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None) { FitsContent = true };
         window.Show();
 
         window.Save(png);
@@ -120,7 +120,7 @@ public sealed class SnapshotWindowTests
             "Views/Wide.axaml",
             $"""<Border {AvaloniaXmlns} MinWidth="100" MinHeight="50" />""");
         string png = Path.Combine(dir.Path, "wide.png");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None)
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None)
         {
             PreviewSize = PreviewSize.Parse("500x300"),
             FitsContent = true,
@@ -139,7 +139,7 @@ public sealed class SnapshotWindowTests
     {
         using TempDir dir = new();
         string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
-        SnapshotWindow window = new(Renderer(dir), file, TargetStyles.None);
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None);
 
         window.ShowTheme(PreviewTheme.Dark);
         window.Show();

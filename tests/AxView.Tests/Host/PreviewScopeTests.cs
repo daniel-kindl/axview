@@ -19,7 +19,7 @@ public sealed class PreviewScopeTests
     private const string TargetTag = "Target";
 
     [AvaloniaFact]
-    public void Content_GetsTheTargetStyles()
+    public void Content_GetsTheAppStyles()
     {
         TextBlock inside = new();
         TextBlock outside = new();
@@ -38,7 +38,7 @@ public sealed class PreviewScopeTests
     {
         ResourceDictionary resources = new() { ["Accent"] = Brushes.Red };
         TextBlock inside = new();
-        PreviewScope scope = new(new TargetStyles([], resources, [], null)) { Content = inside };
+        PreviewScope scope = new(new AppStylesCopy([], resources, [], null)) { Content = inside };
         Window window = new() { Content = scope };
 
         window.Show();
@@ -62,7 +62,7 @@ public sealed class PreviewScopeTests
         };
         ResourceDictionary resources = new() { [typeof(Window)] = windowTheme };
         TextBlock inside = new();
-        PreviewScope scope = new(new TargetStyles([], resources, [], null)) { Content = inside };
+        PreviewScope scope = new(new AppStylesCopy([], resources, [], null)) { Content = inside };
         Window window = new() { Content = scope };
 
         window.Show();
@@ -103,7 +103,7 @@ public sealed class PreviewScopeTests
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, Brushes.Blue) },
         };
-        PreviewScope scope = new(TargetStyles.None) { Content = new TextBlock() };
+        PreviewScope scope = new(AppStylesCopy.None) { Content = new TextBlock() };
         Window window = new() { Content = scope, Theme = chromeWindowTheme };
         window.Resources[typeof(Window)] = chromeWindowTheme;
 
@@ -117,7 +117,7 @@ public sealed class PreviewScopeTests
     [AvaloniaFact]
     public void New_RequestsTheAppThemeVariant()
     {
-        PreviewScope scope = new(new TargetStyles([], new ResourceDictionary(), [], ThemeVariant.Dark));
+        PreviewScope scope = new(new AppStylesCopy([], new ResourceDictionary(), [], ThemeVariant.Dark));
 
         Assert.Equal(ThemeVariant.Dark, scope.RequestedThemeVariant);
         Assert.Equal(ThemeVariant.Dark, scope.AppThemeVariant);
@@ -126,7 +126,7 @@ public sealed class PreviewScopeTests
     [AvaloniaFact]
     public void New_NoAppVariant_RequestsTheDefaultVariant()
     {
-        PreviewScope scope = new(TargetStyles.None);
+        PreviewScope scope = new(AppStylesCopy.None);
 
         Assert.Equal(ThemeVariant.Default, scope.AppThemeVariant);
     }
@@ -136,10 +136,10 @@ public sealed class PreviewScopeTests
     {
         IDataTemplate before = new FuncDataTemplate<string>((_, _) => new TextBlock());
         IDataTemplate after = new FuncDataTemplate<string>((_, _) => new TextBlock());
-        TargetStyles target = new([], new ResourceDictionary(), [before], null);
+        AppStylesCopy target = new([], new ResourceDictionary(), [before], null);
         PreviewScope scope = new(target);
 
-        target.ReplaceWith(new TargetStyles([], new ResourceDictionary(), [after], null));
+        target.ReplaceWith(new AppStylesCopy([], new ResourceDictionary(), [after], null));
 
         Assert.Equal([after], scope.DataTemplates);
     }
@@ -147,10 +147,10 @@ public sealed class PreviewScopeTests
     [AvaloniaFact]
     public void ReplaceWith_ChangesTheAppThemeVariantOfTheScope()
     {
-        TargetStyles target = new([], new ResourceDictionary(), [], ThemeVariant.Light);
+        AppStylesCopy target = new([], new ResourceDictionary(), [], ThemeVariant.Light);
         PreviewScope scope = new(target);
 
-        target.ReplaceWith(new TargetStyles([], new ResourceDictionary(), [], ThemeVariant.Dark));
+        target.ReplaceWith(new AppStylesCopy([], new ResourceDictionary(), [], ThemeVariant.Dark));
 
         Assert.Equal(ThemeVariant.Dark, scope.AppThemeVariant);
         Assert.Equal(ThemeVariant.Dark, scope.RequestedThemeVariant);
@@ -159,16 +159,16 @@ public sealed class PreviewScopeTests
     [AvaloniaFact]
     public void ReplaceWith_SelectedThemeVariant_KeepsTheSelectedVariant()
     {
-        TargetStyles target = TargetStyles.None;
+        AppStylesCopy target = AppStylesCopy.None;
         PreviewScope scope = new(target) { RequestedThemeVariant = ThemeVariant.Light };
 
-        target.ReplaceWith(new TargetStyles([], new ResourceDictionary(), [], ThemeVariant.Dark));
+        target.ReplaceWith(new AppStylesCopy([], new ResourceDictionary(), [], ThemeVariant.Dark));
 
         Assert.Equal(ThemeVariant.Dark, scope.AppThemeVariant);
         Assert.Equal(ThemeVariant.Light, scope.RequestedThemeVariant);
     }
 
-    private static TargetStyles Target(IReadOnlyList<IStyle> styles) =>
+    private static AppStylesCopy Target(IReadOnlyList<IStyle> styles) =>
         new([.. styles], new ResourceDictionary(), [], null);
 
     private static Style TagStyle() => new(x => x.OfType<TextBlock>())

@@ -25,7 +25,7 @@ public sealed class PreviewWindowChromeTests
         string file = view.Write("Views/Main.axaml", TextBlockXaml);
         HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null);
         ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
 
         PreviewWindow window = new(options, projects, [], DesignServices.None, appStyles) { RequestedThemeVariant = ThemeVariant.Dark };
 

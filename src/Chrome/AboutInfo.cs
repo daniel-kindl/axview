@@ -2,7 +2,7 @@ using System.Reflection;
 
 using Avalonia;
 
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>The facts that the About dialog shows.</summary>
 /// <param name="Version">The version of the AxView assembly, without the source revision.</param>

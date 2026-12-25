@@ -2,8 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 
+using AxView.Chrome;
 using AxView.Picker;
-using AxView.Protocol;
 using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;

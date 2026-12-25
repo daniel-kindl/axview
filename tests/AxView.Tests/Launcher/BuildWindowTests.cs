@@ -6,7 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 
 using AxView.Building;
-using AxView.Protocol;
+using AxView.Chrome;
 using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;

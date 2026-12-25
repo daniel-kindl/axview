@@ -77,7 +77,7 @@ internal sealed class PreviewWindowModel : IDisposable
     public event EventHandler? Changed;
 
     /// <summary>Gets the live copy of the app styles for the shown item. The preview scope of the window must own it.</summary>
-    public TargetStyles Styles { get; }
+    public AppStylesCopy Styles { get; }
 
     /// <summary>Gets the settings at the start. The window takes its placement, theme, and preview size from them.</summary>
     public Settings Settings { get; }

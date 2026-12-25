@@ -15,7 +15,7 @@ public sealed class ThemeSwitchTests
     [AvaloniaFact]
     public void Select_Dark_SetsTheDarkVariantOnTheTarget()
     {
-        PreviewScope scope = new(TargetStyles.None);
+        PreviewScope scope = new(AppStylesCopy.None);
 
         _ = new ThemeSwitch(scope) { SelectedItem = PreviewTheme.Dark };
 
@@ -25,7 +25,7 @@ public sealed class ThemeSwitchTests
     [AvaloniaFact]
     public void Select_Light_SetsTheLightVariantOnTheTarget()
     {
-        PreviewScope scope = new(TargetStyles.None);
+        PreviewScope scope = new(AppStylesCopy.None);
 
         _ = new ThemeSwitch(scope) { SelectedItem = PreviewTheme.Light };
 
@@ -35,7 +35,7 @@ public sealed class ThemeSwitchTests
     [AvaloniaFact]
     public void Select_Default_SetsTheAppVariantOnTheTarget()
     {
-        PreviewScope scope = new(new TargetStyles([], new ResourceDictionary(), [], ThemeVariant.Dark));
+        PreviewScope scope = new(new AppStylesCopy([], new ResourceDictionary(), [], ThemeVariant.Dark));
         ThemeSwitch themeSwitch = new(scope) { SelectedItem = PreviewTheme.Light };
 
         themeSwitch.SelectedItem = PreviewTheme.Default;
@@ -46,7 +46,7 @@ public sealed class ThemeSwitchTests
     [AvaloniaFact]
     public void New_SelectsDefault()
     {
-        ThemeSwitch themeSwitch = new(new PreviewScope(TargetStyles.None));
+        ThemeSwitch themeSwitch = new(new PreviewScope(AppStylesCopy.None));
 
         Assert.Equal(PreviewTheme.Default, themeSwitch.SelectedItem);
     }

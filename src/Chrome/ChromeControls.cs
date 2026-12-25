@@ -3,7 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace AxView.Protocol;
+namespace AxView.Chrome;
 
 /// <summary>Creates the small controls that the AxView chrome uses in more than one window.</summary>
 internal static class ChromeControls

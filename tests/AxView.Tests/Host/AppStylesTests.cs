@@ -43,7 +43,7 @@ public sealed class AppStylesTests
     public void AddResourcesTo_GivesTheResourcesOfTheAppStylesButNotTheStyles()
     {
         using TempDir dir = new();
-        TargetStyles target = new([new Styles { Resources = { ["Spacing"] = 32.0 } }], new ResourceDictionary(), [], null);
+        AppStylesCopy target = new([new Styles { Resources = { ["Spacing"] = 32.0 } }], new ResourceDictionary(), [], null);
         AppStyles appStyles = new(target, () => target, [Renderer(dir)]);
         Application app = new();
 
@@ -58,7 +58,7 @@ public sealed class AppStylesTests
     public void AddResourcesTo_ResourceOfTheAppWinsOverTheResourceOfAStyle()
     {
         using TempDir dir = new();
-        TargetStyles target = new(
+        AppStylesCopy target = new(
             [new Styles { Resources = { ["Spacing"] = 32.0 } }], new ResourceDictionary { ["Spacing"] = 8.0 }, [], null);
         AppStyles appStyles = new(target, () => target, [Renderer(dir)]);
         Application app = new();
@@ -75,8 +75,8 @@ public sealed class AppStylesTests
         using TempDir dir = new();
         _ = WriteProject(dir, "Before");
         AppStyles appStyles = Create(dir);
-        TargetStyles first = appStyles.CreateCopy();
-        TargetStyles second = appStyles.CreateCopy();
+        AppStylesCopy first = appStyles.CreateCopy();
+        AppStylesCopy second = appStyles.CreateCopy();
         Application app = new();
         appStyles.AddTo(app);
 
@@ -94,11 +94,11 @@ public sealed class AppStylesTests
     {
         using TempDir dir = new();
         _ = WriteProject(dir, "Before");
-        TargetStyles firstImport = Import(dir);
+        AppStylesCopy firstImport = Import(dir);
         AppStyles appStyles = new(firstImport, () => Import(dir), [Renderer(dir)]);
 
-        TargetStyles first = appStyles.CreateCopy();
-        TargetStyles second = appStyles.CreateCopy();
+        AppStylesCopy first = appStyles.CreateCopy();
+        AppStylesCopy second = appStyles.CreateCopy();
 
         Assert.Same(firstImport, first);
         Assert.NotSame(first.Styles, second.Styles);
@@ -142,7 +142,7 @@ public sealed class AppStylesTests
         _ = library.Write("Views/Main.axaml", $"""<UserControl {Xmlns} />""");
         string texts = WriteProject(appProject, "Before");
         AppStyles appStyles = new(Import(appProject), () => Import(appProject), [Renderer(library), Renderer(appProject)]);
-        TargetStyles copy = appStyles.CreateCopy();
+        AppStylesCopy copy = appStyles.CreateCopy();
 
         File.WriteAllText(texts, TextResources("After"));
         IncludeUpdate update = appStyles.Update();
@@ -174,7 +174,7 @@ public sealed class AppStylesTests
         using TempDir dir = new();
         _ = dir.Write("Views/Main.axaml", $"""<UserControl {Xmlns} />""");
 
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, [Renderer(dir)]);
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, [Renderer(dir)]);
 
         Assert.Equal([dir.Path], appStyles.ProjectDirectories);
         Assert.False(appStyles.Update().IsChanged);
@@ -192,7 +192,7 @@ public sealed class AppStylesTests
             </UserControl>
             """);
         string main = dir.Write("Styles/Main.axaml", TagStyles("Before"));
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, [Renderer(dir)]);
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, [Renderer(dir)]);
         File.WriteAllText(main, TagStyles("After"));
 
         UserControl root = Assert.IsType<UserControl>(Renderer(dir).Render(view, includes: appStyles.CreateViewIncludes()).Control);
@@ -207,7 +207,7 @@ public sealed class AppStylesTests
         string appPath = dir.Write("App.axaml", InlineApp("Before"));
         AppStyles appStyles = CreateWithAppType(dir, appPath);
         PreviewScope scope = new(appStyles.CreateCopy());
-        TargetStyles second = appStyles.CreateCopy();
+        AppStylesCopy second = appStyles.CreateCopy();
 
         File.WriteAllText(appPath, InlineApp("After"));
         IncludeUpdate update = appStyles.Update();
@@ -250,7 +250,7 @@ public sealed class AppStylesTests
         using TempDir dir = new();
         string appPath = dir.Write("App.axaml", InlineApp("Before"));
         AppStyles appStyles = CreateWithAppType(dir, appPath);
-        TargetStyles copy = appStyles.CreateCopy();
+        AppStylesCopy copy = appStyles.CreateCopy();
 
         File.WriteAllText(appPath, InlineApp("After").Replace("</Application>", "<Unknown /></Application>", StringComparison.Ordinal));
         IncludeUpdate update = appStyles.Update();
@@ -265,13 +265,13 @@ public sealed class AppStylesTests
     {
         using TempDir dir = new();
         string texts = WriteProject(dir, "Before");
-        TargetStyles build = Import(dir);
+        AppStylesCopy build = Import(dir);
         AppStyles appStyles = new(build, () => ImportText(dir, TextResources("Before")), [Renderer(dir)]);
         _ = appStyles.CreateCopy();
         File.WriteAllText(texts, TextResources("After"));
         _ = appStyles.Update();
 
-        TargetStyles copy = appStyles.CreateCopy();
+        AppStylesCopy copy = appStyles.CreateCopy();
 
         Assert.True(copy.Resources.TryGetResource(TextKey, null, out object? text));
         Assert.Equal("After", text);
@@ -287,7 +287,7 @@ public sealed class AppStylesTests
         File.WriteAllText(appPath, InlineApp("After"));
         _ = appStyles.Update();
 
-        TargetStyles copy = appStyles.CreateCopy();
+        AppStylesCopy copy = appStyles.CreateCopy();
 
         Assert.Equal("After", TagOf(copy.Styles[0]));
     }
@@ -345,18 +345,18 @@ public sealed class AppStylesTests
     private static AppStyles Create(TempDir dir) => new(Import(dir), () => Import(dir), [Renderer(dir)]);
 
     // The compiled XAML of the target app gives the same objects as the runtime loader.
-    private static TargetStyles Import(TempDir dir) =>
+    private static AppStylesCopy Import(TempDir dir) =>
         ImportText(dir, File.ReadAllText(Path.Combine(dir.Path, "Styles", "Texts.axaml")));
 
     // Imports the resource include with the given text of the build.
-    private static TargetStyles ImportText(TempDir dir, string textsBuild)
+    private static AppStylesCopy ImportText(TempDir dir, string textsBuild)
     {
         PreviewRenderer renderer = Renderer(dir);
         string main = Path.Combine(dir.Path, "Styles", "Main.axaml");
         string texts = Path.Combine(dir.Path, "Styles", "Texts.axaml");
         IStyle style = Assert.IsType<IStyle>(renderer.Load(main, File.ReadAllText(main)), exactMatch: false);
         ResourceDictionary textResources = Assert.IsType<ResourceDictionary>(renderer.Load(texts, textsBuild));
-        return new TargetStyles([style], new ResourceDictionary { MergedDictionaries = { textResources } }, [], null);
+        return new AppStylesCopy([style], new ResourceDictionary { MergedDictionaries = { textResources } }, [], null);
     }
 
     private static string TagStyles(string tag) => $"""

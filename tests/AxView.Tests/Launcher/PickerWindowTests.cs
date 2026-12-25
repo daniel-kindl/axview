@@ -4,8 +4,8 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 
+using AxView.Chrome;
 using AxView.Picker;
-using AxView.Protocol;
 using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;

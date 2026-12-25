@@ -326,7 +326,7 @@ public sealed class PreviewWindowModelTests
     private static PreviewWindowModel Create(HostOptions options, Action<int>? shutdown = null)
     {
         ProjectSet projects = ProjectSet.Load(options);
-        AppStyles appStyles = new(TargetStyles.None, () => TargetStyles.None, projects.CreateRenderers(DesignServices.None));
+        AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         return new PreviewWindowModel(
             options,
             projects,

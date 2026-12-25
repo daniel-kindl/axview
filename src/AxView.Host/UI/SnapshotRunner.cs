@@ -47,7 +47,7 @@ namespace AxView.Host.UI;
 /// <param name="services">The design services that create the ViewModels.</param>
 /// <param name="createTarget">Gives new styles of the target app. A window owns its styles, so each PNG needs new ones.</param>
 /// <param name="settleDelay">The time that layout, bindings, and image loads get before each PNG.</param>
-internal sealed class SnapshotRunner(ProjectSet projects, DesignServices services, Func<TargetStyles> createTarget, TimeSpan settleDelay)
+internal sealed class SnapshotRunner(ProjectSet projects, DesignServices services, Func<AppStylesCopy> createTarget, TimeSpan settleDelay)
 {
     // The windows of one batch are in memory together.
     private const int BatchSize = 8;
@@ -197,7 +197,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         Action? unsubscribe = DispatcherErrors.Subscribe(ex => jobError = ExceptionText.Describe(ex));
         try
         {
-            TargetStyles target = createTarget();
+            AppStylesCopy target = createTarget();
             SnapshotWindow window = new(ControlGallery.Create(target.Styles, target.Resources), target);
             string? error = await SaveAsync(window, png, options);
             singleSize = window.SavedSize;

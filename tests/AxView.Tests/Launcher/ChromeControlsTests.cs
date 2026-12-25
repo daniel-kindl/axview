@@ -4,7 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-using AxView.Protocol;
+using AxView.Chrome;
 using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;

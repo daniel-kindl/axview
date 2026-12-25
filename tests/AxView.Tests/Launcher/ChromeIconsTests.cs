@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 
-using AxView.Protocol;
+using AxView.Chrome;
 
 namespace AxView.Tests.Launcher;
 

@@ -22,14 +22,14 @@ internal static class TargetAppImporter
     /// <param name="projects">The projects of the preview. The search for the app looks in the view assembly, then in the app assembly.</param>
     /// <param name="notes">Gets a note about the result.</param>
     /// <param name="runStartup">True to call OnFrameworkInitializationCompleted of the app.</param>
-    /// <returns>The styles of the app, or <see cref="TargetStyles.None"/> when the app is missing or fails.</returns>
-    public static TargetStyles Import(ProjectSet projects, List<string> notes, bool runStartup = false)
+    /// <returns>The styles of the app, or <see cref="AppStylesCopy.None"/> when the app is missing or fails.</returns>
+    public static AppStylesCopy Import(ProjectSet projects, List<string> notes, bool runStartup = false)
     {
         Type? appType = FindAppType(projects);
         if (appType is null)
         {
             notes.Add("No Application class found. Rendering without the app's styles.");
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
 
         return ImportFrom(appType, runStartup, notes);
@@ -39,8 +39,8 @@ internal static class TargetAppImporter
     /// <param name="appType">The type of the target app.</param>
     /// <param name="runStartup">True to call OnFrameworkInitializationCompleted of the app.</param>
     /// <param name="notes">Gets a note about the result.</param>
-    /// <returns>The styles of the app, or <see cref="TargetStyles.None"/> when the app fails.</returns>
-    public static TargetStyles ImportFrom(Type appType, bool runStartup, List<string> notes)
+    /// <returns>The styles of the app, or <see cref="AppStylesCopy.None"/> when the app fails.</returns>
+    public static AppStylesCopy ImportFrom(Type appType, bool runStartup, List<string> notes)
     {
         try
         {
@@ -58,7 +58,7 @@ internal static class TargetAppImporter
         {
             // The target's App.axaml can throw any exception. The preview still works without its styles.
             notes.Add($"Cannot import {appType.FullName}: {ex.GetBaseException().Message}");
-            return TargetStyles.None;
+            return AppStylesCopy.None;
         }
     }
 
@@ -68,7 +68,7 @@ internal static class TargetAppImporter
     /// <param name="renderer">The renderer of the project of the app file.</param>
     /// <param name="appPath">The app file. Relative URIs in the XAML resolve against its avares URI.</param>
     /// <param name="xaml">The text of the app file.</param>
-    public static TargetStyles ImportXaml(Type appType, PreviewRenderer renderer, string appPath, string xaml)
+    public static AppStylesCopy ImportXaml(Type appType, PreviewRenderer renderer, string appPath, string xaml)
     {
         Application source = (Application)Activator.CreateInstance(appType)!;
         _ = renderer.Load(appPath, xaml, source);
@@ -80,7 +80,7 @@ internal static class TargetAppImporter
     /// <returns>The first non-abstract Application type with a parameterless constructor, or null when there is none.</returns>
     public static Type? FindAppType(ProjectSet projects) => FindAppType(projects.ViewAssembly) ?? FindAppType(projects.AppAssembly);
 
-    private static TargetStyles Take(Application source)
+    private static AppStylesCopy Take(Application source)
     {
         IResourceDictionary resources = source.Resources;
         source.Resources = new ResourceDictionary();
@@ -93,7 +93,7 @@ internal static class TargetAppImporter
         List<IDataTemplate> templates = [.. source.DataTemplates];
         source.DataTemplates.Clear();
 
-        return new TargetStyles(styles, resources, templates, source.RequestedThemeVariant);
+        return new AppStylesCopy(styles, resources, templates, source.RequestedThemeVariant);
     }
 
     private static Type? FindAppType(Assembly? assembly) =>
