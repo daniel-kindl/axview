@@ -51,8 +51,35 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
         string directory = Path.GetDirectoryName(projectPath)!;
         return [.. text.Split('\n')
             .Select(line => line.Trim())
-            .Where(line => Path.IsPathFullyQualified(line) && File.Exists(line) && !ProjectImports.IsBuildFile(directory, line))
+            .Where(Path.IsPathFullyQualified)
+            .Select(FindFile)
+            .OfType<string>()
+            .Where(file => !ProjectImports.IsBuildFile(directory, file))
             .Distinct(FilePaths.Comparer)];
+    }
+
+    // An XML comment cannot have two hyphens together. Thus MSBuild writes my__repo for my--repo.
+    private static string? FindFile(string path)
+    {
+        if (File.Exists(path) || !path.Contains("__", StringComparison.Ordinal))
+        {
+            return File.Exists(path) ? path : null;
+        }
+
+        string found = Path.GetPathRoot(path)!;
+        foreach (string name in path[found.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string next = Path.Combine(found, name);
+            if (!Path.Exists(next))
+            {
+                next = !Directory.Exists(found) ? next : Directory.EnumerateFileSystemEntries(found)
+                    .FirstOrDefault(entry => Path.GetFileName(entry).Replace("--", "__", StringComparison.Ordinal) == name) ?? next;
+            }
+
+            found = next;
+        }
+
+        return File.Exists(found) ? found : null;
     }
 
     /// <summary>Makes the facts from the MSBuild output and the assets file.</summary>

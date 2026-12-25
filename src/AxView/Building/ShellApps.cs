@@ -259,6 +259,12 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
     {
         string importsFile = Path.Combine(directory, ImportsFileName);
         string[] recorded = File.Exists(importsFile) ? File.ReadAllLines(importsFile) : [];
+        if (!recorded.All(File.Exists))
+        {
+            // A deleted import is a change too. The next list does not have it.
+            return DateTime.MaxValue;
+        }
+
         return ProjectImports.FindAll(
             ProjectReferences.FindProjects([projectPath])
                 .Prepend(projectPath)

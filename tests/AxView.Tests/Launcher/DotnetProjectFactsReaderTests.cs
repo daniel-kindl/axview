@@ -1,3 +1,5 @@
+using Avalonia;
+
 using AxView.Building;
 using AxView.Resolution;
 using AxView.Tests.Fixtures;
@@ -35,6 +37,31 @@ public sealed class DotnetProjectFactsReaderTests
         ProjectFacts facts = DotnetProjectFactsReader.Parse("Ui.csproj", Properties("netstandard2.0", string.Empty, "9.0"), ReadAssets);
 
         Assert.Equal("net9.0", facts.TargetFramework);
+    }
+
+    // A real restore and a real evaluation. MSBuild writes the two hyphens of the folder as two underscores.
+    [Fact]
+    public async Task ReadAsync_ImportWithAProperty_GivesTheImportedFileAsync()
+    {
+        using TempDir dir = new();
+        string version = dir.Write("my--repo/build/Version.props", "<Project />");
+        string avalonia = typeof(Application).Assembly.GetName().Version!.ToString(3);
+        string project = dir.Write("my--repo/Ui/Ui.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <Root>$(MSBuildThisFileDirectory)../</Root>
+              </PropertyGroup>
+              <Import Project="$(Root)build/Version.props" />
+              <ItemGroup><PackageReference Include="Avalonia" Version="{avalonia}" /></ItemGroup>
+            </Project>
+            """);
+
+        ProjectFacts facts = await new DotnetProjectFactsReader().ReadAsync(project);
+
+        Assert.Equal(avalonia, facts.AvaloniaVersion);
+        Assert.Contains(version, facts.ImportedFiles);
+        Assert.DoesNotContain(facts.ImportedFiles, file => file.EndsWith(".nuget.g.props", StringComparison.Ordinal));
     }
 
     // MSBuild writes the full path of each imported file in a comment.

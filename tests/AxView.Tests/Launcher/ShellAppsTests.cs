@@ -188,8 +188,10 @@ public sealed class ShellAppsTests
         Assert.Equal(2, facts.Reads.Count);
     }
 
-    [Fact]
-    public async Task OpenAsync_AfterAChangeOfAnImportThatOnlyMsBuildKnows_MakesTheShellAppAgainAsync()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenAsync_AfterAChangeOfAnImportThatOnlyMsBuildKnows_MakesTheShellAppAgainAsync(bool isDeleted)
     {
         using TempDir dir = new();
         string versions = dir.Write("build/Versions.props", "<Project />");
@@ -203,7 +205,14 @@ public sealed class ShellAppsTests
         _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
         _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
         int readsBeforeTheChange = facts.Reads.Count;
-        File.SetLastWriteTimeUtc(versions, DateTime.UtcNow.AddHours(1));
+        if (isDeleted)
+        {
+            File.Delete(versions);
+        }
+        else
+        {
+            File.SetLastWriteTimeUtc(versions, DateTime.UtcNow.AddHours(1));
+        }
 
         _ = await OpenAsync(dir, facts, library, output => WriteOutput(dir, output));
 
