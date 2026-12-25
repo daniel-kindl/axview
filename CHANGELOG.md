@@ -13,6 +13,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 - `--snapshot-all` skips the app file and each style or resource file without a `Design.PreviewWith` control. Before, they failed, and the exit code was 1 for each normal app.
 - A `StaticResource` of a view finds the resources in the style files of the app, for example in a `StyleInclude` theme.
+- On Avalonia 11.0, an error in a dispatcher job does not stop the host. The preview and the snapshot show the error, as on later versions.
 - A task that the shutdown cancels does not change the exit code of a good snapshot or of a rebuild.
 - When the app does not build, a snapshot stops with exit code 4. Before, it showed the old output and could give exit code 0.
 - AxView rejects an unknown option, an option without a value, a second file, and `--snapshot` or `--output` without an AXAML file. The exit code is 2. Before, it ignored them and could open the preview window instead of a snapshot.

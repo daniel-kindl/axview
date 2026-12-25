@@ -194,7 +194,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     private async Task<string?> SaveGalleryAsync(string png, HostOptions options)
     {
         string? jobError = null;
-        Action? unsubscribe = DispatcherErrors.Subscribe(ex => jobError = ExceptionText.Describe(ex));
+        Action unsubscribe = DispatcherErrors.Subscribe(ex => jobError = ExceptionText.Describe(ex));
         try
         {
             AppStylesCopy target = createTarget();
@@ -209,7 +209,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         }
         finally
         {
-            unsubscribe?.Invoke();
+            unsubscribe();
         }
     }
 

@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 
 using AxView.Host.Rendering;
 using AxView.Host.Startup;
@@ -54,6 +56,31 @@ internal static class Program
             .UsePlatformDetect()
             .LogToTrace();
         builder = BuilderExtensions.ApplyAvailable(builder, extensions);
-        return builder.StartWithClassicDesktopLifetime([]);
+        return HostLoop.Run(
+            () => builder.StartWithClassicDesktopLifetime([]),
+            ResumeLoop,
+            ex => PreviewApp.IsLoopRunning && DispatcherErrors.TryHandle(ex));
+    }
+
+    // The lifetime stops only the loop that it started. Thus the exit of the app must stop this loop.
+    private static int ResumeLoop()
+    {
+        using CancellationTokenSource stop = new();
+        if (Application.Current?.ApplicationLifetime is IControlledApplicationLifetime lifetime)
+        {
+            void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e) => stop.Cancel();
+
+            lifetime.Exit += OnExit;
+            try
+            {
+                Dispatcher.UIThread.MainLoop(stop.Token);
+            }
+            finally
+            {
+                lifetime.Exit -= OnExit;
+            }
+        }
+
+        return PreviewApp.ExitCode ?? (int)ExitReason.RenderFailed;
     }
 }

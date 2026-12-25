@@ -25,6 +25,9 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     /// <summary>Gets the exit code of the app. Null before the app exits. The shutdown of the dispatcher comes after it.</summary>
     public static int? ExitCode { get; private set; }
 
+    /// <summary>Gets a value that tells if the main loop runs. Before it and after it, no window can show an error or close the app.</summary>
+    public static bool IsLoopRunning { get; private set; }
+
     private DesignServices services = DesignServices.None;
     private AppStyles? appStyles;
 
@@ -65,6 +68,9 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // The post comes before the first window. Thus the job runs before each job of a view.
+            Dispatcher.UIThread.ShutdownStarted += (_, _) => IsLoopRunning = false;
+            Dispatcher.UIThread.Post(() => IsLoopRunning = true, DispatcherPriority.Send);
             desktop.Exit += (_, e) => ExitCode = e.ApplicationExitCode;
             if (options.Mode == HostMode.Preview)
             {
