@@ -83,6 +83,41 @@ public sealed class PreviewTargetResolverTests
         Assert.Equal(axaml, target.AxamlPath);
     }
 
+    // The two paths are equal for AxView. The last restore tells which one the obj folder has.
+    [Theory]
+    [InlineData("repo/Ui", ".git")]
+    [InlineData("disk/Ui", ".git")]
+    [InlineData("repo/Ui", null)]
+    [InlineData("disk/Ui", null)]
+    public void Resolve_LinkedProjectThatCanHaveTwoPaths_UsesThePathOfTheLastRestore(string restoredFolder, string? marker)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        _ = dir.Write("disk/Ui/Ui.csproj", "<Project />");
+        _ = dir.Write("disk/Ui/Main.axaml");
+        _ = AppFixture.WriteAppOutput(dir, "disk/Ui/bin/Debug/net9.0", "Ui", "Ui");
+        _ = Directory.CreateDirectory(Path.Combine(dir.Path, "repo"));
+        if (marker is not null)
+        {
+            // The linked folder has its own repository, in another repository.
+            _ = Directory.CreateDirectory(Path.Combine(dir.Path, "disk", "Ui", marker));
+            _ = Directory.CreateDirectory(Path.Combine(dir.Path, "repo", marker));
+        }
+
+        string link = Path.Combine(dir.Path, "repo", "Ui");
+        _ = Directory.CreateSymbolicLink(link, Path.Combine(dir.Path, "disk", "Ui"));
+        string restored = Path.Combine(dir.Path, restoredFolder);
+        _ = dir.Write("disk/Ui/obj/Ui.csproj.nuget.dgspec.json", $$"""
+            { "projects": { "{{restored}}/Ui.csproj": { "restore": { "projectPath": "{{restored}}/Ui.csproj" } } } }
+            """);
+
+        PreviewTarget target = new PreviewTargetResolver(new FakePackageSource())
+            .Resolve(Path.Combine(link, "Main.axaml"), outputDir: null);
+
+        Assert.Equal(restored, target.ProjectDirectory);
+        Assert.Equal(Path.Combine(restored, "bin", "Debug", "net9.0"), target.Output.Directory);
+    }
+
     // The target of the link can be in no project.
     [Fact]
     public void Resolve_LinkInsideAProject_KeepsTheProject()

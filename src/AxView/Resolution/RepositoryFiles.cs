@@ -24,6 +24,8 @@ internal static class RepositoryFiles
     /// <remarks>
     /// A link inside the repository stays, for example a project folder or a <c>bin</c> folder on another disk.
     /// The other projects use the path with that link, and its target can be in no repository.
+    /// In two cases the folders do not tell which path the builds use: a linked project folder with its own repository inside another
+    /// repository, and a link to a project in no repository. The path of the last restore then wins, because the <c>obj</c> folder has it.
     /// </remarks>
     /// <param name="path">The full path of a file or a folder. A path in no project stays the same.</param>
     public static string ReplaceLinksAbove(string path)
@@ -37,6 +39,11 @@ internal static class RepositoryFiles
         if (projectDirectory is null)
         {
             return path;
+        }
+
+        if (HasUnclearPath(projectDirectory) && FindRestoredDirectory(projectDirectory) is string restoredDirectory)
+        {
+            return Path.Combine(restoredDirectory, Path.GetRelativePath(projectDirectory, path));
         }
 
         // A link outside each repository can go to a project in a repository.
@@ -56,6 +63,23 @@ internal static class RepositoryFiles
                 !entry.IsDirectory && FileSystemName.MatchesSimpleExpression(pattern, entry.FileName, isCaseIgnored),
             ShouldRecursePredicate = (ref entry) => !skippedFolders.Contains(entry.FileName.ToString()),
         };
+
+    private static bool HasUnclearPath(string projectDirectory)
+    {
+        if (FindMarkedRoot(projectDirectory) is not string root)
+        {
+            return FindMarkedRoot(PhysicalFolder.Resolve(projectDirectory)) is null;
+        }
+
+        return Path.GetDirectoryName(root) is string parent
+            && FindMarkedRoot(parent) is not null
+            && Path.Combine(PhysicalFolder.Resolve(parent), Path.GetFileName(root)) != PhysicalFolder.Resolve(root);
+    }
+
+    private static string? FindRestoredDirectory(string projectDirectory) =>
+        Directory.EnumerateFiles(projectDirectory, "*.csproj", oneFolder)
+            .Select(project => RestoreFile.Read(project)?.ProjectDirectory)
+            .FirstOrDefault(directory => directory is not null);
 
     private static string FindRootAbove(string projectDirectory) =>
         FindMarkedRoot(projectDirectory) ?? Path.GetDirectoryName(projectDirectory) ?? projectDirectory;
