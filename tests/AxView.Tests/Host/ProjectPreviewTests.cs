@@ -71,6 +71,34 @@ public sealed class ProjectPreviewTests
         Assert.Equal(request, HandOff.Take(Path.Combine(view.Path, "hand-off.json"), (int)request.Reason));
     }
 
+    // A new host would lose the app output of --output.
+    [AvaloniaFact]
+    public void Open_FileOfTheProjectThroughALink_ShowsTheFileOfTheProject()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows keeps the links.
+            return;
+        }
+
+        using TempDir view = new();
+        using TempDir links = new();
+        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        string otherFile = view.Write("Views/Other.axaml", TextBlockXaml);
+        string link = Path.Combine(links.Path, "link");
+        _ = Directory.CreateSymbolicLink(link, view.Path);
+        using ProjectPreview preview = Create(Options(view, file));
+        preview.RefreshCatalog();
+        preview.Show(file);
+        HandOff? request = null;
+        preview.StopRequested += (_, e) => request = e;
+
+        preview.Open(Path.Combine(link, "Views", "Other.axaml"));
+
+        Assert.Null(request);
+        Assert.Equal(otherFile, preview.FilePath);
+    }
+
     [AvaloniaFact]
     public void Open_FileOfAnotherProjectWithoutHandOff_GivesAnError()
     {

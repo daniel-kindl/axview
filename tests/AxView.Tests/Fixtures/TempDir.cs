@@ -1,4 +1,4 @@
-using AxView.Resolution;
+using AxView.Protocol;
 
 namespace AxView.Tests.Fixtures;
 

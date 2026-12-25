@@ -121,9 +121,9 @@ internal sealed class ProjectPreview : IDisposable
     public void Open(string path)
     {
         string fullPath = Path.GetFullPath(path);
-        if (Catalog.Any(f => string.Equals(f, fullPath, FilePaths.Comparison)))
+        if (FindInCatalog(fullPath) is string projectFile)
         {
-            Show(fullPath);
+            Show(projectFile);
             return;
         }
 
@@ -163,6 +163,17 @@ internal sealed class ProjectPreview : IDisposable
 
         livePreview.Dispose();
     }
+
+    // The path of the user can have a symbolic link that the path of the project does not have.
+    private string? FindInCatalog(string fullPath)
+    {
+        string physicalPath = PhysicalPathOf(fullPath);
+        return Catalog.FirstOrDefault(file => string.Equals(file, fullPath, FilePaths.Comparison))
+            ?? Catalog.FirstOrDefault(file => string.Equals(PhysicalPathOf(file), physicalPath, FilePaths.Comparison));
+    }
+
+    private static string PhysicalPathOf(string file) =>
+        Path.Combine(PhysicalFolder.Resolve(Path.GetDirectoryName(file)!), Path.GetFileName(file));
 
     // A StaticResource does not follow a change of the resources. Thus render the preview again.
     // The render loads the changed includes of the shown file, and reports their errors.
