@@ -5,6 +5,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
 ### Added
 
 - AxView previews the views of a library that no desktop app uses, for example the library of an Android app. It builds a small shell app for the library.
@@ -112,7 +114,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--snapshot` and `--snapshot-all` write PNG files for scripts and CI.
 - MinVer sets the version from a `v<semver>` git tag.
 
-[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/daniel-kindl/axview/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/daniel-kindl/axview/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/daniel-kindl/axview/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/daniel-kindl/axview/releases/tag/v1.0.0
