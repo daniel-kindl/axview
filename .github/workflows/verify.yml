@@ -35,5 +35,17 @@ jobs:
         run: dotnet build --no-restore
       - name: Test
         run: dotnet test --no-build
+      - name: Check the command in the binary archive
+        shell: bash
+        run: |
+          pwsh ./pack.ps1 bin
+          unzip -q artifacts/AxView_*_bin.zip -d "$RUNNER_TEMP/axview"
+          ln -s "$RUNNER_TEMP/axview/axview" "$RUNNER_TEMP/axview-link"
+          for command in "$RUNNER_TEMP/axview/axview" "$RUNNER_TEMP/axview-link"; do
+            # AxView rejects an unknown option with exit code 2.
+            code=0
+            "$command" --unknown || code=$?
+            test "$code" -eq 2
+          done
       - name: Check formatting
         run: dotnet format --verify-no-changes --severity info

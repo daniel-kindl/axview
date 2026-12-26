@@ -1,0 +1,11 @@
+#!/bin/sh
+# Follows symbolic links, so that a link to this file in a PATH folder works.
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$(dirname "$self")/$target ;;
+  esac
+done
+exec dotnet "$(dirname "$self")/axview.dll" "$@"
