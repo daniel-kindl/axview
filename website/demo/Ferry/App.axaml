@@ -1,0 +1,25 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Ferry.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <CornerRadius x:Key="Round">28</CornerRadius>
+      <x:Double x:Key="Clock">50</x:Double>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Page" Color="#E4E9FF" /><SolidColorBrush x:Key="Ink" Color="#0B1033" /><SolidColorBrush x:Key="Tile" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Brand" Color="#2F3FFF" /><SolidColorBrush x:Key="OnBrand" Color="#FFFFFF" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Page" Color="#0B1033" /><SolidColorBrush x:Key="Ink" Color="#E9ECFF" /><SolidColorBrush x:Key="Tile" Color="#1B2358" />
+          <SolidColorBrush x:Key="Brand" Color="#4453FF" /><SolidColorBrush x:Key="OnBrand" Color="#FFFFFF" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme><FluentTheme.Palettes>
+      <ColorPaletteResources x:Key="Light" Accent="#2F3FFF" RegionColor="#E4E9FF" />
+      <ColorPaletteResources x:Key="Dark" Accent="#98A2FF" RegionColor="#0B1033" />
+    </FluentTheme.Palettes></FluentTheme>
+    <StyleInclude Source="avares://Ferry/Styles/Look.axaml" />
+  </Application.Styles>
+</Application>

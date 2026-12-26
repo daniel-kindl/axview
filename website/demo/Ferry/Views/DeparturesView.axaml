@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Styles>
+    <Style Selector="UniformGrid">
+      <Setter Property="Columns" Value="1"/>
+    </Style>
+    <ContainerQuery Name="v" Query="min-width:700">
+      <Style Selector="UniformGrid">
+        <Setter Property="Columns" Value="2"/>
+      </Style>
+      <Style Selector="Border.row">
+        <Setter Property="Height" Value="130"/>
+      </Style>
+      <Style Selector="TextBlock.time">
+        <Setter Property="FontSize" Value="52"/>
+        <Setter Property="Width" Value="165"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.name">
+        <Setter Property="FontSize" Value="20"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.note">
+        <Setter Property="FontSize" Value="16"/>
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="v" Query="min-width:1100">
+      <Style Selector="UniformGrid">
+        <Setter Property="Columns" Value="3"/>
+      </Style>
+      <Style Selector="Border.row">
+        <Setter Property="Height" Value="160"/>
+      </Style>
+      <Style Selector="TextBlock.time">
+        <Setter Property="FontSize" Value="60"/>
+        <Setter Property="Width" Value="190"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.name">
+        <Setter Property="FontSize" Value="22"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.note">
+        <Setter Property="FontSize" Value="17"/>
+      </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="v" Query="min-width:1700">
+      <Style Selector="UniformGrid">
+        <Setter Property="Columns" Value="3"/>
+      </Style>
+      <Style Selector="Border.row">
+        <Setter Property="Height" Value="230"/>
+      </Style>
+      <Style Selector="TextBlock.time">
+        <Setter Property="FontSize" Value="88"/>
+        <Setter Property="Width" Value="280"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.name">
+        <Setter Property="FontSize" Value="35"/>
+      </Style>
+      <Style Selector="Border.row TextBlock.note">
+        <Setter Property="FontSize" Value="27"/>
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Panel Classes="page">
+    <Panel Container.Name="v" Container.Sizing="Width">
+      <StackPanel Margin="24,32" Spacing="16">
+        <TextBlock Classes="title" Text="Departures"/>
+        <UniformGrid Margin="-6">
+          <Border Classes="brand row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="18:40" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Saltholm"/>
+                <TextBlock Classes="note" Text="Gate 4, on time"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Classes="tile row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="19:10" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Grey Island"/>
+                <TextBlock Classes="note" Text="Gate 2, on time"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Classes="tile row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="19:35" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Lighthouse"/>
+                <TextBlock Classes="note" Text="Gate 1, 5 min late"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Classes="tile row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="20:05" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Saltholm"/>
+                <TextBlock Classes="note" Text="Gate 4, on time"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Classes="tile row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="20:30" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Oyster Bay"/>
+                <TextBlock Classes="note" Text="Gate 3, on time"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Classes="tile row" Margin="6">
+            <DockPanel>
+              <TextBlock Classes="time" Text="21:15" DockPanel.Dock="Left" VerticalAlignment="Top"/>
+              <StackPanel>
+                <TextBlock Classes="name" Text="Saltholm"/>
+                <TextBlock Classes="note" Text="Gate 4, last boat"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </UniformGrid>
+      </StackPanel>
+    </Panel>
+  </Panel>
+</UserControl>

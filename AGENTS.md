@@ -56,6 +56,7 @@ The build checks the rules that an analyzer can check.
 - Users: [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md).
 - Developers: [README.md](README.md), [GLOSSARY.md](GLOSSARY.md) and [docs/agents/CODING.md](docs/agents/CODING.md).
 - Look of the preview window and the logo: [DESIGN.md](DESIGN.md).
+- Website: `website/`, with its own [design](website/DESIGN.md) and [guide](docs/website.md). It is not part of the full check.
 - Releases: [docs/RELEASE.md](docs/RELEASE.md). AxView is a local tool. It has no operator docs.
 
 ### Work
@@ -96,6 +97,7 @@ The times are from a 15 GB Linux machine. The tests need no display. The exercis
 - Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. The `Host` tests run on both host builds, except `PreviewWindowChromeTests` and `BuilderExtensionsTests`. The other tests run only in `tests/AxView.Tests`.
 - Chrome check: `dotnet test --filter ChromeShot`. The PNGs are in `tests/AxView.Tests/bin/Debug/net10.0/chrome-shots`.
 - Full check: `dotnet restore --locked-mode && dotnet build --no-restore && dotnet test --no-build && dotnet format --verify-no-changes --severity info` (about 2 min). Run it before each handoff. The tests and the format check can run at the same time after the build.
+- Website check: in `website/`, `npm ci`, then `npm run check` (about 20 s). It opens the built page in a real browser.
 - Coverage: `dotnet test --collect:"XPlat Code Coverage"`.
 - Format fix: `dotnet format --severity info`.
 - Diagnose: add `--report <file.json>` to `--snapshot`. The report has the error, its line and column, the load time and the binding errors. `--tree <file.json>` has the visual tree of a good render. `--snapshot-all` does not accept them. On exit code 4, the launcher cannot prepare the preview. The cause is on the standard error.
