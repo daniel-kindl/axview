@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Panel Classes="page">
+    <StackPanel Margin="24,32" Spacing="16" MaxWidth="620">
+      <TextBlock Classes="title" Text="12 minutes left"/>
+      <Border Classes="tile" Padding="0" ClipToBounds="True">
+        <Viewbox Stretch="UniformToFill">
+          <Canvas Width="352" Height="380">
+            <Path Data="M-10,-10 H190 C200,40 150,60 130,95 C110,130 60,110 40,150 C25,175 0,170 -10,180 Z">
+              <Path.Fill>
+                <DynamicResource ResourceKey="Page"/>
+              </Path.Fill>
+            </Path>
+            <Path Data="M362,390 H170 C160,350 205,330 225,300 C245,265 290,285 310,250 C325,230 345,240 362,225 Z">
+              <Path.Fill>
+                <DynamicResource ResourceKey="Page"/>
+              </Path.Fill>
+            </Path>
+            <Path Data="M262,120 C285,105 310,125 300,150 C292,172 255,168 250,148 C247,135 252,127 262,120 Z">
+              <Path.Fill>
+                <DynamicResource ResourceKey="Page"/>
+              </Path.Fill>
+            </Path>
+            <Path Data="M118,104 C190,130 130,240 234,292" StrokeThickness="4" StrokeDashArray="0.1,2.4" StrokeLineCap="Round">
+              <Path.Stroke>
+                <DynamicResource ResourceKey="Ink"/>
+              </Path.Stroke>
+            </Path>
+            <Ellipse Canvas.Left="140" Canvas.Top="172" Width="44" Height="44">
+              <Ellipse.Fill>
+                <DynamicResource ResourceKey="Brand"/>
+              </Ellipse.Fill>
+            </Ellipse>
+            <Path Canvas.Left="150" Canvas.Top="183" Data="M0,12 H24 L20,21 H4 Z M6,10 V4 H16 V10 Z">
+              <Path.Fill>
+                <DynamicResource ResourceKey="OnBrand"/>
+              </Path.Fill>
+            </Path>
+            <TextBlock Classes="name" Text="Northquay" Canvas.Left="20" Canvas.Top="62"/>
+            <TextBlock Classes="name" Text="Saltholm" Canvas.Left="244" Canvas.Top="306"/>
+          </Canvas>
+        </Viewbox>
+      </Border>
+      <Border Classes="tile">
+        <DockPanel>
+          <TextBlock Classes="name" Text="14 knots" DockPanel.Dock="Right"/>
+          <TextBlock Classes="name" Text="Speed"/>
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </Panel>
+</UserControl>

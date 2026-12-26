@@ -1,0 +1,323 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import Clip from '../components/Clip.astro';
+import Command from '../components/Command.astro';
+import Moment from '../components/Moment.astro';
+import interUrl from '../assets/fonts/inter.woff2?url';
+import csharpUrl from '../assets/clips/csharp.webm?url';
+import csharpStill from '../assets/clips/csharp.webp';
+import galleryUrl from '../assets/clips/gallery.webm?url';
+import galleryStill from '../assets/clips/gallery.webp';
+import desktopLight from '../assets/screens/desktop-light.webp';
+import desktopDark from '../assets/screens/desktop-dark.webp';
+import tabletLight from '../assets/screens/tablet-light.webp';
+import tabletDark from '../assets/screens/tablet-dark.webp';
+import phoneLight from '../assets/screens/phone-light.webp';
+import phoneDark from '../assets/screens/phone-dark.webp';
+import onTime from '../assets/screens/data-ontime.webp';
+import late from '../assets/screens/data-late.webp';
+import cancelled from '../assets/screens/data-cancelled.webp';
+import runCrossing from '../assets/screens/run-crossing.webp';
+import runDepartures from '../assets/screens/run-departures.webp';
+import runTicket from '../assets/screens/run-ticket.webp';
+
+const repository = 'https://github.com/daniel-kindl/axview';
+const download = `${repository}/releases/latest`;
+
+const title = 'AxView, live preview for Avalonia';
+const description =
+  'AxView shows a live preview of your Avalonia views, and gives your coding agent the picture, the errors and the layout. Free and open source.';
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const pageUrl = new URL(base, Astro.site).href;
+const imageUrl = new URL(`${base}social.png`, Astro.site).href;
+
+const cases = [
+  { size: 'Desktop', theme: 'Light', src: desktopLight },
+  { size: 'Desktop', theme: 'Dark', src: desktopDark },
+  { size: 'Tablet', theme: 'Light', src: tabletLight },
+  { size: 'Tablet', theme: 'Dark', src: tabletDark },
+  { size: 'Phone', theme: 'Light', src: phoneLight },
+  { size: 'Phone', theme: 'Dark', src: phoneDark },
+];
+const layouts: Record<string, string> = {
+  Desktop: 'three columns',
+  Tablet: 'two columns',
+  Phone: 'one column',
+};
+const data = [
+  { name: 'TicketViewModel', src: onTime, alt: 'The ticket view with a boat that is on time.' },
+  { name: 'LateViewModel', src: late, alt: 'The same view with a boat that is 20 minutes late.' },
+  {
+    name: 'CancelledViewModel',
+    src: cancelled,
+    alt: 'The same view with no boat and a disabled button.',
+  },
+];
+const outputs = [
+  { flag: '--snapshot', text: 'The view as a PNG.' },
+  { flag: '--report', text: 'The error with its line, and each binding warning.' },
+  { flag: '--tree', text: 'The position, the size and the text of each element.' },
+  { flag: '--snapshot-all', text: 'Every view of the project in one run.' },
+];
+// The output of AxView 1.3.0 for the demo app.
+const run = `skip  App.axaml  The app file has no view.
+skip  Styles/Look.axaml  No Design.PreviewWith control.
+ok    Views/CrossingView.axaml
+ok    Views/DeparturesView.axaml
+ok    Views/TicketView.axaml
+ok    (control gallery)`;
+const facts = [
+  {
+    name: 'Avalonia 11 and 12',
+    text: 'The preview uses the Avalonia version and the runtime of your app, on .NET 8 or later.',
+  },
+  {
+    name: 'Live styles',
+    text: 'A change of App.axaml or of an included style or resource file updates the preview.',
+  },
+  {
+    name: 'Design data',
+    text: 'AxView reads Design.DataContext, d:DataContext and x:DataType.',
+  },
+  {
+    name: 'Your services',
+    text: 'A view model gets its constructor parameters from the design services that you register.',
+  },
+  {
+    name: 'Libraries without an app',
+    text: 'The library of a mobile app gets a small shell app, and the preview runs in it.',
+  },
+  {
+    name: 'Builds are never blocked',
+    text: 'The preview runs in a copy of the build output, so you can build while it is open.',
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#F5F6FB" />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="preload" as="font" type="font/woff2" href={interUrl} crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta
+      property="og:image:alt"
+      content="See your Avalonia UI. So can your agent. The AxView window with an error panel, beside the same error as a report."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      document.documentElement.dataset.scripts = '';
+    </script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="Main">
+        <a class="name" href={base}>
+          <img src={`${base}favicon.svg`} width="32" height="32" alt="" />
+          AxView
+        </a>
+        <a href={repository}>GitHub</a>
+      </nav>
+      <div class="wrap lead">
+        <h1>
+          <span>See your Avalonia UI.</span> <span>So can your agent.</span>
+        </h1>
+        <a class="button" href="#get" data-get>
+          Get AxView
+        </a>
+      </div>
+      <Moment />
+    </header>
+
+    <main>
+      <section class="white" data-cases>
+        <div class="wrap">
+          <div class="head">
+            <h2>One view, every case.</h2>
+            <div class="options">
+              <div class="choice" role="group" aria-label="Size" data-option="size">
+                {['Desktop', 'Tablet', 'Phone'].map((name, index) => (
+                  <button type="button" value={name} aria-pressed={index === 0 ? 'true' : 'false'}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div class="choice" role="group" aria-label="Theme" data-option="theme">
+                {['Light', 'Dark'].map((name, index) => (
+                  <button type="button" value={name} aria-pressed={index === 0 ? 'true' : 'false'}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div class="stage" data-stage>
+            {cases.map(({ size, theme, src }, index) => (
+              <Image
+                src={src}
+                widths={[480, 960, 1600].filter((width) => width < src.width).concat(src.width)}
+                sizes={size === 'Desktop' ? '(max-width: 820px) 88vw, 860px' : '360px'}
+                alt={`The departures view at ${size} size in the ${theme} theme, in ${layouts[size] ?? ''}.`}
+                data-case={`${size} ${theme}`}
+                hidden={index !== 0}
+              />
+            ))}
+          </div>
+          <code class="command" data-command>
+            <Command text="$ axview Views/DeparturesView.axaml --snapshot departures.png --size" />{' '}
+            <span class="word" data-value="size">
+              Desktop
+            </span>{' '}
+            <span class="word">--theme</span>{' '}
+            <span class="word" data-value="theme">
+              Light
+            </span>
+          </code>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <h2>It knows the rest of your app.</h2>
+          <div class="cards">
+            <article>
+              <h3>Change C#, and AxView rebuilds the app.</h3>
+              <Clip
+                src={csharpUrl}
+                poster={csharpStill}
+                name="a C# change"
+                label="The ticket shows 18:40. The build window of AxView opens. Then the ticket shows 19:05."
+              />
+            </article>
+            <article>
+              <h3>Every control, in every state, in your styles.</h3>
+              <Clip
+                src={galleryUrl}
+                poster={galleryStill}
+                name="the control gallery"
+                label="The control gallery scrolls through buttons, check boxes, switches and text boxes, with one column for each state."
+              />
+            </article>
+            <article class="data">
+              <h3>Pick the view model.</h3>
+              <ul>
+                {data.map(({ name, src, alt }) => (
+                  <li>
+                    <Image
+                      src={src}
+                      widths={[400, 800]}
+                      sizes="(max-width: 820px) 80vw, 280px"
+                      alt={alt}
+                    />
+                    <code>{name}</code>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="night">
+        <div class="wrap agent">
+          <div>
+            <h2>What your agent gets</h2>
+            <ul>
+              {outputs.map(({ flag, text }) => (
+                <li>
+                  <code>{flag}</code>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <pre><b><Command text="$ axview Views/TicketView.axaml --snapshot-all shots --size Phone --theme Dark" /></b>
+{run}</pre>
+            <div class="shots">
+              <Image
+                src={runCrossing}
+                widths={[390]}
+                sizes="200px"
+                alt="shots/Views/CrossingView.png"
+              />
+              <Image
+                src={runDepartures}
+                widths={[390]}
+                sizes="200px"
+                alt="shots/Views/DeparturesView.png"
+              />
+              <Image
+                src={runTicket}
+                widths={[390]}
+                sizes="200px"
+                alt="shots/Views/TicketView.png"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="white">
+        <div class="wrap">
+          <h2>Runs on your app’s own Avalonia.</h2>
+          <ul class="facts">
+            {facts.map(({ name, text }) => (
+              <li>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="get">
+        <div class="wrap">
+          <h2>Open your first view.</h2>
+          <ol class="facts">
+            <li>
+              <h3>Unpack AxView</h3>
+              <p>Download the bin archive of the latest release. It needs .NET 10.</p>
+            </li>
+            <li>
+              <h3>Build your app</h3>
+              <code>dotnet build</code>
+            </li>
+            <li>
+              <h3>Open a view</h3>
+              <code>dotnet path/to/axview.dll Views/MainView.axaml</code>
+              <p>
+                For the short command on Linux, run <code>chmod +x axview</code> and add the folder
+                to PATH.
+              </p>
+            </li>
+          </ol>
+          <a class="button" href={download}>
+            Download from GitHub
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <span>Free and open source, MIT license</span>
+      <a href={`${repository}#readme`}>Documentation</a>
+      <a href="https://danielkindl.dev">Made by Daniel Kindl</a>
+    </footer>
+    <script>
+      import '../components/page.ts';
+    </script>
+  </body>
+</html>

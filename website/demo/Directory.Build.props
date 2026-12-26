@@ -1,0 +1,7 @@
+<Project>
+  <!-- The demo app stands for the project of a user. This file and Directory.Packages.props keep the rules of the AxView build out of it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>
