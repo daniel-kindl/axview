@@ -1,0 +1,17 @@
+---
+interface Props {
+  text: string;
+}
+
+// Each word stays whole, because a line break after `--` makes a flag hard to read.
+const words = Astro.props.text.split(' ');
+---
+
+<>
+  {words.map((word, index) => (
+    <>
+      {index > 0 && ' '}
+      <span class="word">{word}</span>
+    </>
+  ))}
+</>

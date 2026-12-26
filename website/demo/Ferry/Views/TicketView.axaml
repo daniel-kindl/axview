@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Ferry.ViewModels" x:DataType="vm:TicketViewModel">
+  <Panel Classes="page">
+    <StackPanel Margin="24,32" Spacing="16" MaxWidth="480">
+      <TextBlock Classes="title" Text="{Binding Title}"/>
+      <Border Classes="brand">
+        <StackPanel Spacing="22">
+          <Grid>
+            <StackPanel HorizontalAlignment="Left">
+              <TextBlock Classes="clock" Text="{Binding Leaves}" HorizontalAlignment="Left"/>
+              <TextBlock Classes="name" Text="Northquay" HorizontalAlignment="Left"/>
+            </StackPanel>
+            <StackPanel HorizontalAlignment="Right">
+              <TextBlock Classes="clock" Text="{Binding Arrives}" HorizontalAlignment="Right"/>
+              <TextBlock Classes="name" Text="Saltholm" HorizontalAlignment="Right"/>
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,*,*">
+            <StackPanel Grid.Column="0">
+              <TextBlock Classes="note" Text="Gate"/>
+              <TextBlock Classes="name" Text="{Binding Gate}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Classes="note" Text="Deck"/>
+              <TextBlock Classes="name" Text="B"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Classes="note" Text="Guests"/>
+              <TextBlock Classes="name" Text="2"/>
+            </StackPanel>
+          </Grid>
+          <Viewbox Stretch="Fill" Height="56">
+            <Path Data="M0,0 h3 v56 h-3 Z M6,0 h4 v56 h-4 Z M12,0 h2 v56 h-2 Z M16,0 h3 v56 h-3 Z M21,0 h6 v56 h-6 Z M30,0 h2 v56 h-2 Z M34,0 h4 v56 h-4 Z M43,0 h2 v56 h-2 Z M48,0 h2 v56 h-2 Z M55,0 h2 v56 h-2 Z M59,0 h2 v56 h-2 Z M63,0 h6 v56 h-6 Z M74,0 h2 v56 h-2 Z M79,0 h2 v56 h-2 Z M84,0 h3 v56 h-3 Z M92,0 h2 v56 h-2 Z M96,0 h6 v56 h-6 Z M105,0 h6 v56 h-6 Z M114,0 h2 v56 h-2 Z M119,0 h3 v56 h-3 Z M124,0 h6 v56 h-6 Z M132,0 h6 v56 h-6 Z M140,0 h6 v56 h-6 Z M149,0 h4 v56 h-4 Z M158,0 h3 v56 h-3 Z M166,0 h6 v56 h-6 Z M177,0 h3 v56 h-3 Z M183,0 h2 v56 h-2 Z M188,0 h2 v56 h-2 Z M192,0 h6 v56 h-6 Z M201,0 h6 v56 h-6 Z M212,0 h3 v56 h-3 Z M220,0 h3 v56 h-3 Z M225,0 h2 v56 h-2 Z M232,0 h2 v56 h-2 Z M237,0 h2 v56 h-2 Z M244,0 h4 v56 h-4 Z M250,0 h2 v56 h-2 Z M255,0 h3 v56 h-3 Z M261,0 h6 v56 h-6 Z M272,0 h6 v56 h-6 Z M283,0 h2 v56 h-2 Z M287,0 h3 v56 h-3 Z M295,0 h2 v56 h-2 Z M299,0 h3 v56 h-3 Z ">
+              <Path.Fill>
+                <DynamicResource ResourceKey="OnBrand"/>
+              </Path.Fill>
+            </Path>
+          </Viewbox>
+        </StackPanel>
+      </Border>
+      <Border Classes="tile">
+        <DockPanel>
+          <TextBlock Classes="name" Text="{Binding Sea}" DockPanel.Dock="Right"/>
+          <TextBlock Classes="name" Text="Sea tonight"/>
+        </DockPanel>
+      </Border>
+      <Button Classes="primary" Content="{Binding Action}" IsEnabled="{Binding CanBoard}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+    </StackPanel>
+  </Panel>
+</UserControl>

@@ -1,0 +1,19 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Style Selector="Panel.page"><Setter Property="Background"><DynamicResource ResourceKey="Page" /></Setter></Style>
+<Style Selector="Border.tile"><Setter Property="Background"><DynamicResource ResourceKey="Tile" /></Setter><Setter Property="CornerRadius" Value="{DynamicResource Round}" /><Setter Property="Padding" Value="22,18" /></Style>
+<Style Selector="Border.brand"><Setter Property="Background"><DynamicResource ResourceKey="Brand" /></Setter><Setter Property="CornerRadius" Value="{DynamicResource Round}" /><Setter Property="Padding" Value="24,22" /></Style>
+<Style Selector="TextBlock"><Setter Property="Foreground"><DynamicResource ResourceKey="Ink" /></Setter></Style>
+<Style Selector="Border.brand TextBlock"><Setter Property="Foreground"><DynamicResource ResourceKey="OnBrand" /></Setter></Style>
+<Style Selector="TextBlock.title"><Setter Property="FontSize" Value="38" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="-1" /></Style>
+<Style Selector="TextBlock.clock"><Setter Property="FontSize" Value="{DynamicResource Clock}" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="-3" /></Style>
+<Style Selector="TextBlock.time"><Setter Property="Width" Value="118" /><Setter Property="FontSize" Value="34" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="-1" /></Style>
+<Style Selector="TextBlock.name"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+<Style Selector="TextBlock.note"><Setter Property="FontSize" Value="15" /><Setter Property="Opacity" Value="0.72" /></Style>
+<Style Selector="Button.primary, Button.quiet"><Setter Property="CornerRadius" Value="{DynamicResource Round}" /><Setter Property="Padding" Value="24,16" /><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+<Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background"><DynamicResource ResourceKey="Ink" /></Setter><Setter Property="Foreground"><DynamicResource ResourceKey="Page" /></Setter></Style>
+<Style Selector="Button.quiet /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground"><DynamicResource ResourceKey="Ink" /></Setter><Setter Property="BorderBrush"><DynamicResource ResourceKey="Ink" /></Setter></Style>
+<Style Selector="Button.primary:pointerover"><Setter Property="Opacity" Value="0.85" /></Style>
+<Style Selector="Button.primary:pressed"><Setter Property="Opacity" Value="0.7" /></Style>
+<Style Selector="Button.primary:disabled"><Setter Property="Opacity" Value="0.35" /></Style>
+<Style Selector="Button.quiet:disabled"><Setter Property="Opacity" Value="0.35" /></Style>
+</Styles>

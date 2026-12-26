@@ -48,3 +48,14 @@ updates:
       prefix: chore
     schedule:
       interval: weekly
+  # The packages of the website. They are not part of AxView.
+  - package-ecosystem: npm
+    directory: /website
+    commit-message:
+      prefix: chore
+    schedule:
+      interval: weekly
+    groups:
+      website:
+        patterns:
+          - "*"

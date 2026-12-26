@@ -7,6 +7,7 @@
 [![license](https://img.shields.io/github/license/daniel-kindl/axview)](LICENSE)
 
 AxView shows a live preview of one Avalonia AXAML file of any project.
+The [website](https://daniel-kindl.github.io/axview/) shows what it does.
 When you save the file, AxView loads it again.
 
 ![The AxView preview window. The file list is at the left, the toolbar is at the top, and a dashboard view is in the preview area.](docs/images/preview.png)
@@ -337,7 +338,7 @@ The workflow can only read the repository contents.
 
 Package versions are in `Directory.Packages.props`.
 The build stops when NuGet audit reports a high or critical advisory.
-Dependabot checks NuGet packages and GitHub Actions each week.
+Dependabot checks NuGet packages, GitHub Actions, and the npm packages of the website each week.
 [dependabot.yml](.github/dependabot.yml) lists the updates that Dependabot does not make, with the reasons. For example, the Avalonia 11 host stays on the Avalonia 11.0 API.
 
 ## More documents
