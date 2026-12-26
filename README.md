@@ -39,7 +39,7 @@ The build also writes the `axview` command (`axview.exe` on Windows) into the sa
 The build copies the two host builds into the `host` and `host12` folders next to it.
 
 To write the source and binary archives to `artifacts/`, run `./pack.ps1 all` (PowerShell 7).
-The binary archive needs the .NET 10 runtime.
+The binary archive needs the .NET 10 runtime. It has the `axview` command for Linux, macOS and Windows.
 
 ## Quick start
 

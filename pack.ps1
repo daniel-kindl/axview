@@ -74,14 +74,17 @@ function New-BinaryArchive {
     }
 
     # The launcher project copies each host build into its host folder of the output.
-    Invoke-Native dotnet @('publish', (Join-Path $PSScriptRoot 'src' 'AxView'), '-c', 'Release', '-o', $publish)
+    # The apphost runs only on the OS of the build, so the archive has a launch script for each OS instead.
+    Invoke-Native dotnet @('publish', (Join-Path $PSScriptRoot 'src' 'AxView'), '-c', 'Release', '-o', $publish, '-p:UseAppHost=false')
+    Copy-Item (Join-Path $PSScriptRoot 'packaging' '*') $publish
 
     # AboutInfo shows the informational version without the source revision.
     $version = (Get-Item (Join-Path $publish 'axview.dll')).VersionInfo.ProductVersion.Split('+')[0]
 
     Remove-OldArchive 'bin'
     $archive = Join-Path $artifacts "AxView_${version}_${stamp}_bin.zip"
-    Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $archive
+    # Compress-Archive drops the execute permission of the launch script. This method keeps it on Linux and macOS.
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($publish, $archive)
     Write-Host "[bin] $archive"
 }
 
