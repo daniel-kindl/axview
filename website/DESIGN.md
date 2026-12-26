@@ -47,7 +47,7 @@ The first screen shows both at once. A typo and its fix appear in the AxView win
 
 ## Motion
 
-- The typo and the fix alternate until the visitor chooses one. A clip plays only in view and has a button.
+- The typo and the fix alternate until the visitor chooses one. On a small screen, where the two sides are stacked, they do not alternate. A clip plays only in view and has a button.
 - Nothing moves when the visitor asks for reduced motion.
 
 ## Decision log

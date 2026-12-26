@@ -242,3 +242,25 @@ void test('text has enough contrast', async () => {
   }
   await page.close();
 });
+
+void test('the report stays while the two sides are stacked', async () => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'no-preference',
+  });
+  await page.clock.install();
+  await page.goto(url);
+  await page.clock.runFor(5_000);
+  assert.equal(await button(page, 'Save a typo').getAttribute('aria-pressed'), 'true');
+  await page.close();
+});
+
+void test('the button of a clip does not cover the clip on a small screen', async () => {
+  const page = await open(390, 844);
+  for (const clip of await page.locator('[data-clip]').all()) {
+    const video = await clip.locator('video').boundingBox();
+    const play = await clip.getByRole('button').boundingBox();
+    assert.ok(video !== null && play !== null && play.y >= video.y + video.height);
+  }
+  await page.close();
+});

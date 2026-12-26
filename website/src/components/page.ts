@@ -1,6 +1,8 @@
 const MOMENT_MS = 4500;
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// The breakpoint of global.css where the two sides are stacked.
+const stacked = matchMedia('(max-width: 820px)');
 
 function press(buttons: readonly HTMLButtonElement[], chosen: string): void {
   for (const button of buttons)
@@ -17,6 +19,8 @@ function startMoments(root: HTMLElement): void {
   const timer = calm.matches
     ? undefined
     : setInterval(() => {
+        // One side is out of view then, and the text would change under the reader.
+        if (stacked.matches) return;
         show(root.dataset['moment'] === 'typo' ? 'fixed' : 'typo');
       }, MOMENT_MS);
   for (const button of buttons) {

@@ -503,8 +503,15 @@ footer {
     padding-block: 72px;
   }
 
+  .clip button {
+    position: static;
+    margin-top: 12px;
+    background: var(--track);
+    box-shadow: none;
+  }
+
   .stage {
-    height: 440px;
+    height: 380px;
     padding: 20px;
   }
 
