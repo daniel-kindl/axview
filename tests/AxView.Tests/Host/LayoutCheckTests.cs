@@ -1,0 +1,258 @@
+extern alias host;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+
+using host::AxView.Host.Rendering;
+
+namespace AxView.Tests.Host;
+
+public sealed class LayoutCheckTests
+{
+    private const double ViewWidth = 300;
+    private const double ViewHeight = 200;
+    private const string LongText = "This text is much longer than the space that it gets";
+
+    [AvaloniaFact]
+    public void Find_InAGoodView_GivesNoFinding()
+    {
+        StackPanel view = new()
+        {
+            Children = { Text("Title"), Text("Detail"), new Button { Content = "Save", Width = 80, Height = 32 } },
+        };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextThatIsWiderThanItsSpace_GivesCutText()
+    {
+        TextBlock text = Text(LongText);
+        text.Name = "lblTitle";
+        text.Width = 60;
+        text.HorizontalAlignment = HorizontalAlignment.Left;
+
+        LayoutFinding finding = Assert.Single(Find(new StackPanel { Children = { text } }));
+
+        Assert.Equal(LayoutRule.CutText, finding.Rule);
+        Assert.Equal("TextBlock#lblTitle", finding.Element);
+        Assert.StartsWith("This text", finding.Text, StringComparison.Ordinal);
+        Assert.Equal(0, finding.X);
+        Assert.Equal(60, finding.Width);
+    }
+
+    [AvaloniaFact]
+    public void Find_AWrappedTextThatIsHigherThanItsSpace_GivesCutText()
+    {
+        TextBlock text = Text(LongText);
+        text.TextWrapping = TextWrapping.Wrap;
+        text.Width = 100;
+        text.Height = 20;
+
+        LayoutFinding finding = Assert.Single(Find(new StackPanel { Children = { text } }));
+
+        Assert.Equal(LayoutRule.CutText, finding.Rule);
+    }
+
+    // The author asks for the cut with these properties.
+    [AvaloniaFact]
+    public void Find_ATextWithTrimmingOrMaxLines_GivesNoFinding()
+    {
+        TextBlock trimmed = Text(LongText);
+        trimmed.Width = 60;
+        trimmed.TextTrimming = TextTrimming.CharacterEllipsis;
+        TextBlock limited = Text(LongText);
+        limited.Width = 100;
+        limited.TextWrapping = TextWrapping.Wrap;
+        limited.MaxLines = 1;
+
+        Assert.Empty(Find(new StackPanel { Children = { trimmed, limited } }));
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextThatAParentCuts_GivesCutText()
+    {
+        Border parent = new()
+        {
+            Width = 60,
+            Height = 30,
+            ClipToBounds = true,
+            Child = new Canvas { Children = { Text(LongText) } },
+        };
+
+        Assert.Equal(LayoutRule.CutText, Assert.Single(Find(parent)).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AControlOutsideTheView_GivesOutsideView()
+    {
+        Button button = new() { Content = "Save", Width = 80, Height = 32 };
+        Canvas.SetLeft(button, ViewWidth - 20);
+        Canvas view = new() { Children = { button } };
+
+        LayoutFinding finding = Assert.Single(Find(view));
+
+        Assert.Equal(LayoutRule.OutsideView, finding.Rule);
+        Assert.Equal("Button", finding.Element);
+    }
+
+    [AvaloniaFact]
+    public void Find_AControlThatTheUserCanScrollTo_GivesNoFinding()
+    {
+        ScrollViewer view = new()
+        {
+            Content = new StackPanel
+            {
+                Children = { new Border { Height = 1000 }, Text("End"), new Button { Content = "Save", Width = 80, Height = 32 } },
+            },
+        };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_AControlBesideAVerticalScrollArea_GivesOutsideView()
+    {
+        Button button = new() { Content = "Save", Width = 80, Height = 32 };
+        Canvas.SetLeft(button, ViewWidth - 20);
+        ScrollViewer view = new()
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = new Canvas { Height = 1000, Children = { button } },
+        };
+
+        Assert.Equal(LayoutRule.OutsideView, Assert.Single(Find(view)).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_TwoTextsAtTheSamePlace_GivesOverlappingText()
+    {
+        Panel view = new() { Children = { Text("First"), Text("Second") } };
+
+        LayoutFinding finding = Assert.Single(Find(view));
+
+        Assert.Equal(LayoutRule.OverlappingText, finding.Rule);
+        Assert.Equal("Second", finding.Text);
+        Assert.Contains("First", finding.Message, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextBelowAnOpaquePanel_GivesNoFinding()
+    {
+        Panel view = new()
+        {
+            Children = { Text("Page"), new Border { Background = Brushes.White, Child = Text("Dialog") } },
+        };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_AHiddenText_GivesNoFinding()
+    {
+        TextBlock hidden = Text("Hidden");
+        hidden.IsVisible = false;
+        TextBlock transparent = Text("Transparent");
+        transparent.Opacity = 0;
+
+        Assert.Empty(Find(new Panel { Children = { Text("Shown"), hidden, transparent } }));
+    }
+
+    [AvaloniaFact]
+    public void Find_AGrayTextOnWhite_GivesLowContrast()
+    {
+        TextBlock text = Text("Pale");
+        text.Foreground = new SolidColorBrush(Color.Parse("#AAAAAA"));
+
+        LayoutFinding finding = Assert.Single(Find(new StackPanel { Children = { text } }));
+
+        Assert.Equal(LayoutRule.LowContrast, finding.Rule);
+        Assert.Contains("2.3:1", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("4.5:1", finding.Message, StringComparison.Ordinal);
+    }
+
+    // #949494 on white is 3.0:1. A large text needs 3:1, a normal text needs 4.5:1.
+    [AvaloniaTheory]
+    [InlineData(24, 0)]
+    [InlineData(14, 1)]
+    public void Find_ALargeText_NeedsLessContrast(double fontSize, int expected)
+    {
+        TextBlock text = Text("Pale");
+        text.FontSize = fontSize;
+        text.Foreground = new SolidColorBrush(Color.Parse("#949494"));
+
+        Assert.Equal(expected, Find(new StackPanel { Children = { text } }).Count);
+    }
+
+    [AvaloniaFact]
+    public void Find_UsesTheNearestBackgroundAndTheOpacityForTheContrast()
+    {
+        TextBlock white = Text("White");
+        white.Foreground = Brushes.White;
+        TextBlock faded = Text("Faded");
+        faded.Opacity = 0.3;
+        StackPanel view = new() { Children = { new Border { Background = Brushes.Black, Child = white }, faded } };
+
+        LayoutFinding finding = Assert.Single(Find(view));
+
+        Assert.Equal(LayoutRule.LowContrast, finding.Rule);
+        Assert.Equal("Faded", finding.Text);
+    }
+
+    // The colors below the text are not known, or the rule does not apply to it.
+    [AvaloniaFact]
+    public void Find_ATextOnAGradientOrInADisabledControl_GivesNoFinding()
+    {
+        LinearGradientBrush gradient = new()
+        {
+            GradientStops = { new GradientStop(Colors.White, 0), new GradientStop(Colors.Gray, 1) },
+        };
+        TextBlock onGradient = Text("Pale");
+        onGradient.Foreground = Brushes.LightGray;
+        TextBlock disabled = Text("Disabled");
+        disabled.Foreground = Brushes.LightGray;
+        disabled.IsEnabled = false;
+
+        Assert.Empty(Find(new StackPanel { Children = { new Border { Background = gradient, Child = onGradient }, disabled } }));
+    }
+
+    [AvaloniaFact]
+    public void Find_ASmallButton_GivesSmallTarget()
+    {
+        Button button = new() { Name = "btnClose", Width = 16, Height = 16, MinWidth = 0, MinHeight = 0 };
+
+        LayoutFinding finding = Assert.Single(Find(new StackPanel { Children = { button } }));
+
+        Assert.Equal(LayoutRule.SmallTarget, finding.Rule);
+        Assert.Equal("Button#btnClose", finding.Element);
+        Assert.Contains("24", finding.Message, StringComparison.Ordinal);
+    }
+
+    private static TextBlock Text(string text) => new() { Text = text, FontSize = 14, Foreground = Brushes.Black };
+
+    private static IReadOnlyList<LayoutFinding> Find(Control view)
+    {
+        // A ScrollViewer has no scroll area without the template of a theme, and the test app has no theme.
+        // The window finds the control themes when it gets its content, so the theme is first.
+        FluentTheme theme = [];
+        Application.Current!.Styles.Add(theme);
+        try
+        {
+            Border scope = new() { Background = Brushes.White, Child = view };
+            Window window = new() { Width = ViewWidth, Height = ViewHeight, Content = scope };
+            window.Show();
+            IReadOnlyList<LayoutFinding> findings = LayoutCheck.Find(scope, view, new Rect(scope.Bounds.Size));
+            window.Close();
+            return findings;
+        }
+        finally
+        {
+            _ = Application.Current.Styles.Remove(theme);
+        }
+    }
+}

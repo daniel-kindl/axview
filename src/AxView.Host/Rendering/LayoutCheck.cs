@@ -1,0 +1,311 @@
+using System.Globalization;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
+
+namespace AxView.Host.Rendering;
+
+/// <summary>Finds layout problems in a laid-out view: the <see cref="LayoutRule"/> values.</summary>
+/// <remarks>
+/// The check reads the visual tree, not the pixels. When it cannot know a value, it gives no finding:
+/// <list type="bullet">
+/// <item><description>A text on an image or a gradient has no contrast finding.</description></item>
+/// <item><description>A disabled control has no contrast finding and no target finding. WCAG makes the same exceptions.</description></item>
+/// <item><description>An input control in a control template has no finding, because the author of the view cannot change it.</description></item>
+/// <item><description>The text of a <c>TextBox</c> has no finding, because the user can scroll it.</description></item>
+/// </list>
+/// </remarks>
+internal sealed class LayoutCheck
+{
+    // Layout rounding moves an edge by a part of a pixel.
+    private const double EdgeTolerance = 1;
+
+    // The line height has free space above and below the letters. A small vertical cut or overlap thus hides no letter.
+    private const double LineCutTolerance = 0.15;
+    private const double LineOverlapTolerance = 0.25;
+
+    // WCAG 2.2: 1.4.3 Contrast (Minimum), and 2.5.8 Target Size (Minimum). 24 pixels are 18 points.
+    private const double NormalTextContrast = 4.5;
+    private const double LargeTextContrast = 3;
+    private const double LargeFontSize = 24;
+    private const double LargeBoldFontSize = 18.66;
+    private const double MinimumTargetSide = 24;
+
+    // A calculated ratio of 2.999 is 3:1.
+    private const double ContrastTolerance = 0.05;
+    private const double MinimumOpacity = 0.01;
+    private const int MaximumTextLength = 40;
+    private const int Decimals = 1;
+
+    private readonly Visual scope;
+    private readonly Visual view;
+    private readonly Point viewOrigin;
+    private readonly List<PaintedText> texts = [];
+    private readonly List<PaintedFill> fills = [];
+    private readonly List<LayoutFinding> findings = [];
+    private int order;
+
+    private LayoutCheck(Visual scope, Visual view)
+    {
+        this.scope = scope;
+        this.view = view;
+        viewOrigin = view.TranslatePoint(default, scope) ?? default;
+    }
+
+    /// <summary>Checks a view that has its layout.</summary>
+    /// <param name="scope">A parent of the view that paints the background of the view.</param>
+    /// <param name="view">The view to check.</param>
+    /// <param name="viewport">The area that the user sees, relative to the scope.</param>
+    /// <returns>The findings. The list is empty for a good view.</returns>
+    public static IReadOnlyList<LayoutFinding> Find(Visual scope, Visual view, Rect viewport)
+    {
+        LayoutCheck check = new(scope, view);
+        check.Visit(scope, VisibleArea.Of(viewport), parentOpacity: 1, isInView: false);
+        check.CheckOverlaps();
+        check.CheckContrasts();
+        return check.findings;
+    }
+
+    private void Visit(Visual visual, VisibleArea area, double parentOpacity, bool isInView)
+    {
+        double opacity = parentOpacity * visual.Opacity;
+        if (!visual.IsVisible || (opacity < MinimumOpacity) || visual.TransformToVisual(scope) is not Matrix transform)
+        {
+            return;
+        }
+
+        Rect bounds = new Rect(visual.Bounds.Size).TransformToAABB(transform);
+        bool isEmpty = (bounds.Width <= 0) || (bounds.Height <= 0);
+        if (isEmpty && visual.ClipToBounds)
+        {
+            // For example, a closed pane. The author hides the content.
+            return;
+        }
+
+        isInView |= ReferenceEquals(visual, view);
+        order++;
+        if (!isEmpty)
+        {
+            AddFill(visual, area.Cut(bounds), opacity);
+        }
+
+        if (isInView && !isEmpty)
+        {
+            if (visual is TextBlock block)
+            {
+                AddText(block, transform, area, opacity);
+            }
+            else if (IsInput(visual) && !CheckInput(visual, bounds, area))
+            {
+                // The finding of the control is also the finding of its content.
+                return;
+            }
+        }
+
+        VisibleArea childArea = visual.ClipToBounds ? area.Limit(bounds) : area;
+        if (visual is ScrollContentPresenter presenter)
+        {
+            childArea = childArea.Scroll(presenter.CanHorizontallyScroll, presenter.CanVerticallyScroll);
+        }
+
+        // The sort is stable. Thus the children with the same index keep their order.
+        foreach (Visual child in visual.GetVisualChildren().OrderBy(child => child.ZIndex))
+        {
+            Visit(child, childArea, opacity, isInView);
+        }
+    }
+
+    private static bool IsInput(Visual visual) =>
+        visual is Button or ComboBox or TextBox or Slider or SplitButton or ListBoxItem or TabItem
+        && ((Control)visual).TemplatedParent is null;
+
+    // Gives false when the control is not fully in the area.
+    private bool CheckInput(Visual visual, Rect bounds, VisibleArea area)
+    {
+        Rect visible = area.Cut(bounds);
+        if ((bounds.Width - visible.Width > EdgeTolerance) || (bounds.Height - visible.Height > EdgeTolerance))
+        {
+            Add(LayoutRule.OutsideView, visual, bounds, null, OutsideMessage(visible));
+            return false;
+        }
+
+        bool isSmall = Math.Min(bounds.Width, bounds.Height) < MinimumTargetSide - EdgeTolerance;
+        if (isSmall && IsActive(visual))
+        {
+            Add(LayoutRule.SmallTarget, visual, bounds, null, $"The control is smaller than {MinimumTargetSide}x{MinimumTargetSide}.");
+        }
+
+        return true;
+    }
+
+    private void AddText(TextBlock block, Matrix transform, VisibleArea area, double opacity)
+    {
+        string? text = block.Inlines is { Count: > 0 } inlines ? inlines.Text : block.Text;
+        IReadOnlyList<TextLine> lines = block.TextLayout.TextLines;
+        if (string.IsNullOrWhiteSpace(text) || (lines.Count == 0))
+        {
+            return;
+        }
+
+        Rect bounds = new Rect(block.Bounds.Size).TransformToAABB(transform);
+        double left = lines.Min(line => line.Start);
+        double right = lines.Max(line => line.Start + line.Width);
+        double height = lines.Sum(line => line.Height);
+        Rect textRect = new Rect(block.Padding.Left + left, block.Padding.Top, right - left, height).TransformToAABB(transform);
+        Rect visible = (block.ClipToBounds ? area.Limit(bounds) : area).Cut(textRect);
+        if ((visible.Width <= 0) || (visible.Height <= 0))
+        {
+            Add(LayoutRule.OutsideView, block, bounds, text, OutsideMessage(visible));
+            return;
+        }
+
+        bool isCut = (textRect.Width - visible.Width > EdgeTolerance)
+            || (textRect.Height - visible.Height > EdgeTolerance + (LineCutTolerance * lines[0].Height))
+            || HasLostLines(block, lines);
+        if (isCut)
+        {
+            Add(LayoutRule.CutText, block, bounds, text, "A part of the text does not show.");
+        }
+
+        texts.Add(new PaintedText(block, text, visible, opacity, order));
+    }
+
+    // The text layout has no lines below the maximum height.
+    private static bool HasLostLines(TextBlock block, IReadOnlyList<TextLine> lines)
+    {
+        bool isIntended = (block.MaxLines > 0) || lines.Any(line => line.HasCollapsed);
+        if (isIntended || block.Inlines is { Count: > 0 } || block.Text is not string text)
+        {
+            return false;
+        }
+
+        TextLine last = lines[^1];
+        return last.FirstTextSourceIndex + last.Length < text.TrimEnd().Length;
+    }
+
+    private void AddFill(Visual visual, Rect area, double opacity)
+    {
+        if (visual is Image or (Shape and not Rectangle))
+        {
+            fills.Add(new PaintedFill(area, null, order));
+            return;
+        }
+
+        IBrush? brush = visual switch
+        {
+            Border border => border.Background,
+            Panel panel => panel.Background,
+            ContentPresenter presenter => presenter.Background,
+            TextBlock block => block.Background,
+            Rectangle rectangle => rectangle.Fill,
+            _ => null,
+        };
+        if (brush is not null)
+        {
+            fills.Add(new PaintedFill(area, ColorOf(brush, opacity), order));
+        }
+    }
+
+    private static Color? ColorOf(IBrush? brush, double opacity) =>
+        brush is ISolidColorBrush solid ? ColorContrast.Fade(solid.Color, solid.Opacity * opacity) : null;
+
+    private void CheckOverlaps()
+    {
+        for (int i = 1; i < texts.Count; i++)
+        {
+            PaintedText upper = texts[i];
+            PaintedText? lower = texts.Take(i).FirstOrDefault(text => IsOverlap(text, upper));
+            if (lower is not null)
+            {
+                Add(
+                    LayoutRule.OverlappingText,
+                    upper.Block,
+                    upper.Area,
+                    upper.Text,
+                    $"The text is on the text '{Shorten(lower.Text)}' of {NameOf(lower.Block)}.");
+            }
+        }
+    }
+
+    private bool IsOverlap(PaintedText lower, PaintedText upper)
+    {
+        Rect common = lower.Area.Intersect(upper.Area);
+        double lineHeight = Math.Min(lower.Area.Height, upper.Area.Height);
+        return (common.Width > EdgeTolerance)
+            && (common.Height > LineOverlapTolerance * lineHeight)
+            && !lower.Block.IsVisualAncestorOf(upper.Block)
+            && !fills.Any(fill => fill.IsOpaque && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && fill.Area.Contains(common));
+    }
+
+    private void CheckContrasts()
+    {
+        foreach (PaintedText text in texts.Where(text => IsActive(text.Block)))
+        {
+            bool isHidden = fills.Any(fill => fill.IsOpaque && (fill.Order > text.Order) && fill.Area.Contains(text.Area));
+            if (isHidden || BackgroundOf(text) is not Color background || ColorOf(text.Block.Foreground, text.Opacity) is not Color color)
+            {
+                continue;
+            }
+
+            TextBlock block = text.Block;
+            bool isLarge = (block.FontSize >= LargeFontSize)
+                || ((block.FontSize >= LargeBoldFontSize) && (block.FontWeight >= FontWeight.Bold));
+            double needed = isLarge ? LargeTextContrast : NormalTextContrast;
+            double ratio = ColorContrast.Ratio(ColorContrast.Blend(color, background), background);
+            if (ratio < needed - ContrastTolerance)
+            {
+                string message = string.Create(CultureInfo.InvariantCulture, $"The contrast is {ratio:0.0}:1. The text needs {needed:0.0}:1.");
+                Add(LayoutRule.LowContrast, block, text.Area, text.Text, message);
+            }
+        }
+    }
+
+    // Gives null when a fill with an unknown color is below the text, or when no opaque fill is below it.
+    private Color? BackgroundOf(PaintedText text)
+    {
+        Color? background = null;
+        foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= text.Order) && fill.Area.Contains(text.Area.Center)))
+        {
+            if (fill.IsOpaque || fill.Color is null)
+            {
+                background = fill.Color;
+            }
+            else if (background is Color below)
+            {
+                background = ColorContrast.Blend(fill.Color.Value, below);
+            }
+        }
+
+        return background;
+    }
+
+    private static bool IsActive(Visual visual) => visual is not InputElement { IsEffectivelyEnabled: false };
+
+    private void Add(LayoutRule rule, Visual visual, Rect bounds, string? text, string message) =>
+        findings.Add(new LayoutFinding(
+            rule,
+            NameOf(visual),
+            text is null ? null : Shorten(text),
+            Math.Round(bounds.X - viewOrigin.X, Decimals),
+            Math.Round(bounds.Y - viewOrigin.Y, Decimals),
+            Math.Round(bounds.Width, Decimals),
+            Math.Round(bounds.Height, Decimals),
+            message));
+
+    private static string OutsideMessage(Rect visible) =>
+        (visible.Width <= 0) || (visible.Height <= 0)
+            ? "The element does not show, and the user cannot scroll to it."
+            : "A part of the control does not show, and the user cannot scroll to it.";
+
+    private static string NameOf(Visual visual) =>
+        string.IsNullOrEmpty(visual.Name) ? visual.GetType().Name : $"{visual.GetType().Name}#{visual.Name}";
+
+    private static string Shorten(string text) =>
+        text.Length <= MaximumTextLength ? text : $"{text[..MaximumTextLength]}…";
+}

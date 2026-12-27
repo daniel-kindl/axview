@@ -25,6 +25,7 @@ public sealed class HostProtocolTests
         ReportPath: "/out/report.json",
         OutputDirectory: "/src/Desktop/bin/Debug/net9.0",
         FitsContent: true,
+        ChecksLayout: true,
         JitProfileDirectory: "/home/user/AxView/shadow/1234");
 
     // The full options without the options that need a snapshot.
@@ -58,6 +59,7 @@ public sealed class HostProtocolTests
             ReportPath = null,
             OutputDirectory = null,
             FitsContent = false,
+            ChecksLayout = false,
         };
 
         HostOptions parsed = HostOptions.Parse(options.ToArguments());
@@ -159,7 +161,7 @@ public sealed class HostProtocolTests
     [InlineData("--fit-content", "true")]
     public void ValidateMode_RejectsARenderFlagWithoutASnapshot(string key, string value)
     {
-        HostOptions preview = fullPreview with { Size = null, Theme = null, FitsContent = false };
+        HostOptions preview = fullPreview with { Size = null, Theme = null, FitsContent = false, ChecksLayout = false };
         string[] args = [.. preview.ToArguments(), key, value];
 
         ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(args));

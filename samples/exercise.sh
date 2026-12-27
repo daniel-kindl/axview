@@ -46,6 +46,9 @@ expect 0 "all views and the gallery" "$all" "$app" --snapshot-all "$output/all"
 expect 0 "one view on Avalonia 11" main11.png \
   "$app" --output "$output/obj/avalonia11/bin/Sample.App/debug" --snapshot "$output/main11.png"
 expect 0 "a library without an app" card.png "$library" --snapshot "$output/card.png"
+expect 0 "a layout check of a good view" checked.png "$app" --snapshot "$output/checked.png" --check
+expect 6 "a layout check of a view that is too wide" narrow.png \
+  "$samples/App/Views/FormView.axaml" --snapshot "$output/narrow.png" --size 200x300 --check
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"

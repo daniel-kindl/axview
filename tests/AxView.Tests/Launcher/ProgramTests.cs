@@ -32,10 +32,12 @@ public sealed class ProgramTests
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }
 
-    [Fact]
-    public void Main_RejectsFitContentWithoutASnapshot()
+    [Theory]
+    [InlineData("--fit-content")]
+    [InlineData("--check")]
+    public void Main_RejectsASwitchWithoutASnapshot(string key)
     {
-        int exitCode = Program.Main(["Main.axaml", "--fit-content"]);
+        int exitCode = Program.Main(["Main.axaml", key]);
 
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }

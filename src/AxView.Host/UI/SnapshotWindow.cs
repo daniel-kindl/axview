@@ -111,6 +111,9 @@ internal sealed class SnapshotWindow : Window
     /// <summary>Gets the place of the load error in the AXAML file, or null when it is not known.</summary>
     public XamlLocation? ErrorLocation => livePreview?.ErrorLocation;
 
+    /// <summary>Gets the layout problems of the view, or null before <see cref="CheckLayout"/>.</summary>
+    public IReadOnlyList<LayoutFinding>? Findings { get; private set; }
+
     /// <summary>Gives the preview the variant of a theme.</summary>
     public void ShowTheme(PreviewTheme theme) => scope.ShowTheme(theme);
 
@@ -154,6 +157,24 @@ internal sealed class SnapshotWindow : Window
         using RenderTargetBitmap bitmap = new(size, new Vector(ScreenDpi, ScreenDpi));
         bitmap.Render(captured);
         bitmap.Save(pngPath);
+    }
+
+    /// <summary>Looks for layout problems in the layout of the last <see cref="Save"/>. A window without a view has none.</summary>
+    public void CheckLayout()
+    {
+        if (View is not Control view)
+        {
+            return;
+        }
+
+        // Without a requested size, a view that is larger than the window has no layout problem.
+        Rect viewport = new(scope.Bounds.Size);
+        if ((PreviewSize.Preset == PreviewSizePreset.Fit) && view.TranslatePoint(default, scope) is Point origin)
+        {
+            viewport = viewport.Union(new Rect(origin, view.Bounds.Size));
+        }
+
+        Findings = LayoutCheck.Find(scope, view, viewport);
     }
 
     protected override void OnClosed(EventArgs e)

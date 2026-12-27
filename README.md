@@ -69,7 +69,7 @@ The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ```text
 axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
-       [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content]]
+       [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content] [--check]]
 ```
 
 | Command | Result |
@@ -94,10 +94,11 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 | `--size <size>` | Set the size of each snapshot: `Fit`, `Phone` (390×844), `Tablet` (820×1180), `Desktop` (1920×1080), or a width and height, for example `500x300`. `Fit` is 1280×800. |
 | `--theme <variant>` | Set the theme variant of each snapshot: `Default` (the variant of the app), `Light`, or `Dark`. |
 | `--fit-content` | Crop each snapshot to the size that the view content needs. The content gets the `--size` as its available size. |
+| `--check` | Look for layout problems in each snapshot. See [Layout check](#layout-check). |
 | `-h`, `--help` | Show the usage. |
 
 Use `--snapshot` or `--snapshot-all`, not both.
-`--size`, `--theme`, and `--fit-content` need `--snapshot` or `--snapshot-all`. The names can have any case.
+`--size`, `--theme`, `--fit-content`, and `--check` need `--snapshot` or `--snapshot-all`. The names can have any case.
 A snapshot does not use the size and the theme of `settings.json`.
 A PNG has one pixel for each device-independent pixel, at all screen scales. Thus `--size 500x300` gives a PNG of 500×300 pixels.
 
@@ -199,6 +200,35 @@ A failed load writes no tree. Use `jq` to make the file easier to read.
 The gallery has its full size. It ignores `--size` and `--fit-content`.
 The last line of `summary.txt` is for the gallery: `ok      (control gallery)`.
 
+### Layout check
+
+`--check` looks for layout problems in the views of `--snapshot` and `--snapshot-all`:
+
+```sh
+axview Views/MainView.axaml --snapshot-all shots --size Phone --check
+```
+
+| Rule | Problem |
+|---|---|
+| `CutText` | A part of a text does not show. A text with `TextTrimming` or `MaxLines` is good, because you asked for the cut. |
+| `OutsideView` | A text or an input control is not fully in the view, and the user cannot scroll to it. |
+| `OverlappingText` | Two texts are at the same place. |
+| `LowContrast` | The contrast is less than WCAG 2.2 AA needs: 4.5:1, or 3:1 for a large text. |
+| `SmallTarget` | An input control is smaller than 24×24, the smallest target of WCAG 2.2 AA. |
+
+- A problem gives the exit code 6. A render error gives the exit code 1, also when there is a problem.
+- `--snapshot` writes each problem to the standard error, and in `Findings` of the `--report` file.
+- `--snapshot-all` writes each problem to `summary.txt`, below the line of its file:
+
+  ```text
+  ok      Views/Main.axaml
+  check   Views/Main.axaml    CutText    TextBlock#lblTitle    0,0 60x19    A long title    A part of the text does not show.
+  ```
+
+- The place and the size are relative to the view, in device-independent pixels.
+- The check reads the visual tree, not the pixels. It gives no contrast problem for a text on an image or a gradient, or in a disabled control.
+- The check does not look at the control gallery, or at input controls in a control template.
+
 ### Control gallery
 
 The gallery shows the common controls with the styles of the app.
@@ -222,6 +252,7 @@ The gallery cannot show a state that needs a real popup or real focus, for examp
 | 1 | The snapshot shows a render error. In `--snapshot-all`, one file or more failed. |
 | 2 | The options are not valid. |
 | 4 | AxView cannot prepare the preview, for example because the app is not built, or because the build before a snapshot failed. |
+| 6 | The snapshots are good, but `--check` found a layout problem. |
 
 ## Settings
 

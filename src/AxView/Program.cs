@@ -13,7 +13,7 @@ internal static class Program
 {
     private const string Usage =
         "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
-        " [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content]]";
+        " [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content] [--check]]";
 
     [STAThread]
     public static int Main(string[] args)
@@ -28,6 +28,7 @@ internal static class Program
         string? tree = null;
         string? report = null;
         bool fitsContent = false;
+        bool checksLayout = false;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -59,6 +60,9 @@ internal static class Program
                 case "--fit-content":
                     fitsContent = true;
                     break;
+                case "--check":
+                    checksLayout = true;
+                    break;
                 case "-h" or "--help":
                     Console.WriteLine(Usage);
                     return 0;
@@ -77,7 +81,7 @@ internal static class Program
         {
             PreviewSize? size = sizeText is null ? null : PreviewSize.Parse(sizeText);
             PreviewTheme? theme = themeText is null ? null : HostOptions.ParseTheme(themeText);
-            request = new SnapshotRequest(snapshot, snapshotAll, viewModel, size, theme, tree, report, fitsContent);
+            request = new SnapshotRequest(snapshot, snapshotAll, viewModel, size, theme, tree, report, fitsContent, checksLayout);
             HostOptions.ValidateMode(request);
         }
         catch (ArgumentException ex)

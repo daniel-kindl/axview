@@ -43,6 +43,9 @@ namespace AxView.Protocol;
 /// <param name="JitProfileDirectory">
 /// If set, the host keeps the list of the methods that its start compiles in this folder. The next start compiles them on more threads.
 /// </param>
+/// <param name="ChecksLayout">
+/// If true, the host also looks for layout problems in each view. A problem gives <see cref="ExitReason.ChecksFailed"/>.
+/// </param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -64,7 +67,8 @@ internal sealed record HostOptions(
     string? ReportPath = null,
     string? OutputDirectory = null,
     bool FitsContent = false,
-    string? JitProfileDirectory = null)
+    string? JitProfileDirectory = null,
+    bool ChecksLayout = false)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -87,12 +91,13 @@ internal sealed record HostOptions(
     private const string ReportKey = "--report";
     private const string FitContentKey = "--fit-content";
     private const string JitProfileKey = "--jit-profile";
+    private const string CheckKey = "--check";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey,
+        FitContentKey, JitProfileKey, CheckKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -110,7 +115,7 @@ internal sealed record HostOptions(
     /// <param name="request">The snapshot options of the command line.</param>
     /// <exception cref="ArgumentException">
     /// The options select more than one mode, a ViewModel, a tree, or a report without a snapshot,
-    /// or a size, a theme, or a content fit without a snapshot mode.
+    /// or a size, a theme, a content fit, or a layout check without a snapshot mode.
     /// </exception>
     public static void ValidateMode(SnapshotRequest request)
     {
@@ -147,6 +152,11 @@ internal sealed record HostOptions(
         if (request.FitsContent && !request.IsSnapshot)
         {
             throw new ArgumentException($"{FitContentKey} needs {SnapshotKey} or {SnapshotAllKey}.");
+        }
+
+        if (request.ChecksLayout && !request.IsSnapshot)
+        {
+            throw new ArgumentException($"{CheckKey} needs {SnapshotKey} or {SnapshotAllKey}.");
         }
     }
 
@@ -195,8 +205,10 @@ internal sealed record HostOptions(
         string? viewModelName = values.GetValueOrDefault(ViewModelKey);
         string? treePath = values.GetValueOrDefault(TreeKey);
         string? reportPath = values.GetValueOrDefault(ReportKey);
-        bool fitsContent = values.TryGetValue(FitContentKey, out string? fitText) && ParseFitContent(fitText);
-        ValidateMode(new SnapshotRequest(snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent));
+        bool fitsContent = values.TryGetValue(FitContentKey, out string? fitText) && ParseSwitch(FitContentKey, fitText);
+        bool checksLayout = values.TryGetValue(CheckKey, out string? checkText) && ParseSwitch(CheckKey, checkText);
+        ValidateMode(new SnapshotRequest(
+            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout));
         return new HostOptions(
             Required(AxamlKey),
             Required(ProjectKey),
@@ -218,7 +230,8 @@ internal sealed record HostOptions(
             reportPath,
             values.GetValueOrDefault(OutputKey),
             fitsContent,
-            values.GetValueOrDefault(JitProfileKey));
+            values.GetValueOrDefault(JitProfileKey),
+            checksLayout);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -248,13 +261,14 @@ internal sealed record HostOptions(
         AddOptional(args, OutputKey, OutputDirectory);
         AddOptional(args, FitContentKey, FitsContent ? bool.TrueString : null);
         AddOptional(args, JitProfileKey, JitProfileDirectory);
+        AddOptional(args, CheckKey, ChecksLayout ? bool.TrueString : null);
         return args;
     }
 
-    private static bool ParseFitContent(string text) =>
+    private static bool ParseSwitch(string key, string text) =>
         bool.TryParse(text, out bool value)
             ? value
-            : throw new ArgumentException($"The value '{text}' of {FitContentKey} is not true or false.");
+            : throw new ArgumentException($"The value '{text}' of {key} is not true or false.");
 
     private static void AddOptional(List<string> args, string key, string? value)
     {

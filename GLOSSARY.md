@@ -78,6 +78,10 @@ _Avoid_: target styles, theme
 
 ## Preview
 
+**Layout check**:
+The search for layout problems in a snapshot, with the visual tree of the view. Each problem is a finding.
+_Avoid_: lint, audit, validation
+
 **Preview**:
 The rendered result of one AXAML file that the host shows.
 _Avoid_: view, render, page

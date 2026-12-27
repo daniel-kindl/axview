@@ -21,4 +21,7 @@ internal enum ExitReason
 
     /// <summary>A code file of the project changed. The host wrote a <see cref="HandOff"/> with the shown file.</summary>
     Rebuild = 5,
+
+    /// <summary>The snapshot is good, but the layout check found a problem.</summary>
+    ChecksFailed = 6,
 }
