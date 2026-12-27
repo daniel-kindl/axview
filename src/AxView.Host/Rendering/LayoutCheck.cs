@@ -279,7 +279,7 @@ internal sealed class LayoutCheck
 
     private bool IsOverlap(PaintedText lower, PaintedText upper) =>
         !lower.Block.IsVisualAncestorOf(upper.Block)
-        && IsOverlap(lower.Area, upper.Area, lower.Order)
+        && lower.Area.Reach.Intersects(upper.Area.Reach)
         && lower.Lines.Any(lowerLine => upper.Lines.Any(upperLine => IsOverlap(lowerLine, upperLine, lower.Order)));
 
     // A fill above the lower text hides the overlap: it is between the texts, or above both.

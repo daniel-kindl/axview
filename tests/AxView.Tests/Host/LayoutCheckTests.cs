@@ -391,6 +391,18 @@ public sealed class LayoutCheckTests
         Assert.Equal(count, Find(new StackPanel { Children = { button } }).Count);
     }
 
+    [AvaloniaFact]
+    public void Find_TwoLongTextsThatShareOneLine_GivesOverlappingText()
+    {
+        TextBlock first = Text("One\nTwo\nThree\nFour\nFive");
+        TextBlock second = Text("Six\nSeven\nEight\nNine\nTen");
+        first.LineHeight = 20;
+        second.LineHeight = 20;
+        Canvas.SetTop(second, 80);
+
+        Assert.Equal(LayoutRule.OverlappingText, Assert.Single(Find(new Canvas { Children = { first, second } })).Rule);
+    }
+
     private static TextBlock Detach(TextBlock text)
     {
         ((Panel)text.Parent!).Children.Clear();
