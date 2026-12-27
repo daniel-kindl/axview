@@ -212,16 +212,26 @@ internal sealed class LayoutCheck
         bool isSlanted = (Math.Abs(transform.M11 * transform.M12) + Math.Abs(transform.M21 * transform.M22)) > MinimumSlant;
         PaintedArea area = new(visible, state.Shown.Cut(ownRect), state.Scroller);
         List<PaintedArea> lineAreas = [];
+        List<PaintedRun> runs = [];
         double top = block.Padding.Top;
         foreach (TextLine line in lines)
         {
-            Rect lineRect = new Rect(block.Padding.Left + line.Start, top, line.Width, line.Height).TransformToAABB(transform);
-            Rect ownLine = block.ClipToBounds ? VisibleArea.Of(bounds).Cut(lineRect) : lineRect;
-            lineAreas.Add(new PaintedArea(state.Reach.Cut(ownLine), state.Shown.Cut(ownLine), state.Scroller));
+            Point origin = new(block.Padding.Left, top);
+            lineAreas.Add(PlaceOf(new Rect(line.Start, 0, line.Width, line.Height).Translate(origin)));
+            runs.AddRange(line.GetTextBounds(line.FirstTextSourceIndex, line.Length)
+                .SelectMany(part => part.TextRunBounds)
+                .Select(part => new PaintedRun(part.TextRun, PlaceOf(part.Rectangle.Translate(origin)))));
             top += line.Height;
         }
 
-        texts.Add(new PaintedText(block, text, area, lineAreas, scale, isSlanted, state.Opacity, order));
+        texts.Add(new PaintedText(block, text, area, lineAreas, runs, scale, isSlanted, state.Opacity, order));
+
+        PaintedArea PlaceOf(Rect rect)
+        {
+            Rect place = rect.TransformToAABB(transform);
+            Rect ownPlace = block.ClipToBounds ? VisibleArea.Of(bounds).Cut(place) : place;
+            return new PaintedArea(state.Reach.Cut(ownPlace), state.Shown.Cut(ownPlace), state.Scroller);
+        }
     }
 
     // The text layout has no lines below the maximum height.
@@ -301,9 +311,8 @@ internal sealed class LayoutCheck
     {
         foreach (PaintedText text in texts.Where(text => IsActive(text.Block)))
         {
-            // Each line can have its own background, and each part of a line can have its own color.
-            string? message = text.Block.TextLayout.TextLines
-                .Zip(text.Lines, (line, area) => ContrastProblem(line, area, text))
+            string? message = text.Runs
+                .Select(run => ContrastProblem(run, text))
                 .FirstOrDefault(problem => problem is not null);
             if (message is not null)
             {
@@ -312,21 +321,16 @@ internal sealed class LayoutCheck
         }
     }
 
-    private string? ContrastProblem(TextLine line, PaintedArea area, PaintedText text)
+    private string? ContrastProblem(PaintedRun run, PaintedText text)
     {
-        Rect reach = area.Reach;
-        bool isHidden = (reach.Width <= 0)
-            || (reach.Height <= 0)
-            || fills.Any(fill => fill.CanHide && (fill.Order > text.Order) && Covers(fill, reach, area.Scroller));
-        return isHidden || BackgroundOf(area, text.Order) is not Color background
-            ? null
-            : line.TextRuns.Select(run => ContrastProblem(run, text, background)).FirstOrDefault(problem => problem is not null);
-    }
-
-    private static string? ContrastProblem(TextRun run, PaintedText text, Color background)
-    {
-        if (run.Properties is not TextRunProperties properties
-            || run.Text.Span.IsWhiteSpace()
+        PaintedArea area = run.Area;
+        bool isHidden = (area.Reach.Width <= 0)
+            || (area.Reach.Height <= 0)
+            || fills.Any(fill => fill.CanHide && (fill.Order > text.Order) && Covers(fill, area.Reach, area.Scroller));
+        if (isHidden
+            || BackgroundOf(area, text.Order) is not Color background
+            || run.Run.Properties is not TextRunProperties properties
+            || run.Run.Text.Span.IsWhiteSpace()
             || ColorOf(properties.ForegroundBrush, text.Opacity) is not Color color)
         {
             return null;

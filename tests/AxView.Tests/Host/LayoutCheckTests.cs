@@ -418,6 +418,22 @@ public sealed class LayoutCheckTests
         Assert.Equal(count, Find(new Canvas { Children = { text, footer } }).Count);
     }
 
+    // The panel hides only the faint end of the line.
+    [AvaloniaTheory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void Find_AFaintEndOfALineBelowAnOpaquePanel_GivesNoFinding(bool hasPanel, int count)
+    {
+        TextBlock text = Text(string.Empty);
+        text.Inlines = [new Run("Good text "), new Run("Faint") { Foreground = Brushes.LightGray }];
+        TextBlock start = Text("Good text");
+        start.Measure(Size.Infinity);
+        Border panel = new() { Background = Brushes.White, Width = 200, Height = 40, IsVisible = hasPanel };
+        Canvas.SetLeft(panel, start.DesiredSize.Width);
+
+        Assert.Equal(count, Find(new Canvas { Children = { text, panel } }).Count);
+    }
+
     private static TextBlock Detach(TextBlock text)
     {
         ((Panel)text.Parent!).Children.Clear();
