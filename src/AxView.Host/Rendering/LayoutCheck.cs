@@ -39,8 +39,8 @@ internal sealed class LayoutCheck
     private const double LargeBoldFontSize = 18.66;
     private const double MinimumTargetSide = 24;
 
-    // A calculated ratio of 2.999 is 3:1.
-    private const double ContrastTolerance = 0.05;
+    // A transform gives a size of 23.9999 for 24.
+    private const double CalculationTolerance = 0.001;
     private const double MinimumOpacity = 0.01;
     private const double MinimumSlant = 0.001;
     private const int MaximumTextLength = 40;
@@ -169,7 +169,7 @@ internal sealed class LayoutCheck
             return false;
         }
 
-        bool isSmall = Math.Min(bounds.Width, bounds.Height) < MinimumTargetSide - EdgeTolerance;
+        bool isSmall = Math.Min(bounds.Width, bounds.Height) < MinimumTargetSide - CalculationTolerance;
         if (isSmall && IsActive(visual))
         {
             Add(LayoutRule.SmallTarget, visual, bounds, null, $"The control is smaller than {MinimumTargetSide}x{MinimumTargetSide}.");
@@ -211,7 +211,17 @@ internal sealed class LayoutCheck
 
         bool isSlanted = (Math.Abs(transform.M11 * transform.M12) + Math.Abs(transform.M21 * transform.M22)) > MinimumSlant;
         PaintedArea area = new(visible, state.Shown.Cut(ownRect), state.Scroller);
-        texts.Add(new PaintedText(block, text, area, scale, isSlanted, state.Opacity, order));
+        List<PaintedArea> lineAreas = [];
+        double top = block.Padding.Top;
+        foreach (TextLine line in lines)
+        {
+            Rect lineRect = new Rect(block.Padding.Left + line.Start, top, line.Width, line.Height).TransformToAABB(transform);
+            Rect ownLine = block.ClipToBounds ? VisibleArea.Of(bounds).Cut(lineRect) : lineRect;
+            lineAreas.Add(new PaintedArea(state.Reach.Cut(ownLine), state.Shown.Cut(ownLine), state.Scroller));
+            top += line.Height;
+        }
+
+        texts.Add(new PaintedText(block, text, area, lineAreas, scale, isSlanted, state.Opacity, order));
     }
 
     // The text layout has no lines below the maximum height.
@@ -267,19 +277,24 @@ internal sealed class LayoutCheck
         }
     }
 
-    private bool IsOverlap(PaintedText lower, PaintedText upper)
+    private bool IsOverlap(PaintedText lower, PaintedText upper) =>
+        !lower.Block.IsVisualAncestorOf(upper.Block)
+        && IsOverlap(lower.Area, upper.Area, lower.Order)
+        && lower.Lines.Any(lowerLine => upper.Lines.Any(upperLine => IsOverlap(lowerLine, upperLine, lower.Order)));
+
+    // A fill above the lower text hides the overlap: it is between the texts, or above both.
+    private bool IsOverlap(PaintedArea lower, PaintedArea upper, int lowerOrder)
     {
         // A text can move away from a text of a different scroll area. Then only the first view counts.
-        bool isTogether = ReferenceEquals(lower.Area.Scroller, upper.Area.Scroller);
-        Rect lowerArea = isTogether ? lower.Area.Reach : lower.Area.Shown;
-        Rect upperArea = isTogether ? upper.Area.Reach : upper.Area.Shown;
-        ScrollArea? scroller = isTogether ? upper.Area.Scroller : null;
+        bool isTogether = ReferenceEquals(lower.Scroller, upper.Scroller);
+        Rect lowerArea = isTogether ? lower.Reach : lower.Shown;
+        Rect upperArea = isTogether ? upper.Reach : upper.Shown;
+        ScrollArea? scroller = isTogether ? upper.Scroller : null;
         Rect common = lowerArea.Intersect(upperArea);
         double lineHeight = Math.Min(lowerArea.Height, upperArea.Height);
         return (common.Width > EdgeTolerance)
             && (common.Height > LineOverlapTolerance * lineHeight)
-            && !lower.Block.IsVisualAncestorOf(upper.Block)
-            && !fills.Any(fill => fill.CanHide && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && Covers(fill, common, scroller));
+            && !fills.Any(fill => fill.CanHide && (fill.Order > lowerOrder) && Covers(fill, common, scroller));
     }
 
     private void CheckContrasts()
@@ -328,9 +343,14 @@ internal sealed class LayoutCheck
             || ((fontSize >= LargeBoldFontSize) && (properties.Typeface.Weight >= FontWeight.Bold));
         double needed = isLarge ? LargeTextContrast : NormalTextContrast;
         double ratio = ColorContrast.Ratio(ColorContrast.Blend(color, background), background);
-        return ratio < needed - ContrastTolerance
-            ? string.Create(CultureInfo.InvariantCulture, $"The contrast is {ratio:0.0}:1. The text needs {needed:0.0}:1.")
-            : null;
+        if (ratio >= needed)
+        {
+            return null;
+        }
+
+        // Round down. Else the message can show the needed value for a contrast that is too low.
+        double shown = Math.Floor(ratio * 10) / 10;
+        return string.Create(CultureInfo.InvariantCulture, $"The contrast is {shown:0.0}:1. The text needs {needed:0.0}:1.");
     }
 
     // Gives null when a fill with an unknown color is below the text, or when no opaque fill is below it.

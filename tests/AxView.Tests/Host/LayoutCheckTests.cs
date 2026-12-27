@@ -347,6 +347,50 @@ public sealed class LayoutCheckTests
         Assert.Equal(5, line.Split('\t').Length);
     }
 
+    [AvaloniaFact]
+    public void Find_TwoTextsAtTheSamePlaceBelowAnOpaquePanel_GivesNoFinding()
+    {
+        Panel view = new() { Children = { Text("First"), Text("Second"), new Border { Background = Brushes.White } } };
+
+        Assert.Empty(Find(view));
+    }
+
+    // The second line is short. The other text is beside it.
+    [AvaloniaTheory]
+    [InlineData(80, 0)]
+    [InlineData(0, 1)]
+    public void Find_ATextBesideAShortLine_GivesAFindingOnlyOnTheLine(double left, int count)
+    {
+        TextBlock lines = Text("A long first line\nEnd");
+        lines.LineHeight = 20;
+        TextBlock beside = Text("Side");
+        Canvas.SetLeft(beside, left);
+        Canvas.SetTop(beside, 22);
+
+        Assert.Equal(count, Find(new Canvas { Children = { lines, beside } }).Count);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0x77, 1)]
+    [InlineData(0x76, 0)]
+    public void Find_AGrayTextOnWhite_FollowsTheLimitOfWcag(byte gray, int count)
+    {
+        TextBlock text = Text("Gray");
+        text.Foreground = new SolidColorBrush(Color.FromRgb(gray, gray, gray));
+
+        Assert.Equal(count, Find(new StackPanel { Children = { text } }).Count);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(23, 1)]
+    [InlineData(24, 0)]
+    public void Find_AButtonNearTheSmallestTarget_FollowsTheLimitOfWcag(double width, int count)
+    {
+        Button button = new() { Width = width, Height = 24, MinWidth = 0, MinHeight = 0 };
+
+        Assert.Equal(count, Find(new StackPanel { Children = { button } }).Count);
+    }
+
     private static TextBlock Detach(TextBlock text)
     {
         ((Panel)text.Parent!).Children.Clear();
