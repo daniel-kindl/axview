@@ -89,6 +89,30 @@ public sealed class HostProtocolTests
     }
 
     [Fact]
+    public void Parse_ReadsTheCultureInAnyCase()
+    {
+        string[] args = [.. full.ToArguments(), "--culture", "CS-cz"];
+
+        HostOptions parsed = HostOptions.Parse(args);
+
+        Assert.Equal(full with { Culture = "cs-CZ" }, parsed);
+        Assert.Equal(parsed, HostOptions.Parse(parsed.ToArguments()));
+    }
+
+    [Theory]
+    [InlineData("Phone,Tablet", "Dark", "cs-CZ,ar", "Phone-Dark-cs-CZ,Phone-Dark-ar,Tablet-Dark-cs-CZ,Tablet-Dark-ar")]
+    [InlineData(null, null, "en,cs", "en,cs")]
+    [InlineData("500x300", null, "fit,cs", "500x300-fit,500x300-cs")]
+    [InlineData(null, "Light,Dark", null, "Light,Dark")]
+    public void Combine_GivesVariantsThatParseReads(string? sizes, string? themes, string? cultures, string names)
+    {
+        IReadOnlyList<SnapshotVariant> variants = SnapshotVariant.Combine(sizes, themes, cultures);
+
+        Assert.Equal(names.Split(','), variants.Select(variant => variant.Name));
+        Assert.Equal(variants, SnapshotVariant.Parse(SnapshotVariant.ToArgument(variants)));
+    }
+
+    [Fact]
     public void Parse_RejectsAVariantThatIsNotASize()
     {
         string[] args = [.. (fullPreview with { SnapshotAllDirectory = "/out/shots" }).ToArguments(), "--variants", "Phone,Huge"];

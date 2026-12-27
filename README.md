@@ -69,7 +69,7 @@ The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ```text
 axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
-       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--fit-content] [--check]]
+       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check]]
 ```
 
 | Command | Result |
@@ -94,12 +94,13 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 | `--snapshot-all <dir>` | Write a PNG of each AXAML file of the project and `summary.txt` into the folder, then exit. |
 | `--size <size>` | Set the size of each snapshot: `Fit`, `Phone` (390×844), `Tablet` (820×1180), `Desktop` (1920×1080), or a width and height, for example `500x300`. `Fit` is 1280×800. Commas give more than one size. See [Sizes and themes in one run](#sizes-and-themes-in-one-run). |
 | `--theme <variant>` | Set the theme variant of each snapshot: `Default` (the variant of the app), `Light`, or `Dark`. Commas give more than one variant. |
+| `--culture <name>` | Give the app this culture in each snapshot, for example `cs` or `en-US`. Commas give more than one culture. See [Languages](#languages). |
 | `--fit-content` | Crop each snapshot to the size that the view content needs. The content gets the `--size` as its available size. |
 | `--check` | Look for layout problems in each snapshot. See [Layout check](#layout-check). |
 | `-h`, `--help` | Show the usage. |
 
 Use `--snapshot` or `--snapshot-all`, not both.
-`--size`, `--theme`, `--fit-content`, and `--check` need `--snapshot` or `--snapshot-all`. The names can have any case.
+`--size`, `--theme`, `--culture`, `--fit-content`, and `--check` need `--snapshot` or `--snapshot-all`. The names can have any case.
 A snapshot does not use the size and the theme of `settings.json`.
 A PNG has one pixel for each device-independent pixel, at all screen scales. Thus `--size 500x300` gives a PNG of 500×300 pixels.
 
@@ -213,6 +214,19 @@ axview Views/MainView.axaml --snapshot main.png --size Phone,Tablet --theme Ligh
 - `--snapshot-all shots` writes a folder for each combination, for example `shots/Phone-Dark`. Each folder has its own `summary.txt` and control gallery.
 - The standard error has the line `axview: variant Phone-Dark` before the results of that combination.
 - A view that fails in one combination does not stop the others. An error on a background thread of the app stops the run. The exit code is 1 for a render error in one of them, else 6 for a [layout problem](#layout-check).
+
+### Languages
+
+`--culture` shows the views in the languages of the app:
+
+```sh
+axview Views/MainView.axaml --snapshot main.png --culture en,cs,ar
+```
+
+- The app reads its `.resx` texts and formats its numbers and dates in this culture. An app that selects its language with its own code can ignore it.
+- A culture that writes from right to left, for example `ar`, also gives the view that direction. The app does this in its window, and the preview of a view has no window of the app.
+- A list writes `main.en.png`, `main.cs.png`, and `main.ar.png`. It combines with the sizes and the themes, for example `main.Phone-Dark-cs.png`.
+- Without `--culture`, the app uses the culture of the computer.
 
 ### Layout check
 

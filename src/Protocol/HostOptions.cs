@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AxView.Protocol;
 
 /// <summary>The options that the launcher gives to the host.</summary>
@@ -49,6 +51,7 @@ namespace AxView.Protocol;
 /// <param name="Variants">
 /// If set, the host does the snapshot mode one time for each of these variants. <see cref="SnapshotVariant.Parse"/> reads the value.
 /// </param>
+/// <param name="Culture">If set, the name of the culture of the app in each snapshot. <see cref="ParseCulture"/> reads the value.</param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -72,7 +75,8 @@ internal sealed record HostOptions(
     bool FitsContent = false,
     string? JitProfileDirectory = null,
     bool ChecksLayout = false,
-    string? Variants = null)
+    string? Variants = null,
+    string? Culture = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -97,12 +101,13 @@ internal sealed record HostOptions(
     private const string JitProfileKey = "--jit-profile";
     private const string CheckKey = "--check";
     private const string VariantsKey = "--variants";
+    private const string CultureKey = "--culture";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey, VariantsKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -123,6 +128,7 @@ internal sealed record HostOptions(
             Variants = null,
             Size = variant.Size,
             Theme = variant.Theme,
+            Culture = variant.Culture,
             SnapshotPath = SnapshotPath is null ? null : variant.PathOf(SnapshotPath),
             TreePath = TreePath is null ? null : variant.PathOf(TreePath),
             ReportPath = ReportPath is null ? null : variant.PathOf(ReportPath),
@@ -182,7 +188,12 @@ internal sealed record HostOptions(
 
         if (request.Variants is not null && !request.IsSnapshot)
         {
-            throw new ArgumentException($"{SizeKey} and {ThemeKey} need {SnapshotKey} or {SnapshotAllKey}.");
+            throw new ArgumentException($"{SizeKey}, {ThemeKey}, and {CultureKey} need {SnapshotKey} or {SnapshotAllKey}.");
+        }
+
+        if (request.Culture is not null && !request.IsSnapshot)
+        {
+            throw new ArgumentException($"{CultureKey} needs {SnapshotKey} or {SnapshotAllKey}.");
         }
     }
 
@@ -195,6 +206,24 @@ internal sealed record HostOptions(
             .FirstOrDefault(name => string.Equals(name, text, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"The theme '{text}' is not Default, Light, or Dark.");
         return Enum.Parse<PreviewTheme>(name);
+    }
+
+    /// <summary>Reads the name of a culture. The name can have any case.</summary>
+    /// <returns>The name in its usual case, for example <c>cs-CZ</c>.</returns>
+    /// <exception cref="ArgumentException">The text is not the name of a culture that this computer knows.</exception>
+    public static string ParseCulture(string text)
+    {
+        try
+        {
+            // An empty name is the invariant culture. It is more probably a missing name.
+            return text.Length > 0
+                ? CultureInfo.GetCultureInfo(text, predefinedOnly: true).Name
+                : throw new CultureNotFoundException();
+        }
+        catch (CultureNotFoundException ex)
+        {
+            throw new ArgumentException($"The culture '{text}' is not a known culture, for example cs or en-US.", ex);
+        }
     }
 
     /// <summary>Reads the options from the host command line.</summary>
@@ -226,6 +255,7 @@ internal sealed record HostOptions(
 
         PreviewSize? size = values.TryGetValue(SizeKey, out string? sizeText) ? PreviewSize.Parse(sizeText) : null;
         PreviewTheme? theme = values.TryGetValue(ThemeKey, out string? themeText) ? ParseTheme(themeText) : null;
+        string? culture = values.TryGetValue(CultureKey, out string? cultureText) ? ParseCulture(cultureText) : null;
         string? snapshotPath = values.GetValueOrDefault(SnapshotKey);
         string? snapshotAllDirectory = values.GetValueOrDefault(SnapshotAllKey);
         string? viewModelName = values.GetValueOrDefault(ViewModelKey);
@@ -240,7 +270,7 @@ internal sealed record HostOptions(
         }
 
         ValidateMode(new SnapshotRequest(
-            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants));
+            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants, culture));
         return new HostOptions(
             Required(AxamlKey),
             Required(ProjectKey),
@@ -264,7 +294,8 @@ internal sealed record HostOptions(
             fitsContent,
             values.GetValueOrDefault(JitProfileKey),
             checksLayout,
-            variants);
+            variants,
+            culture);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -296,6 +327,7 @@ internal sealed record HostOptions(
         AddOptional(args, JitProfileKey, JitProfileDirectory);
         AddOptional(args, CheckKey, ChecksLayout ? bool.TrueString : null);
         AddOptional(args, VariantsKey, Variants);
+        AddOptional(args, CultureKey, Culture);
         return args;
     }
 

@@ -44,7 +44,7 @@ namespace AxView.Host.UI;
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
 /// With <see cref="HostOptions.Variants"/>, it does all of this one time for each variant. See <see cref="HostOptions.For"/>.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
-/// Each PNG has the size and the theme of the options, if they are set. The control gallery ignores the size.
+/// Each PNG has the size, the theme, and the culture of the options, if they are set. The control gallery ignores the size.
 /// With <see cref="HostOptions.FitsContent"/>, each PNG has the size of the view content, in the limits of the size.
 /// Each PNG waits for the settle time after the window shows. In <see cref="HostMode.SnapshotAll"/>, some windows are open together,
 /// and share one wait. Each of them still gets the full time. A view that takes the focus gets its own window and wait. The errors go to the standard error stream.
@@ -102,7 +102,13 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         return ReasonOf(isGood, hasFindings);
     }
 
-    private Task<ExitReason> RunVariantAsync(HostOptions options) =>
+    private async Task<ExitReason> RunVariantAsync(HostOptions options)
+    {
+        using CultureScope culture = new(options.Culture);
+        return await SaveModeAsync(options);
+    }
+
+    private Task<ExitReason> SaveModeAsync(HostOptions options) =>
         options switch
         {
             { SnapshotAllDirectory: string directory } => SaveProjectAsync(options, directory),
@@ -334,6 +340,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         window.PreviewSize = options.Size ?? PreviewSize.Fit;
         window.FitsContent = options.FitsContent;
         window.ShowTheme(options.Theme ?? PreviewTheme.Default);
+        window.ShowCulture(options.Culture);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(png))!);
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -116,6 +117,15 @@ internal sealed class SnapshotWindow : Window
 
     /// <summary>Gives the preview the variant of a theme.</summary>
     public void ShowTheme(PreviewTheme theme) => scope.ShowTheme(theme);
+
+    /// <summary>Gives the preview the direction of a culture. Without a culture, the preview keeps the direction of the app.</summary>
+    public void ShowCulture(string? culture)
+    {
+        if (culture is not null && CultureInfo.GetCultureInfo(culture).TextInfo.IsRightToLeft)
+        {
+            scope.ShowRightToLeft();
+        }
+    }
 
     /// <summary>Writes a PNG of the window. <see cref="Error"/> tells if the PNG shows the last good preview.</summary>
     /// <param name="pngPath">The path of the PNG.</param>

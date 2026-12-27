@@ -1,6 +1,7 @@
 extern alias host;
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 using Avalonia;
@@ -174,6 +175,42 @@ public sealed class SnapshotRunnerTests
         };
 
         Assert.Equal(ExitReason.BadArguments, await Runner(dir).RunAsync(options));
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithCultures_GivesTheAppEachCultureAndItsDirectionAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write(
+            "Views/Culture.axaml",
+            $$"""
+            <StackPanel {{AvaloniaXmlns}} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:System.Globalization;assembly=System.Runtime">
+              <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentUICulture}}" />
+              <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentCulture}}" />
+              <TextBlock Text="{Binding $self.FlowDirection}" />
+            </StackPanel>
+            """);
+        CultureInfo before = CultureInfo.CurrentUICulture;
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = Path.Combine(dir.Path, "culture.png"),
+            TreePath = Path.Combine(dir.Path, "tree.json"),
+            Variants = "/ar,/cs-CZ",
+        };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Equal(["ar", "ar", "RightToLeft"], await TextsAsync("ar"));
+        Assert.Equal(["cs-CZ", "cs-CZ", "LeftToRight"], await TextsAsync("cs-CZ"));
+        Assert.Equal(before, CultureInfo.CurrentUICulture);
+        Assert.Null(CultureInfo.DefaultThreadCurrentUICulture);
+
+        async Task<IEnumerable<string?>> TextsAsync(string culture)
+        {
+            using JsonDocument tree = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(dir.Path, $"tree.{culture}.json")));
+            return [.. tree.RootElement.GetProperty("Children").EnumerateArray().Select(child => child.GetProperty("Text").GetString())];
+        }
     }
 
     [AvaloniaFact]

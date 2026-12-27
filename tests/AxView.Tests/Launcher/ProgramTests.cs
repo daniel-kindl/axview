@@ -25,6 +25,8 @@ public sealed class ProgramTests
     [InlineData("--theme", "Dark")]
     [InlineData("--size", "Phone,Tablet")]
     [InlineData("--theme", "Light,Dark")]
+    [InlineData("--culture", "cs")]
+    [InlineData("--culture", "cs,ar")]
     [InlineData("--tree", "tree.json")]
     [InlineData("--report", "report.json")]
     public void Main_RejectsARenderFlagWithoutASnapshot(string key, string value)
@@ -51,6 +53,9 @@ public sealed class ProgramTests
     [InlineData("--size", "Phone,")]
     [InlineData("--size", "Phone,phone")]
     [InlineData("--theme", "Light,Blue")]
+    [InlineData("--culture", "no-such-culture")]
+    [InlineData("--culture", "cs,")]
+    [InlineData("--culture", "cs,CS")]
     public void Main_RejectsARenderFlagWithABadValue(string key, string value)
     {
         int exitCode = Program.Main(["Main.axaml", "--snapshot", "shot.png", key, value]);

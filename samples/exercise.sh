@@ -55,6 +55,10 @@ expect 0 "two sizes in two themes" "looks.Phone-Light.png looks.Phone-Dark.png l
   "$app" --snapshot "$output/looks.png" --size Phone,300x200 --theme Light,Dark
 expect 0 "all views in two themes" "themes/Light/Views/MainView.png themes/Light/summary.txt themes/Dark/Views/MainView.png themes/Dark/summary.txt" \
   "$app" --snapshot-all "$output/themes" --theme Light,Dark
+expect 0 "one view in three languages" "language.en.png language.cs.png language.ar.png language.cs.json language.ar.json" \
+  "$samples/App/Views/LanguageView.axaml" --snapshot "$output/language.png" --culture en,cs,ar --tree "$output/language.json"
+grep -q "1.234,50\|1 234,50" "$output/language.cs.json" || grep -q '1\\u00A0234,50' "$output/language.cs.json" || fail "three languages: no Czech number"
+if cmp -s "$output/language.en.png" "$output/language.cs.png"; then fail "three languages: no Czech text"; fi
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"

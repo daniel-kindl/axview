@@ -136,5 +136,5 @@ A PNG image of a preview, written without user interaction.
 _Avoid_: screenshot, capture
 
 **Snapshot variant**:
-One combination of a size and a theme variant, when a run saves more than one.
+One combination of a size, a theme variant, and a culture, when a run saves more than one.
 _Avoid_: configuration, profile, matrix entry
