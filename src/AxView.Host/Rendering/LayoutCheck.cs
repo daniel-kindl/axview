@@ -301,22 +301,26 @@ internal sealed class LayoutCheck
     {
         foreach (PaintedText text in texts.Where(text => IsActive(text.Block)))
         {
-            bool isHidden = fills.Any(fill => fill.CanHide && (fill.Order > text.Order) && Covers(fill, text.Area.Reach, text.Area.Scroller));
-            if (isHidden || BackgroundOf(text) is not Color background)
-            {
-                continue;
-            }
-
-            // Each part of the text can have its own color.
+            // Each line can have its own background, and each part of a line can have its own color.
             string? message = text.Block.TextLayout.TextLines
-                .SelectMany(line => line.TextRuns)
-                .Select(run => ContrastProblem(run, text, background))
+                .Zip(text.Lines, (line, area) => ContrastProblem(line, area, text))
                 .FirstOrDefault(problem => problem is not null);
             if (message is not null)
             {
                 Add(LayoutRule.LowContrast, text.Block, text.Area.Reach, text.Text, message);
             }
         }
+    }
+
+    private string? ContrastProblem(TextLine line, PaintedArea area, PaintedText text)
+    {
+        Rect reach = area.Reach;
+        bool isHidden = (reach.Width <= 0)
+            || (reach.Height <= 0)
+            || fills.Any(fill => fill.CanHide && (fill.Order > text.Order) && Covers(fill, reach, area.Scroller));
+        return isHidden || BackgroundOf(area, text.Order) is not Color background
+            ? null
+            : line.TextRuns.Select(run => ContrastProblem(run, text, background)).FirstOrDefault(problem => problem is not null);
     }
 
     private static string? ContrastProblem(TextRun run, PaintedText text, Color background)
@@ -354,10 +358,10 @@ internal sealed class LayoutCheck
     }
 
     // Gives null when a fill with an unknown color is below the text, or when no opaque fill is below it.
-    private Color? BackgroundOf(PaintedText text)
+    private Color? BackgroundOf(PaintedArea area, int order)
     {
         Color? background = null;
-        foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= text.Order) && IsBehind(fill, text)))
+        foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= order) && IsBehind(fill, area)))
         {
             if (fill.CanHide)
             {
@@ -378,9 +382,9 @@ internal sealed class LayoutCheck
         return area.Inflate(EdgeTolerance).Contains(place);
     }
 
-    private static bool IsBehind(PaintedFill fill, PaintedText text)
+    private static bool IsBehind(PaintedFill fill, PaintedArea text)
     {
-        (Rect area, Rect place) = fill.Compare(text.Area.Reach, text.Area.Scroller);
+        (Rect area, Rect place) = fill.Compare(text.Reach, text.Scroller);
         return area.Contains(place.Center);
     }
 

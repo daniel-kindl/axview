@@ -403,6 +403,21 @@ public sealed class LayoutCheckTests
         Assert.Equal(LayoutRule.OverlappingText, Assert.Single(Find(new Canvas { Children = { first, second } })).Rule);
     }
 
+    // A footer hides the faint second line.
+    [AvaloniaTheory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void Find_AFaintLineBelowAnOpaqueFooter_GivesNoFinding(bool hasFooter, int count)
+    {
+        TextBlock text = Text(string.Empty);
+        text.LineHeight = 20;
+        text.Inlines = [new Run("Good"), new LineBreak(), new Run("Faint") { Foreground = Brushes.LightGray }];
+        Border footer = new() { Background = Brushes.White, Width = 200, Height = 40, IsVisible = hasFooter };
+        Canvas.SetTop(footer, 20);
+
+        Assert.Equal(count, Find(new Canvas { Children = { text, footer } }).Count);
+    }
+
     private static TextBlock Detach(TextBlock text)
     {
         ((Panel)text.Parent!).Children.Clear();
