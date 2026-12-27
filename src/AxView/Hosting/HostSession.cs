@@ -85,6 +85,7 @@ internal sealed class HostSession(
                     ReportPath = snapshot.ReportPath,
                     FitsContent = snapshot.FitsContent,
                     ChecksLayout = snapshot.ChecksLayout,
+                    Variants = snapshot.Variants,
                 };
 
                 // A snapshot must not depend on the last window of the user.

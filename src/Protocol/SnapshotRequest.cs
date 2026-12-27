@@ -11,6 +11,7 @@ namespace AxView.Protocol;
 /// <param name="ReportPath">If set, the host saves the result, the load time, the error, and the log of the snapshot to this JSON file.</param>
 /// <param name="FitsContent">If true, each PNG has the size of the view content, not the size of the snapshot.</param>
 /// <param name="ChecksLayout">If true, the host also looks for layout problems in each view.</param>
+/// <param name="Variants">If set, the list of the <see cref="SnapshotVariant"/> values to save. The size and the theme are then null.</param>
 internal sealed record SnapshotRequest(
     string? Path = null,
     string? AllDirectory = null,
@@ -20,7 +21,8 @@ internal sealed record SnapshotRequest(
     string? TreePath = null,
     string? ReportPath = null,
     bool FitsContent = false,
-    bool ChecksLayout = false)
+    bool ChecksLayout = false,
+    string? Variants = null)
 {
     /// <summary>No snapshot. The host shows the interactive preview window.</summary>
     public static SnapshotRequest None { get; } = new();

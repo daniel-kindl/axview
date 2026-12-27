@@ -69,7 +69,7 @@ The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ```text
 axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
-       [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content] [--check]]
+       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--fit-content] [--check]]
 ```
 
 | Command | Result |
@@ -79,6 +79,7 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 | `axview Views/MainView.axaml --snapshot main.png` | Writes one PNG and exits. |
 | `axview Views/MainView.axaml --snapshot-all shots` | Writes one PNG for each AXAML file of the project and exits. |
 | `axview Views/MainView.axaml --snapshot main.png --size Phone --theme Dark` | Writes one PNG at the phone size in the dark variant. |
+| `axview Views/MainView.axaml --snapshot main.png --size Phone,Tablet --theme Light,Dark` | Writes four PNGs, one for each size in each variant. |
 | `axview Views/DialogView.axaml --snapshot dialog.png --fit-content` | Writes one PNG with only the view content, for example a modal card. |
 
 ### Options
@@ -91,8 +92,8 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 | `--tree <file.json>` | With `--snapshot`, also write the visual tree of the view to a JSON file. |
 | `--report <file.json>` | With `--snapshot`, also write the result, the load time, the error, and the binding errors to a JSON file. |
 | `--snapshot-all <dir>` | Write a PNG of each AXAML file of the project and `summary.txt` into the folder, then exit. |
-| `--size <size>` | Set the size of each snapshot: `Fit`, `Phone` (390×844), `Tablet` (820×1180), `Desktop` (1920×1080), or a width and height, for example `500x300`. `Fit` is 1280×800. |
-| `--theme <variant>` | Set the theme variant of each snapshot: `Default` (the variant of the app), `Light`, or `Dark`. |
+| `--size <size>` | Set the size of each snapshot: `Fit`, `Phone` (390×844), `Tablet` (820×1180), `Desktop` (1920×1080), or a width and height, for example `500x300`. `Fit` is 1280×800. Commas give more than one size. See [Sizes and themes in one run](#sizes-and-themes-in-one-run). |
+| `--theme <variant>` | Set the theme variant of each snapshot: `Default` (the variant of the app), `Light`, or `Dark`. Commas give more than one variant. |
 | `--fit-content` | Crop each snapshot to the size that the view content needs. The content gets the `--size` as its available size. |
 | `--check` | Look for layout problems in each snapshot. See [Layout check](#layout-check). |
 | `-h`, `--help` | Show the usage. |
@@ -199,6 +200,19 @@ A failed load writes no tree. Use `jq` to make the file easier to read.
 `--snapshot-all` also writes the control gallery to `axview-gallery.png`.
 The gallery has its full size. It ignores `--size` and `--fit-content`.
 The last line of `summary.txt` is for the gallery: `ok      (control gallery)`.
+
+### Sizes and themes in one run
+
+`--size` and `--theme` also take a list, with commas and no spaces. AxView starts one time and saves each combination:
+
+```sh
+axview Views/MainView.axaml --snapshot main.png --size Phone,Tablet --theme Light,Dark
+```
+
+- `--snapshot` puts the size and the theme in each file name: `main.Phone-Light.png`, `main.Phone-Dark.png`, `main.Tablet-Light.png`, and `main.Tablet-Dark.png`. The files of `--tree` and `--report` get the same names.
+- `--snapshot-all shots` writes a folder for each combination, for example `shots/Phone-Dark`. Each folder has its own `summary.txt` and control gallery.
+- The standard error has the line `axview: variant Phone-Dark` before the results of that combination.
+- A view that fails in one combination does not stop the others. An error on a background thread of the app stops the run. The exit code is 1 for a render error in one of them, else 6 for a [layout problem](#layout-check).
 
 ### Layout check
 

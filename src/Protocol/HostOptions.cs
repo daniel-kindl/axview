@@ -46,6 +46,9 @@ namespace AxView.Protocol;
 /// <param name="ChecksLayout">
 /// If true, the host also looks for layout problems in each view. A problem gives <see cref="ExitReason.ChecksFailed"/>.
 /// </param>
+/// <param name="Variants">
+/// If set, the host does the snapshot mode one time for each of these variants. <see cref="SnapshotVariant.Parse"/> reads the value.
+/// </param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -68,7 +71,8 @@ internal sealed record HostOptions(
     string? OutputDirectory = null,
     bool FitsContent = false,
     string? JitProfileDirectory = null,
-    bool ChecksLayout = false)
+    bool ChecksLayout = false,
+    string? Variants = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -92,12 +96,13 @@ internal sealed record HostOptions(
     private const string FitContentKey = "--fit-content";
     private const string JitProfileKey = "--jit-profile";
     private const string CheckKey = "--check";
+    private const string VariantsKey = "--variants";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -107,6 +112,22 @@ internal sealed record HostOptions(
     /// <summary>Gets the folders of the referenced projects. The list is empty when there are none.</summary>
     public IReadOnlyList<string> ReferencedProjectDirectories =>
         ReferencedProjects?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries) ?? [];
+
+    /// <summary>Gets the snapshot variants. The list is empty when the run has only one look.</summary>
+    public IReadOnlyList<SnapshotVariant> SnapshotVariants => Variants is null ? [] : SnapshotVariant.Parse(Variants);
+
+    /// <summary>Gives the options of one variant. Its files have the name of the variant, and a snapshot folder has a folder for it.</summary>
+    public HostOptions For(SnapshotVariant variant) =>
+        this with
+        {
+            Variants = null,
+            Size = variant.Size,
+            Theme = variant.Theme,
+            SnapshotPath = SnapshotPath is null ? null : variant.PathOf(SnapshotPath),
+            TreePath = TreePath is null ? null : variant.PathOf(TreePath),
+            ReportPath = ReportPath is null ? null : variant.PathOf(ReportPath),
+            SnapshotAllDirectory = SnapshotAllDirectory is null ? null : Path.Combine(SnapshotAllDirectory, variant.Name),
+        };
 
     /// <summary>Reads the settings file. Gives <see cref="Settings.Default"/> when the options name none.</summary>
     public Settings LoadSettings() => SettingsFile is null ? Settings.Default : Settings.Load(SettingsFile);
@@ -158,6 +179,11 @@ internal sealed record HostOptions(
         {
             throw new ArgumentException($"{CheckKey} needs {SnapshotKey} or {SnapshotAllKey}.");
         }
+
+        if (request.Variants is not null && !request.IsSnapshot)
+        {
+            throw new ArgumentException($"{SizeKey} and {ThemeKey} need {SnapshotKey} or {SnapshotAllKey}.");
+        }
     }
 
     /// <summary>Reads the name of a theme variant. The name can have any case.</summary>
@@ -207,8 +233,14 @@ internal sealed record HostOptions(
         string? reportPath = values.GetValueOrDefault(ReportKey);
         bool fitsContent = values.TryGetValue(FitContentKey, out string? fitText) && ParseSwitch(FitContentKey, fitText);
         bool checksLayout = values.TryGetValue(CheckKey, out string? checkText) && ParseSwitch(CheckKey, checkText);
+        string? variants = values.GetValueOrDefault(VariantsKey);
+        if (variants is not null)
+        {
+            _ = SnapshotVariant.Parse(variants);
+        }
+
         ValidateMode(new SnapshotRequest(
-            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout));
+            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants));
         return new HostOptions(
             Required(AxamlKey),
             Required(ProjectKey),
@@ -231,7 +263,8 @@ internal sealed record HostOptions(
             values.GetValueOrDefault(OutputKey),
             fitsContent,
             values.GetValueOrDefault(JitProfileKey),
-            checksLayout);
+            checksLayout,
+            variants);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -262,6 +295,7 @@ internal sealed record HostOptions(
         AddOptional(args, FitContentKey, FitsContent ? bool.TrueString : null);
         AddOptional(args, JitProfileKey, JitProfileDirectory);
         AddOptional(args, CheckKey, ChecksLayout ? bool.TrueString : null);
+        AddOptional(args, VariantsKey, Variants);
         return args;
     }
 
