@@ -8,6 +8,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 ### Added
 
 - `--check` looks for layout problems in a snapshot: cut text, elements outside the view, overlapping texts, low contrast, and small targets. The exit code is 6 when it finds one.
+- `--size` and `--theme` take a list, for example `--size Phone,Tablet --theme Light,Dark`. AxView saves each combination in one run.
 
 ### Fixed
 

@@ -78,6 +78,46 @@ public sealed class HostProtocolTests
     }
 
     [Fact]
+    public void Parse_ReadsTheVariants()
+    {
+        HostOptions options = fullPreview with { SnapshotAllDirectory = "/out/shots", Size = null, Theme = null, Variants = "Phone-Dark,Tablet-Dark" };
+
+        HostOptions parsed = HostOptions.Parse(options.ToArguments());
+
+        Assert.Equal(options, parsed);
+        Assert.Equal(["Phone-Dark", "Tablet-Dark"], parsed.SnapshotVariants.Select(variant => variant.Name));
+    }
+
+    [Fact]
+    public void Parse_RejectsAVariantThatIsNotASize()
+    {
+        string[] args = [.. (fullPreview with { SnapshotAllDirectory = "/out/shots" }).ToArguments(), "--variants", "Phone,Huge"];
+
+        _ = Assert.Throws<ArgumentException>(() => HostOptions.Parse(args));
+    }
+
+    [Fact]
+    public void For_GivesEachFileTheNameOfTheVariant()
+    {
+        HostOptions options = fullPreview with
+        {
+            SnapshotPath = Path.Combine("out", "main.png"),
+            TreePath = "tree.json",
+            ReportPath = "report.json",
+            Variants = "Phone-Dark,500x300-Light",
+        };
+
+        HostOptions variant = options.For(options.SnapshotVariants[1]);
+
+        Assert.Null(variant.Variants);
+        Assert.Equal(PreviewSize.Parse("500x300"), variant.Size);
+        Assert.Equal(PreviewTheme.Light, variant.Theme);
+        Assert.Equal(Path.Combine("out", "main.500x300-Light.png"), variant.SnapshotPath);
+        Assert.Equal("tree.500x300-Light.json", variant.TreePath);
+        Assert.Equal("report.500x300-Light.json", variant.ReportPath);
+    }
+
+    [Fact]
     public void Mode_GivesTheHostModeOfTheOptions()
     {
         Assert.Equal(HostMode.Snapshot, full.Mode);

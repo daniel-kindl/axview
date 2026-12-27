@@ -51,6 +51,10 @@ expect 0 "a layout check of a good view" checked.png "$app" --snapshot "$output/
 expect 6 "a layout check of a view that is too wide" narrow.png \
   "$samples/App/Views/FormView.axaml" --snapshot "$output/narrow.png" --size 200x300 --check
 grep -q "^axview: check: OutsideView" "$errors" || fail "a layout check: no problem on the standard error"
+expect 0 "two sizes in two themes" "looks.Phone-Light.png looks.Phone-Dark.png looks.300x200-Light.png looks.300x200-Dark.png" \
+  "$app" --snapshot "$output/looks.png" --size Phone,300x200 --theme Light,Dark
+expect 0 "all views in two themes" "themes/Light/Views/MainView.png themes/Light/summary.txt themes/Dark/Views/MainView.png themes/Dark/summary.txt" \
+  "$app" --snapshot-all "$output/themes" --theme Light,Dark
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"

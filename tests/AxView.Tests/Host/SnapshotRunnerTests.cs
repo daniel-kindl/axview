@@ -92,6 +92,54 @@ public sealed class SnapshotRunnerTests
     }
 
     [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithVariants_WritesAPngOfEachVariantAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        HostOptions options = Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "hello.png"), Variants = "500x300-Light,200x100-Dark" };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.False(File.Exists(Path.Combine(dir.Path, "hello.png")));
+        using Bitmap large = new(Path.Combine(dir.Path, "hello.500x300-Light.png"));
+        using Bitmap small = new(Path.Combine(dir.Path, "hello.200x100-Dark.png"));
+        Assert.Equal(new PixelSize(500, 300), large.PixelSize);
+        Assert.Equal(new PixelSize(200, 100), small.PixelSize);
+    }
+
+    // The view fits only the first size. The good second variant does not hide the problem of the first one, and the other way round.
+    [AvaloniaTheory]
+    [InlineData("500x300,200x100")]
+    [InlineData("200x100,500x300")]
+    public async Task RunAsync_VariantsWithAProblemInOneOfThem_GivesChecksFailedAsync(string variants)
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Wide.axaml", $"""<Canvas {AvaloniaXmlns}><Button Canvas.Left="250" Width="100" Height="40" /></Canvas>""");
+        HostOptions options =
+            Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "wide.png"), Variants = variants, ChecksLayout = true };
+
+        Assert.Equal(ExitReason.ChecksFailed, await Runner(dir).RunAsync(options));
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithVariants_WritesAFolderForEachVariantAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output, Variants = "Phone,300x200" });
+
+        Assert.Equal(ExitReason.Ok, reason);
+        foreach (string variant in new[] { "Phone", "300x200" })
+        {
+            Assert.True(File.Exists(Path.Combine(output, variant, "Views", "Hello.png")));
+            Assert.True(File.Exists(Path.Combine(output, variant, "summary.txt")));
+        }
+    }
+
+    [AvaloniaFact]
     public async Task RunAsync_SnapshotAllWithACheckAndABrokenFile_GivesRenderFailedAsync()
     {
         using TempDir dir = new();

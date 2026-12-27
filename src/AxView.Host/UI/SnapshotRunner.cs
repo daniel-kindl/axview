@@ -42,6 +42,7 @@ namespace AxView.Host.UI;
 /// A skipped file has no PNG, and does not make the run fail. See <see cref="SnapshotSkip"/>.
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
+/// With <see cref="HostOptions.Variants"/>, it does all of this one time for each variant. See <see cref="HostOptions.For"/>.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
 /// Each PNG has the size and the theme of the options, if they are set. The control gallery ignores the size.
 /// With <see cref="HostOptions.FitsContent"/>, each PNG has the size of the view content, in the limits of the size.
@@ -66,14 +67,42 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
 
     private readonly PreviewRenderer renderer = projects.CreateViewRenderer(services);
 
-    // The size of the last window without others. All windows of a run ask for the same size.
+    // The size of the last window without others. All windows of a variant ask for the same size.
     private Size? singleSize;
 
     /// <summary>Runs the snapshot mode of the options.</summary>
     /// <param name="options">The options of the host. Their mode is <see cref="HostMode.Snapshot"/> or <see cref="HostMode.SnapshotAll"/>.</param>
     /// <returns><see cref="ExitReason.Ok"/> when all snapshots are good.</returns>
     /// <exception cref="ArgumentException">The options select no snapshot mode.</exception>
-    public Task<ExitReason> RunAsync(HostOptions options) =>
+    public async Task<ExitReason> RunAsync(HostOptions options)
+    {
+        if (options.SnapshotVariants is not { Count: > 0 } variants)
+        {
+            return await RunVariantAsync(options);
+        }
+
+        bool isGood = true;
+        bool hasFindings = false;
+        foreach (SnapshotVariant variant in variants)
+        {
+            await Console.Error.WriteLineAsync($"axview: variant {variant.Name}");
+
+            // Each variant has its own window size.
+            singleSize = null;
+            ExitReason reason = await RunVariantAsync(options.For(variant));
+            if (reason == ExitReason.BadArguments)
+            {
+                return reason;
+            }
+
+            isGood &= reason != ExitReason.RenderFailed;
+            hasFindings |= reason == ExitReason.ChecksFailed;
+        }
+
+        return ReasonOf(isGood, hasFindings);
+    }
+
+    private Task<ExitReason> RunVariantAsync(HostOptions options) =>
         options switch
         {
             { SnapshotAllDirectory: string directory } => SaveProjectAsync(options, directory),

@@ -13,7 +13,7 @@ internal static class Program
 {
     private const string Usage =
         "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
-        " [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content] [--check]]";
+        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--fit-content] [--check]]";
 
     [STAThread]
     public static int Main(string[] args)
@@ -79,9 +79,11 @@ internal static class Program
         SnapshotRequest request;
         try
         {
-            PreviewSize? size = sizeText is null ? null : PreviewSize.Parse(sizeText);
-            PreviewTheme? theme = themeText is null ? null : HostOptions.ParseTheme(themeText);
-            request = new SnapshotRequest(snapshot, snapshotAll, viewModel, size, theme, tree, report, fitsContent, checksLayout);
+            IReadOnlyList<SnapshotVariant> variants = SnapshotVariant.Combine(sizeText, themeText);
+            SnapshotVariant? single = variants.Count == 1 ? variants[0] : null;
+            string? list = single is null ? SnapshotVariant.ToArgument(variants) : null;
+            request = new SnapshotRequest(
+                snapshot, snapshotAll, viewModel, single?.Size, single?.Theme, tree, report, fitsContent, checksLayout, list);
             HostOptions.ValidateMode(request);
         }
         catch (ArgumentException ex)

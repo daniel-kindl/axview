@@ -83,6 +83,20 @@ public sealed class HostSessionTests
     }
 
     [Fact]
+    public async Task RunAsync_GivesTheVariantsToTheHostAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+
+        _ = await Session(hosts).RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png", Variants: "Phone,Tablet"));
+
+        Assert.Equal("Phone,Tablet", Assert.Single(hosts.Runs).Variants);
+    }
+
+    [Fact]
     public async Task RunAsync_StartsANewHostForTheFileOfTheHandOffAsync()
     {
         using TempDir dir = new();
