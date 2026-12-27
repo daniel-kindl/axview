@@ -66,16 +66,21 @@ internal sealed class LayoutCheck
     public static IReadOnlyList<LayoutFinding> Find(Visual scope, Visual view, Rect viewport)
     {
         LayoutCheck check = new(scope, view);
-        check.Visit(scope, VisibleArea.Of(viewport), parentOpacity: 1, isInView: false);
+        VisibleArea area = VisibleArea.Of(viewport);
+        check.Visit(scope, new VisitState(area, area, Scroller: null, Opacity: 1, IsInView: false));
         check.CheckOverlaps();
         check.CheckContrasts();
         return check.findings;
     }
 
-    private void Visit(Visual visual, VisibleArea area, double parentOpacity, bool isInView)
+    private void Visit(Visual visual, VisitState parent)
     {
-        double opacity = parentOpacity * visual.Opacity;
-        if (!visual.IsVisible || (opacity < MinimumOpacity) || visual.TransformToVisual(scope) is not Matrix transform)
+        VisitState state = parent with
+        {
+            Opacity = parent.Opacity * visual.Opacity,
+            IsInView = parent.IsInView || ReferenceEquals(visual, view),
+        };
+        if (!visual.IsVisible || (state.Opacity < MinimumOpacity) || visual.TransformToVisual(scope) is not Matrix transform)
         {
             return;
         }
@@ -88,36 +93,43 @@ internal sealed class LayoutCheck
             return;
         }
 
-        isInView |= ReferenceEquals(visual, view);
         order++;
         if (!isEmpty)
         {
-            AddFill(visual, area.Cut(bounds), opacity);
+            AddFill(visual, bounds, state);
         }
 
-        if (isInView && !isEmpty)
+        if (state.IsInView && !isEmpty)
         {
             if (visual is TextBlock block)
             {
-                AddText(block, transform, area, opacity);
+                AddText(block, transform, state);
             }
-            else if (IsInput(visual) && !CheckInput(visual, bounds, area))
+            else if (IsInput(visual) && !CheckInput(visual, bounds, state.Reach))
             {
                 // The finding of the control is also the finding of its content.
                 return;
             }
         }
 
-        VisibleArea childArea = visual.ClipToBounds ? area.Limit(bounds) : area;
-        if (visual is ScrollContentPresenter presenter)
+        if (visual.ClipToBounds)
         {
-            childArea = childArea.Scroll(presenter.CanHorizontallyScroll, presenter.CanVerticallyScroll);
+            state = state with { Reach = state.Reach.Limit(bounds), Shown = state.Shown.Limit(bounds) };
+        }
+
+        if (visual is ScrollContentPresenter presenter && (presenter.CanHorizontallyScroll || presenter.CanVerticallyScroll))
+        {
+            state = state with
+            {
+                Reach = state.Reach.Scroll(presenter.CanHorizontallyScroll, presenter.CanVerticallyScroll),
+                Scroller = new ScrollArea(state.Scroller, bounds),
+            };
         }
 
         // The sort is stable. Thus the children with the same index keep their order.
         foreach (Visual child in visual.GetVisualChildren().OrderBy(child => child.ZIndex))
         {
-            Visit(child, childArea, opacity, isInView);
+            Visit(child, state);
         }
     }
 
@@ -144,7 +156,7 @@ internal sealed class LayoutCheck
         return true;
     }
 
-    private void AddText(TextBlock block, Matrix transform, VisibleArea area, double opacity)
+    private void AddText(TextBlock block, Matrix transform, VisitState state)
     {
         string? text = block.Inlines is { Count: > 0 } inlines ? inlines.Text : block.Text;
         IReadOnlyList<TextLine> lines = block.TextLayout.TextLines;
@@ -158,7 +170,8 @@ internal sealed class LayoutCheck
         double right = lines.Max(line => line.Start + line.Width);
         double height = lines.Sum(line => line.Height);
         Rect textRect = new Rect(block.Padding.Left + left, block.Padding.Top, right - left, height).TransformToAABB(transform);
-        Rect visible = (block.ClipToBounds ? area.Limit(bounds) : area).Cut(textRect);
+        Rect ownRect = block.ClipToBounds ? VisibleArea.Of(bounds).Cut(textRect) : textRect;
+        Rect visible = state.Reach.Cut(ownRect);
         if ((visible.Width <= 0) || (visible.Height <= 0))
         {
             Add(LayoutRule.OutsideView, block, bounds, text, OutsideMessage(visible));
@@ -173,7 +186,7 @@ internal sealed class LayoutCheck
             Add(LayoutRule.CutText, block, bounds, text, "A part of the text does not show.");
         }
 
-        texts.Add(new PaintedText(block, text, visible, opacity, order));
+        texts.Add(new PaintedText(block, text, new PaintedArea(visible, state.Shown.Cut(ownRect), state.Scroller), state.Opacity, order));
     }
 
     // The text layout has no lines below the maximum height.
@@ -189,8 +202,9 @@ internal sealed class LayoutCheck
         return last.FirstTextSourceIndex + last.Length < text.TrimEnd().Length;
     }
 
-    private void AddFill(Visual visual, Rect area, double opacity)
+    private void AddFill(Visual visual, Rect bounds, VisitState state)
     {
+        PaintedArea area = new(state.Reach.Cut(bounds), state.Shown.Cut(bounds), state.Scroller);
         if (visual is Image or (Shape and not Rectangle))
         {
             fills.Add(new PaintedFill(area, null, order));
@@ -208,7 +222,7 @@ internal sealed class LayoutCheck
         };
         if (brush is not null)
         {
-            fills.Add(new PaintedFill(area, ColorOf(brush, opacity), order));
+            fills.Add(new PaintedFill(area, ColorOf(brush, state.Opacity), order));
         }
     }
 
@@ -226,7 +240,7 @@ internal sealed class LayoutCheck
                 Add(
                     LayoutRule.OverlappingText,
                     upper.Block,
-                    upper.Area,
+                    upper.Area.Reach,
                     upper.Text,
                     $"The text is on the text '{Shorten(lower.Text)}' of {NameOf(lower.Block)}.");
             }
@@ -235,19 +249,24 @@ internal sealed class LayoutCheck
 
     private bool IsOverlap(PaintedText lower, PaintedText upper)
     {
-        Rect common = lower.Area.Intersect(upper.Area);
-        double lineHeight = Math.Min(lower.Area.Height, upper.Area.Height);
+        // A text can move away from a text of a different scroll area. Then only the first view counts.
+        bool isTogether = ReferenceEquals(lower.Area.Scroller, upper.Area.Scroller);
+        Rect lowerArea = isTogether ? lower.Area.Reach : lower.Area.Shown;
+        Rect upperArea = isTogether ? upper.Area.Reach : upper.Area.Shown;
+        ScrollArea? scroller = isTogether ? upper.Area.Scroller : null;
+        Rect common = lowerArea.Intersect(upperArea);
+        double lineHeight = Math.Min(lowerArea.Height, upperArea.Height);
         return (common.Width > EdgeTolerance)
             && (common.Height > LineOverlapTolerance * lineHeight)
             && !lower.Block.IsVisualAncestorOf(upper.Block)
-            && !fills.Any(fill => fill.IsOpaque && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && fill.Area.Contains(common));
+            && !fills.Any(fill => fill.IsOpaque && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && Covers(fill, common, scroller));
     }
 
     private void CheckContrasts()
     {
         foreach (PaintedText text in texts.Where(text => IsActive(text.Block)))
         {
-            bool isHidden = fills.Any(fill => fill.IsOpaque && (fill.Order > text.Order) && fill.Area.Contains(text.Area));
+            bool isHidden = fills.Any(fill => fill.IsOpaque && (fill.Order > text.Order) && Covers(fill, text.Area.Reach, text.Area.Scroller));
             if (isHidden || BackgroundOf(text) is not Color background || ColorOf(text.Block.Foreground, text.Opacity) is not Color color)
             {
                 continue;
@@ -261,7 +280,7 @@ internal sealed class LayoutCheck
             if (ratio < needed - ContrastTolerance)
             {
                 string message = string.Create(CultureInfo.InvariantCulture, $"The contrast is {ratio:0.0}:1. The text needs {needed:0.0}:1.");
-                Add(LayoutRule.LowContrast, block, text.Area, text.Text, message);
+                Add(LayoutRule.LowContrast, block, text.Area.Reach, text.Text, message);
             }
         }
     }
@@ -270,7 +289,7 @@ internal sealed class LayoutCheck
     private Color? BackgroundOf(PaintedText text)
     {
         Color? background = null;
-        foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= text.Order) && fill.Area.Contains(text.Area.Center)))
+        foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= text.Order) && IsBehind(fill, text)))
         {
             if (fill.IsOpaque || fill.Color is null)
             {
@@ -283,6 +302,18 @@ internal sealed class LayoutCheck
         }
 
         return background;
+    }
+
+    private static bool Covers(PaintedFill fill, Rect rect, ScrollArea? scroller)
+    {
+        (Rect area, Rect place) = fill.Compare(rect, scroller);
+        return area.Inflate(EdgeTolerance).Contains(place);
+    }
+
+    private static bool IsBehind(PaintedFill fill, PaintedText text)
+    {
+        (Rect area, Rect place) = fill.Compare(text.Area.Reach, text.Area.Scroller);
+        return area.Contains(place.Center);
     }
 
     private static bool IsActive(Visual visual) => visual is not InputElement { IsEffectivelyEnabled: false };

@@ -233,6 +233,38 @@ public sealed class LayoutCheckTests
         Assert.Contains("24", finding.Message, StringComparison.Ordinal);
     }
 
+    [AvaloniaFact]
+    public void Find_TwoScreensThatScrollSeparately_GivesNoFindingForTheHiddenScreen()
+    {
+        Panel view = new() { Children = { LongScreen(Text("Lower")), LongScreen(Text("Upper")) } };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_TwoTextsAtTheSamePlaceInAScrollArea_GivesOverlappingText()
+    {
+        Border view = LongScreen(new Panel { Children = { Text("First"), Text("Second") } });
+
+        Assert.Equal(LayoutRule.OverlappingText, Assert.Single(Find(view)).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AFaintTextThatTheUserMustScrollTo_GivesLowContrast()
+    {
+        TextBlock text = Text("Faint");
+        text.Foreground = Brushes.LightGray;
+
+        Assert.Equal(LayoutRule.LowContrast, Assert.Single(Find(LongScreen(text))).Rule);
+    }
+
+    private static Border LongScreen(Control end) =>
+        new()
+        {
+            Background = Brushes.White,
+            Child = new ScrollViewer { Content = new StackPanel { Children = { new Border { Height = 1000 }, end } } },
+        };
+
     private static TextBlock Text(string text) => new() { Text = text, FontSize = 14, Foreground = Brushes.Black };
 
     private static IReadOnlyList<LayoutFinding> Find(Control view)
