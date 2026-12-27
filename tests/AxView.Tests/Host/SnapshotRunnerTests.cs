@@ -183,8 +183,8 @@ public sealed class SnapshotRunnerTests
         using TempDir dir = new();
         string file = dir.Write(
             "Views/Culture.axaml",
-            $$"""
-            <StackPanel {{AvaloniaXmlns}} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:System.Globalization;assembly=System.Runtime">
+            $$$"""
+            <StackPanel {{{AvaloniaXmlns}}} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:System.Globalization;assembly=System.Runtime">
               <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentUICulture}}" />
               <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentCulture}}" />
               <TextBlock Text="{Binding $self.FlowDirection}" />

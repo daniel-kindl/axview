@@ -213,16 +213,20 @@ internal sealed record HostOptions(
     /// <exception cref="ArgumentException">The text is not the name of a culture that this computer knows.</exception>
     public static string ParseCulture(string text)
     {
+        string message = $"The culture '{text}' is not a known culture, for example cs or en-US.";
+        if (text.Length == 0)
+        {
+            // .NET gives the invariant culture for an empty name.
+            throw new ArgumentException(message);
+        }
+
         try
         {
-            // An empty name is the invariant culture. It is more probably a missing name.
-            return text.Length > 0
-                ? CultureInfo.GetCultureInfo(text, predefinedOnly: true).Name
-                : throw new CultureNotFoundException();
+            return CultureInfo.GetCultureInfo(text, predefinedOnly: true).Name;
         }
         catch (CultureNotFoundException ex)
         {
-            throw new ArgumentException($"The culture '{text}' is not a known culture, for example cs or en-US.", ex);
+            throw new ArgumentException(message, ex);
         }
     }
 
