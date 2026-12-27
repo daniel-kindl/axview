@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -18,7 +19,8 @@ namespace AxView.Host.Rendering;
 /// <item><description>A text on an image or a gradient has no contrast finding.</description></item>
 /// <item><description>A disabled control has no contrast finding and no target finding. WCAG makes the same exceptions.</description></item>
 /// <item><description>An input control in a control template has no finding, because the author of the view cannot change it.</description></item>
-/// <item><description>The text of a <c>TextBox</c> has no finding, because the user can scroll it.</description></item>
+/// <item><description>The text that the user types in a <c>TextBox</c> has no finding, because the user can scroll it.</description></item>
+/// <item><description>A text at an angle has no overlap finding.</description></item>
 /// </list>
 /// </remarks>
 internal sealed class LayoutCheck
@@ -40,6 +42,7 @@ internal sealed class LayoutCheck
     // A calculated ratio of 2.999 is 3:1.
     private const double ContrastTolerance = 0.05;
     private const double MinimumOpacity = 0.01;
+    private const double MinimumSlant = 0.001;
     private const int MaximumTextLength = 40;
     private const int Decimals = 1;
 
@@ -121,7 +124,7 @@ internal sealed class LayoutCheck
         {
             state = state with
             {
-                Reach = state.Reach.Scroll(presenter.CanHorizontallyScroll, presenter.CanVerticallyScroll),
+                Reach = state.Reach.Scroll(HiddenContent(presenter, transform)),
                 Scroller = new ScrollArea(state.Scroller, bounds),
             };
         }
@@ -133,8 +136,27 @@ internal sealed class LayoutCheck
         }
     }
 
+    // Gives the length of the content that is hidden at each side, relative to the scope.
+    private static Thickness HiddenContent(ScrollContentPresenter presenter, Matrix transform)
+    {
+        // The content can scroll in units that are not pixels, for example in lines.
+        bool hasUnknownUnits = presenter.Child is ILogicalScrollable { IsLogicalScrollEnabled: true };
+        Size extent = hasUnknownUnits ? new Size(double.PositiveInfinity, double.PositiveInfinity) : presenter.Extent;
+        Vector offset = presenter.Offset;
+        double scaleX = Math.Abs(transform.M11);
+        double scaleY = Math.Abs(transform.M22);
+        double before = presenter.CanHorizontallyScroll ? offset.X * scaleX : 0;
+        double after = presenter.CanHorizontallyScroll ? Math.Max(0, extent.Width - presenter.Viewport.Width - offset.X) * scaleX : 0;
+        double above = presenter.CanVerticallyScroll ? offset.Y * scaleY : 0;
+        double below = presenter.CanVerticallyScroll ? Math.Max(0, extent.Height - presenter.Viewport.Height - offset.Y) * scaleY : 0;
+
+        // A right-to-left view has a mirror transform.
+        return transform.M11 < 0 ? new Thickness(after, above, before, below) : new Thickness(before, above, after, below);
+    }
+
     private static bool IsInput(Visual visual) =>
         visual is Button or ComboBox or TextBox or Slider or SplitButton or ListBoxItem or TabItem
+            or NumericUpDown or CalendarDatePicker or DatePicker or TimePicker
         && ((Control)visual).TemplatedParent is null;
 
     // Gives false when the control is not fully in the area.
@@ -178,28 +200,26 @@ internal sealed class LayoutCheck
             return;
         }
 
+        double scale = Math.Sqrt(Math.Abs(transform.GetDeterminant()));
         bool isCut = (textRect.Width - visible.Width > EdgeTolerance)
-            || (textRect.Height - visible.Height > EdgeTolerance + (LineCutTolerance * lines[0].Height))
-            || HasLostLines(block, lines);
+            || (textRect.Height - visible.Height > EdgeTolerance + (LineCutTolerance * lines[0].Height * scale))
+            || HasLostLines(block, text, lines);
         if (isCut)
         {
             Add(LayoutRule.CutText, block, bounds, text, "A part of the text does not show.");
         }
 
-        texts.Add(new PaintedText(block, text, new PaintedArea(visible, state.Shown.Cut(ownRect), state.Scroller), state.Opacity, order));
+        bool isSlanted = (Math.Abs(transform.M11 * transform.M12) + Math.Abs(transform.M21 * transform.M22)) > MinimumSlant;
+        PaintedArea area = new(visible, state.Shown.Cut(ownRect), state.Scroller);
+        texts.Add(new PaintedText(block, text, area, scale, isSlanted, state.Opacity, order));
     }
 
     // The text layout has no lines below the maximum height.
-    private static bool HasLostLines(TextBlock block, IReadOnlyList<TextLine> lines)
+    private static bool HasLostLines(TextBlock block, string text, IReadOnlyList<TextLine> lines)
     {
         bool isIntended = (block.MaxLines > 0) || lines.Any(line => line.HasCollapsed);
-        if (isIntended || block.Inlines is { Count: > 0 } || block.Text is not string text)
-        {
-            return false;
-        }
-
         TextLine last = lines[^1];
-        return last.FirstTextSourceIndex + last.Length < text.TrimEnd().Length;
+        return !isIntended && last.FirstTextSourceIndex + last.Length < text.TrimEnd().Length;
     }
 
     private void AddFill(Visual visual, Rect bounds, VisitState state)
@@ -234,7 +254,7 @@ internal sealed class LayoutCheck
         for (int i = 1; i < texts.Count; i++)
         {
             PaintedText upper = texts[i];
-            PaintedText? lower = texts.Take(i).FirstOrDefault(text => IsOverlap(text, upper));
+            PaintedText? lower = upper.IsSlanted ? null : texts.Take(i).FirstOrDefault(text => !text.IsSlanted && IsOverlap(text, upper));
             if (lower is not null)
             {
                 Add(
@@ -259,30 +279,58 @@ internal sealed class LayoutCheck
         return (common.Width > EdgeTolerance)
             && (common.Height > LineOverlapTolerance * lineHeight)
             && !lower.Block.IsVisualAncestorOf(upper.Block)
-            && !fills.Any(fill => fill.IsOpaque && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && Covers(fill, common, scroller));
+            && !fills.Any(fill => fill.CanHide && (fill.Order > lower.Order) && (fill.Order <= upper.Order) && Covers(fill, common, scroller));
     }
 
     private void CheckContrasts()
     {
         foreach (PaintedText text in texts.Where(text => IsActive(text.Block)))
         {
-            bool isHidden = fills.Any(fill => fill.IsOpaque && (fill.Order > text.Order) && Covers(fill, text.Area.Reach, text.Area.Scroller));
-            if (isHidden || BackgroundOf(text) is not Color background || ColorOf(text.Block.Foreground, text.Opacity) is not Color color)
+            bool isHidden = fills.Any(fill => fill.CanHide && (fill.Order > text.Order) && Covers(fill, text.Area.Reach, text.Area.Scroller));
+            if (isHidden || BackgroundOf(text) is not Color background)
             {
                 continue;
             }
 
-            TextBlock block = text.Block;
-            bool isLarge = (block.FontSize >= LargeFontSize)
-                || ((block.FontSize >= LargeBoldFontSize) && (block.FontWeight >= FontWeight.Bold));
-            double needed = isLarge ? LargeTextContrast : NormalTextContrast;
-            double ratio = ColorContrast.Ratio(ColorContrast.Blend(color, background), background);
-            if (ratio < needed - ContrastTolerance)
+            // Each part of the text can have its own color.
+            string? message = text.Block.TextLayout.TextLines
+                .SelectMany(line => line.TextRuns)
+                .Select(run => ContrastProblem(run, text, background))
+                .FirstOrDefault(problem => problem is not null);
+            if (message is not null)
             {
-                string message = string.Create(CultureInfo.InvariantCulture, $"The contrast is {ratio:0.0}:1. The text needs {needed:0.0}:1.");
-                Add(LayoutRule.LowContrast, block, text.Area.Reach, text.Text, message);
+                Add(LayoutRule.LowContrast, text.Block, text.Area.Reach, text.Text, message);
             }
         }
+    }
+
+    private static string? ContrastProblem(TextRun run, PaintedText text, Color background)
+    {
+        if (run.Properties is not TextRunProperties properties
+            || run.Text.Span.IsWhiteSpace()
+            || ColorOf(properties.ForegroundBrush, text.Opacity) is not Color color)
+        {
+            return null;
+        }
+
+        if (properties.BackgroundBrush is IBrush brush)
+        {
+            if (ColorOf(brush, text.Opacity) is not Color fill)
+            {
+                return null;
+            }
+
+            background = ColorContrast.Blend(fill, background);
+        }
+
+        double fontSize = properties.FontRenderingEmSize * text.Scale;
+        bool isLarge = (fontSize >= LargeFontSize)
+            || ((fontSize >= LargeBoldFontSize) && (properties.Typeface.Weight >= FontWeight.Bold));
+        double needed = isLarge ? LargeTextContrast : NormalTextContrast;
+        double ratio = ColorContrast.Ratio(ColorContrast.Blend(color, background), background);
+        return ratio < needed - ContrastTolerance
+            ? string.Create(CultureInfo.InvariantCulture, $"The contrast is {ratio:0.0}:1. The text needs {needed:0.0}:1.")
+            : null;
     }
 
     // Gives null when a fill with an unknown color is below the text, or when no opaque fill is below it.
@@ -291,13 +339,13 @@ internal sealed class LayoutCheck
         Color? background = null;
         foreach (PaintedFill fill in fills.Where(fill => (fill.Order <= text.Order) && IsBehind(fill, text)))
         {
-            if (fill.IsOpaque || fill.Color is null)
+            if (fill.CanHide)
             {
                 background = fill.Color;
             }
-            else if (background is Color below)
+            else if (background is Color below && fill.Color is Color color)
             {
-                background = ColorContrast.Blend(fill.Color.Value, below);
+                background = ColorContrast.Blend(color, below);
             }
         }
 
@@ -338,5 +386,7 @@ internal sealed class LayoutCheck
         string.IsNullOrEmpty(visual.Name) ? visual.GetType().Name : $"{visual.GetType().Name}#{visual.Name}";
 
     private static string Shorten(string text) =>
-        text.Length <= MaximumTextLength ? text : $"{text[..MaximumTextLength]}…";
+        text.Length <= MaximumTextLength
+            ? text
+            : $"{text[..(char.IsHighSurrogate(text[MaximumTextLength - 1]) ? MaximumTextLength - 1 : MaximumTextLength)]}…";
 }

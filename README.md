@@ -228,6 +228,8 @@ axview Views/MainView.axaml --snapshot-all shots --size Phone --check
 - The place and the size are relative to the view, in device-independent pixels.
 - The check reads the visual tree, not the pixels. It gives no contrast problem for a text on an image or a gradient, or in a disabled control.
 - The check does not look at the control gallery, or at input controls in a control template.
+- The check gives no problem for a text below an image or a gradient, or for the overlap of a text at an angle.
+- The placeholder of a `TextBox` counts as a text. The text that the user types does not.
 
 ### Control gallery
 

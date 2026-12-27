@@ -2,6 +2,7 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
@@ -256,6 +257,100 @@ public sealed class LayoutCheckTests
         text.Foreground = Brushes.LightGray;
 
         Assert.Equal(LayoutRule.LowContrast, Assert.Single(Find(LongScreen(text))).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AScrollAreaWithNothingToScroll_GivesOutsideViewForTheContentBelowTheWindow()
+    {
+        // The panel gives the scroll area its full height. Thus the user cannot scroll it.
+        Button button = new() { Content = "Save", Width = 80, Height = 32 };
+        StackPanel view = new()
+        {
+            Children = { new ScrollViewer { Content = new StackPanel { Children = { new Border { Height = 1000 }, button } } } },
+        };
+
+        Assert.Equal(LayoutRule.OutsideView, Assert.Single(Find(view)).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AScrolledArea_GivesNoFindingForTheContentAboveIt()
+    {
+        ScrollViewer view = new()
+        {
+            Content = new StackPanel { Children = { Text("Start"), new Border { Height = 1000 }, Text("End") } },
+            Offset = new Vector(0, 500),
+        };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_AWrappedRunThatIsHigherThanItsSpace_GivesCutText()
+    {
+        TextBlock text = Text(string.Empty);
+        text.Inlines = [new Run(LongText)];
+        text.TextWrapping = TextWrapping.Wrap;
+        text.Width = 100;
+        text.Height = 20;
+
+        Assert.Equal(LayoutRule.CutText, Assert.Single(Find(new StackPanel { Children = { text } })).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AFaintRun_GivesLowContrast()
+    {
+        TextBlock text = Text(string.Empty);
+        text.Inlines = [new Run("Good "), new Run("Faint") { Foreground = Brushes.LightGray }];
+
+        Assert.Equal(LayoutRule.LowContrast, Assert.Single(Find(new StackPanel { Children = { text } })).Rule);
+    }
+
+    [AvaloniaFact]
+    public void Find_AFaintTextWhoseRunsHaveAGoodColor_GivesNoFinding()
+    {
+        TextBlock text = Text(string.Empty);
+        text.Foreground = Brushes.LightGray;
+        text.Inlines = [new Run("Good") { Foreground = Brushes.Black }];
+
+        Assert.Empty(Find(new StackPanel { Children = { text } }));
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextBelowAPanelWithAGradient_GivesNoFinding()
+    {
+        LinearGradientBrush gradient = new() { GradientStops = { new(Colors.White, 0), new(Colors.Silver, 1) } };
+        TextBlock hidden = Text("Page");
+        hidden.Foreground = Brushes.LightGray;
+        Panel view = new() { Children = { hidden, new Border { Background = gradient, Child = Text("Dialog") } } };
+
+        Assert.Empty(Find(view));
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextThatAViewboxMakesLarge_NeedsTheContrastOfALargeText()
+    {
+        TextBlock text = Text("Large");
+        text.Foreground = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+
+        Assert.Equal(LayoutRule.LowContrast, Assert.Single(Find(new StackPanel { Children = { text } })).Rule);
+        Assert.Empty(Find(new Viewbox { Child = new Border { Width = 60, Child = Detach(text) } }));
+    }
+
+    [AvaloniaFact]
+    public void Find_ATextWithATab_GivesALineWithoutAnExtraField()
+    {
+        TextBlock text = Text("a\tb and much more text");
+        text.Width = 20;
+
+        string line = Assert.Single(Find(new StackPanel { Children = { text } })).ToLine();
+
+        Assert.Equal(5, line.Split('\t').Length);
+    }
+
+    private static TextBlock Detach(TextBlock text)
+    {
+        ((Panel)text.Parent!).Children.Clear();
+        return text;
     }
 
     private static Border LongScreen(Control end) =>

@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
@@ -99,6 +100,20 @@ public sealed class SnapshotRunnerTests
         HostOptions options = Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out"), ChecksLayout = true };
 
         Assert.Equal(ExitReason.RenderFailed, await Runner(dir).RunAsync(options));
+    }
+
+    // The view has no background. The background comes from the window theme of the app.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithACheckOfAFaintText_GivesChecksFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Faint.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Faint" Foreground="#80808080" />""");
+        HostOptions options = Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "faint.png"), ChecksLayout = true };
+        AppStylesCopy styles = AppStylesCopy.None;
+        styles.Styles.Add(new FluentTheme());
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => styles, TimeSpan.Zero);
+
+        Assert.Equal(ExitReason.ChecksFailed, await runner.RunAsync(options));
     }
 
     [AvaloniaFact]

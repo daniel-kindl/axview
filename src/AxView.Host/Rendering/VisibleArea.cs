@@ -2,7 +2,7 @@ using Avalonia;
 
 namespace AxView.Host.Rendering;
 
-/// <summary>The area in which a visual can show. A side that the user can scroll has no limit.</summary>
+/// <summary>The area in which a visual can show.</summary>
 /// <param name="Left">The left limit.</param>
 /// <param name="Top">The top limit.</param>
 /// <param name="Right">The right limit.</param>
@@ -16,15 +16,12 @@ internal readonly record struct VisibleArea(double Left, double Top, double Righ
     public VisibleArea Limit(Rect rect) =>
         new(Math.Max(Left, rect.Left), Math.Max(Top, rect.Top), Math.Min(Right, rect.Right), Math.Min(Bottom, rect.Bottom));
 
-    /// <summary>Removes the limits of each axis that the user can scroll.</summary>
-    /// <param name="isHorizontal">True to remove the left and the right limit.</param>
-    /// <param name="isVertical">True to remove the top and the bottom limit.</param>
-    public VisibleArea Scroll(bool isHorizontal, bool isVertical) =>
-        new(
-            isHorizontal ? double.NegativeInfinity : Left,
-            isVertical ? double.NegativeInfinity : Top,
-            isHorizontal ? double.PositiveInfinity : Right,
-            isVertical ? double.PositiveInfinity : Bottom);
+    /// <summary>Adds the content that the user can scroll into this area. An area that does not show stays the same.</summary>
+    /// <param name="hidden">The length of the hidden content at each side.</param>
+    public VisibleArea Scroll(Thickness hidden) =>
+        (Left >= Right) || (Top >= Bottom)
+            ? this
+            : new(Left - hidden.Left, Top - hidden.Top, Right + hidden.Right, Bottom + hidden.Bottom);
 
     /// <summary>Gives the part of the rectangle that is in this area. The size is zero when no part is in it.</summary>
     public Rect Cut(Rect rect)

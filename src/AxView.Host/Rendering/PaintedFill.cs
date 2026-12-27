@@ -9,8 +9,8 @@ namespace AxView.Host.Rendering;
 /// <param name="Order">The place in the paint order. A larger number is above a smaller number.</param>
 internal sealed record PaintedFill(PaintedArea Area, Color? Color, int Order)
 {
-    /// <summary>Gets a value that tells if the fill hides all that is below it.</summary>
-    public bool IsOpaque => Color is { A: byte.MaxValue };
+    /// <summary>Gets a value that tells if the fill hides, or possibly hides, all that is below it.</summary>
+    public bool CanHide => Color is null or { A: byte.MaxValue };
 
     /// <summary>Gives the area of the fill and the place of a rectangle, for a user who scrolled to the rectangle.</summary>
     /// <param name="rect">The rectangle.</param>

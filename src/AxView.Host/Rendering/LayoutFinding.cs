@@ -20,7 +20,7 @@ internal sealed record LayoutFinding(
     public string ToLine()
     {
         string place = string.Create(CultureInfo.InvariantCulture, $"{X},{Y} {Width}x{Height}");
-        string line = string.Join(FieldSeparator, Rule, Element, place, Text ?? string.Empty, Message);
-        return line.ReplaceLineEndings(" ");
+        IEnumerable<string> fields = [Rule.ToString(), Element, place, Text ?? string.Empty, Message];
+        return string.Join(FieldSeparator, fields.Select(field => field.ReplaceLineEndings(" ").Replace(FieldSeparator, " ", StringComparison.Ordinal)));
     }
 }
