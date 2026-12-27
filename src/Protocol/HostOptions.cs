@@ -213,7 +213,7 @@ internal sealed record HostOptions(
     /// <exception cref="ArgumentException">The text is not the name of a culture that this computer knows.</exception>
     public static string ParseCulture(string text)
     {
-        string message = $"The culture '{text}' is not a known culture, for example cs or en-US.";
+        string message = $"The culture '{text}' is not a known culture, for example cs or en-US. An app with InvariantGlobalization knows no cultures.";
         if (text.Length == 0)
         {
             // .NET gives the invariant culture for an empty name.

@@ -179,9 +179,9 @@ internal sealed class SnapshotWindow : Window
 
         // Without a requested size, a view that is larger than the window has no layout problem.
         Rect viewport = new(scope.Bounds.Size);
-        if ((PreviewSize.Preset == PreviewSizePreset.Fit) && view.TranslatePoint(default, scope) is Point origin)
+        if ((PreviewSize.Preset == PreviewSizePreset.Fit) && view.TransformToVisual(scope) is Matrix transform)
         {
-            viewport = viewport.Union(new Rect(origin, view.Bounds.Size));
+            viewport = viewport.Union(new Rect(view.Bounds.Size).TransformToAABB(transform));
         }
 
         Findings = LayoutCheck.Find(scope, view, viewport);

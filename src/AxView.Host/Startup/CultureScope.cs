@@ -5,6 +5,7 @@ namespace AxView.Host.Startup;
 /// <summary>Gives the code of the target app a culture. <see cref="Dispose"/> gives the previous cultures back.</summary>
 internal sealed class CultureScope : IDisposable
 {
+    private readonly bool isSet;
     private readonly CultureInfo culture = CultureInfo.CurrentCulture;
     private readonly CultureInfo uiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo? defaultCulture = CultureInfo.DefaultThreadCurrentCulture;
@@ -14,6 +15,7 @@ internal sealed class CultureScope : IDisposable
     /// <param name="name">The name of the culture, for example <c>cs-CZ</c>. Null keeps the cultures.</param>
     public CultureScope(string? name)
     {
+        isSet = name is not null;
         if (name is not null)
         {
             Set(CultureInfo.GetCultureInfo(name), CultureInfo.GetCultureInfo(name));
@@ -27,6 +29,11 @@ internal sealed class CultureScope : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (!isSet)
+        {
+            return;
+        }
+
         Set(culture, uiCulture);
         CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
         CultureInfo.DefaultThreadCurrentUICulture = defaultUICulture;

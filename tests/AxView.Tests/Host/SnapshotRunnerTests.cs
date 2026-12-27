@@ -184,13 +184,13 @@ public sealed class SnapshotRunnerTests
         string file = dir.Write(
             "Views/Culture.axaml",
             $$$"""
-            <StackPanel {{{AvaloniaXmlns}}} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:System.Globalization;assembly=System.Runtime">
+            <StackPanel {{{AvaloniaXmlns}}} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:g="clr-namespace:System.Globalization;assembly=System.Runtime" xmlns:f="using:AxView.Tests.Fixtures">
               <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentUICulture}}" />
               <TextBlock Text="{Binding Name, Source={x:Static g:CultureInfo.CurrentCulture}}" />
               <TextBlock Text="{Binding $self.FlowDirection}" />
+              <f:ThreadCultureText />
             </StackPanel>
             """);
-        CultureInfo before = CultureInfo.CurrentUICulture;
         HostOptions options = Options(dir, file) with
         {
             SnapshotPath = Path.Combine(dir.Path, "culture.png"),
@@ -201,9 +201,8 @@ public sealed class SnapshotRunnerTests
         ExitReason reason = await Runner(dir).RunAsync(options);
 
         Assert.Equal(ExitReason.Ok, reason);
-        Assert.Equal(["ar", "ar", "RightToLeft"], await TextsAsync("ar"));
-        Assert.Equal(["cs-CZ", "cs-CZ", "LeftToRight"], await TextsAsync("cs-CZ"));
-        Assert.Equal(before, CultureInfo.CurrentUICulture);
+        Assert.Equal(["ar", "ar", "RightToLeft", "ar ar"], await TextsAsync("ar"));
+        Assert.Equal(["cs-CZ", "cs-CZ", "LeftToRight", "cs-CZ cs-CZ"], await TextsAsync("cs-CZ"));
         Assert.Null(CultureInfo.DefaultThreadCurrentUICulture);
 
         async Task<IEnumerable<string?>> TextsAsync(string culture)

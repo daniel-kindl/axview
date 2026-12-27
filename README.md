@@ -227,6 +227,7 @@ axview Views/MainView.axaml --snapshot main.png --culture en,cs,ar
 - A culture that writes from right to left, for example `ar`, also gives the view that direction. The app does this in its window, and the preview of a view has no window of the app.
 - A list writes `main.en.png`, `main.cs.png`, and `main.ar.png`. It combines with the sizes and the themes, for example `main.Phone-Dark-cs.png`.
 - Without `--culture`, the app uses the culture of the computer.
+- In a view from right to left, `X` of `--tree` counts from the right edge of the view. The places of `--check` always count from the left.
 
 ### Layout check
 

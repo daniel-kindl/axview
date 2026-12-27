@@ -434,6 +434,21 @@ public sealed class LayoutCheckTests
         Assert.Equal(count, Find(new Canvas { Children = { text, panel } }).Count);
     }
 
+    // The picture shows the button 40 from the left edge of the view, in each direction.
+    [AvaloniaTheory]
+    [InlineData(FlowDirection.LeftToRight, 40)]
+    [InlineData(FlowDirection.RightToLeft, ViewWidth - 40 - 10)]
+    public void Find_InAViewWithADirection_GivesThePlaceFromTheLeftOfThePicture(FlowDirection direction, double left)
+    {
+        Button button = new() { Width = 10, Height = 10, MinWidth = 0, MinHeight = 0 };
+        Canvas.SetLeft(button, left);
+
+        LayoutFinding finding = Assert.Single(Find(new Canvas { FlowDirection = direction, Children = { button } }));
+
+        Assert.Equal(LayoutRule.SmallTarget, finding.Rule);
+        Assert.Equal(40, finding.X);
+    }
+
     private static TextBlock Detach(TextBlock text)
     {
         ((Panel)text.Parent!).Children.Clear();
