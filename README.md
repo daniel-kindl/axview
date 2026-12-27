@@ -69,7 +69,7 @@ The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ```text
 axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
-       [--size <Fit|Phone|Tablet|Desktop|WxH>] [--theme <Default|Light|Dark>] [--fit-content] [--check]]
+       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--fit-content] [--check]]
 ```
 
 | Command | Result |
@@ -212,7 +212,7 @@ axview Views/MainView.axaml --snapshot main.png --size Phone,Tablet --theme Ligh
 - `--snapshot` puts the size and the theme in each file name: `main.Phone-Light.png`, `main.Phone-Dark.png`, `main.Tablet-Light.png`, and `main.Tablet-Dark.png`. The files of `--tree` and `--report` get the same names.
 - `--snapshot-all shots` writes a folder for each combination, for example `shots/Phone-Dark`. Each folder has its own `summary.txt` and control gallery.
 - The standard error has the line `axview: variant Phone-Dark` before the results of that combination.
-- A failure in one combination does not stop the others. The exit code is 1 for a render error in one of them, else 6 for a [layout problem](#layout-check).
+- A failure in one combination does not stop the others. Only an error on a background thread of the app stops the run. The exit code is 1 for a render error in one of them, else 6 for a [layout problem](#layout-check).
 
 ### Layout check
 

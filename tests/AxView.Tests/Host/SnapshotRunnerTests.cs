@@ -123,6 +123,43 @@ public sealed class SnapshotRunnerTests
     }
 
     [AvaloniaFact]
+    public async Task RunAsync_VariantsOfABrokenView_GivesRenderFailedAndReportsEachVariantAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Broken.axaml", "<TextBlock");
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = Path.Combine(dir.Path, "broken.png"),
+            ReportPath = Path.Combine(dir.Path, "report.json"),
+            Variants = "Light,Dark",
+        };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        foreach (string variant in new[] { "Light", "Dark" })
+        {
+            string report = await File.ReadAllTextAsync(Path.Combine(dir.Path, $"report.{variant}.json"));
+            Assert.Contains("RenderFailed", report, StringComparison.Ordinal);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_VariantsWithAnUnknownViewModel_GivesBadArgumentsAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = Path.Combine(dir.Path, "hello.png"),
+            ViewModelName = "Ui.NoSuchViewModel",
+            Variants = "Light,Dark",
+        };
+
+        Assert.Equal(ExitReason.BadArguments, await Runner(dir).RunAsync(options));
+    }
+
+    [AvaloniaFact]
     public async Task RunAsync_SnapshotAllWithVariants_WritesAFolderForEachVariantAsync()
     {
         using TempDir dir = new();

@@ -358,9 +358,10 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     // Gives the error of the snapshot, or null for a good snapshot.
     private async Task<string?> SaveAsync(SnapshotWindow window, string png, HostOptions options, string? treePath = null)
     {
-        Prepare(window, png, options);
         try
         {
+            // A theme change runs the code of the view.
+            Prepare(window, png, options);
             window.Show();
             await SettleAsync();
             SaveAndCheck(window, png, options);
