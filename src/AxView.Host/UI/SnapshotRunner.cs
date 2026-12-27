@@ -34,6 +34,11 @@ namespace AxView.Host.UI;
 /// <code>
 /// FAIL  (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
 /// </code>
+/// With <see cref="HostOptions.ChecksLayout"/>, each layout problem has its own line below the line of its file:
+/// <code>
+/// check  Views/Main.axaml    CutText    TextBlock#lblTitle    0,0 20x19    Hello    A part of the text does not show.
+/// </code>
+/// The gallery has no check. A layout problem gives <see cref="ExitReason.ChecksFailed"/>, if all snapshots are good.
 /// A skipped file has no PNG, and does not make the run fail. See <see cref="SnapshotSkip"/>.
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
@@ -110,15 +115,31 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         SnapshotWindow window = new(renderer, options.AxamlPath, createTarget(), viewModelType);
         TimeSpan loadTime = loadWatch.Elapsed;
         string? error = await SaveAsync(window, png, options, options.TreePath);
-        ExitReason reason = error is null ? ExitReason.Ok : ExitReason.RenderFailed;
+        ExitReason reason = ReasonOf(error is null, window.Findings is { Count: > 0 });
         if (error is not null)
         {
             await Console.Error.WriteLineAsync($"axview: error: {error}");
         }
 
+        foreach (LayoutFinding finding in window.Findings ?? [])
+        {
+            await Console.Error.WriteLineAsync($"axview: check: {finding.ToLine()}");
+        }
+
         XamlLocation? location = error is null ? null : window.ErrorLocation;
-        SaveReport(options, SnapshotReport.Create(options.AxamlPath, reason, loadTime, error, location, log.Entries));
+        SaveReport(options, SnapshotReport.Create(options.AxamlPath, reason, loadTime, error, location, log.Entries, window.Findings));
         return reason;
+    }
+
+    // A render error is worse than a layout problem.
+    private static ExitReason ReasonOf(bool isGood, bool hasFindings)
+    {
+        if (!isGood)
+        {
+            return ExitReason.RenderFailed;
+        }
+
+        return hasFindings ? ExitReason.ChecksFailed : ExitReason.Ok;
     }
 
     private static void SaveReport(HostOptions options, SnapshotReport report)
@@ -149,11 +170,12 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         // The window of the gallery is without others. Thus it tells the size that the screen allows, before the first batch.
         string? galleryError = await SaveGalleryAsync(Path.Combine(outputDirectory, GalleryFileName), options);
         Dictionary<string, string?> errors = [];
+        Dictionary<string, IReadOnlyList<LayoutFinding>> findings = [];
         List<(string Name, string Error)> lostErrors = [];
         foreach (string[] files in catalog.Where(file => !skipReasons.ContainsKey(file)).Chunk(BatchSize))
         {
             string[] pngs = [.. files.Select(file => Path.Combine(outputDirectory, Path.ChangeExtension(NameOf(file), ".png")))];
-            (IReadOnlyList<string?> batchErrors, string? lostError) = await SaveBatchAsync(files, pngs, options);
+            (IReadOnlyList<string?> batchErrors, string? lostError) = await SaveBatchAsync(files, pngs, options, findings);
             for (int i = 0; i < files.Length; i++)
             {
                 errors[files[i]] = batchErrors[i];
@@ -174,6 +196,10 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             else
             {
                 isGood &= AddSummaryLine(summary, NameOf(file), errors[file]);
+                foreach (LayoutFinding finding in findings.GetValueOrDefault(file, []))
+                {
+                    _ = summary.AppendLine(CultureInfo.InvariantCulture, $"check\t{NameOf(file)}\t{finding.ToLine()}");
+                }
             }
         }
 
@@ -187,7 +213,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         string summaryText = summary.ToString();
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, SummaryFileName), summaryText);
         await Console.Error.WriteAsync(summaryText);
-        return isGood ? ExitReason.Ok : ExitReason.RenderFailed;
+        return ReasonOf(isGood, findings.Values.Any(found => found.Count > 0));
     }
 
     // Gives the error of the gallery, or null for a good snapshot. The gallery runs code of the app, and can fail in each step.
@@ -215,7 +241,9 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
 
     // Gives the error of each file, or null for a good snapshot. The lost error occurred in the batch, but in no single snapshot.
     // For example, only the first load of a view throws it. No file can then be named.
-    private async Task<(IReadOnlyList<string?> Errors, string? LostError)> SaveBatchAsync(string[] files, string[] pngs, HostOptions options)
+    // The findings get the layout problems of each file.
+    private async Task<(IReadOnlyList<string?> Errors, string? LostError)> SaveBatchAsync(
+        string[] files, string[] pngs, HostOptions options, Dictionary<string, IReadOnlyList<LayoutFinding>> findings)
     {
         List<SnapshotWindow> windows = [];
         string?[] errors = new string?[files.Length];
@@ -235,7 +263,8 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             await SettleAsync();
             for (int i = 0; i < files.Length; i++)
             {
-                windows[i].Save(pngs[i]);
+                SaveAndCheck(windows[i], pngs[i], options);
+                findings[files[i]] = windows[i].Findings ?? [];
             }
 
             // Each open window gets each dispatcher error. Thus the batch cannot tell which file caused it.
@@ -262,6 +291,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             {
                 SnapshotWindow window = new(renderer, files[i], createTarget());
                 errors[i] = await SaveAsync(window, pngs[i], options);
+                findings[files[i]] = window.Findings ?? [];
                 singleSize = window.SavedSize ?? singleSize;
             }
         }
@@ -276,6 +306,16 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         window.FitsContent = options.FitsContent;
         window.ShowTheme(options.Theme ?? PreviewTheme.Default);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(png))!);
+    }
+
+    // The check needs the layout of the PNG.
+    private static void SaveAndCheck(SnapshotWindow window, string png, HostOptions options)
+    {
+        window.Save(png);
+        if (options.ChecksLayout)
+        {
+            window.CheckLayout();
+        }
     }
 
     // The jobs of the open windows can take longer than the delay. Thus also wait until the dispatcher did them.
@@ -294,7 +334,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         {
             window.Show();
             await SettleAsync();
-            window.Save(png);
+            SaveAndCheck(window, png, options);
             if (treePath is not null && window.View is Control view)
             {
                 // The bounds need the layout of the PNG, and the window must still be open.

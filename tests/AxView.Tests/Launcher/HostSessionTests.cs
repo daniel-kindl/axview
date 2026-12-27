@@ -71,7 +71,7 @@ public sealed class HostSessionTests
         hosts.Enqueue(ExitReason.Ok);
         PreviewSize size = new(PreviewSizePreset.Custom, 500, 300);
 
-        _ = await Session(hosts).RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png", Size: size, Theme: PreviewTheme.Dark, TreePath: "tree.json", ReportPath: "report.json", FitsContent: true));
+        _ = await Session(hosts).RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png", Size: size, Theme: PreviewTheme.Dark, TreePath: "tree.json", ReportPath: "report.json", FitsContent: true, ChecksLayout: true));
 
         HostOptions options = Assert.Single(hosts.Runs);
         Assert.Equal(size, options.Size);
@@ -79,6 +79,7 @@ public sealed class HostSessionTests
         Assert.Equal("tree.json", options.TreePath);
         Assert.Equal("report.json", options.ReportPath);
         Assert.True(options.FitsContent);
+        Assert.True(options.ChecksLayout);
     }
 
     [Fact]

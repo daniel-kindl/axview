@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- `--check` looks for layout problems in a snapshot: cut text, elements outside the view, overlapping texts, low contrast, and small targets. The exit code is 6 when it finds one.
+
 ### Fixed
 
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.

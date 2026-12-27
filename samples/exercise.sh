@@ -8,12 +8,13 @@ axview="$samples/../src/AxView/bin/Debug/net10.0/axview.dll"
 output="${1:-$samples/../artifacts/exercise}"
 broken="$samples/Library/Broken.cs"
 log="$output/last.log"
+errors="$output/last-errors.log"
 trap 'rm -f "$broken"' EXIT
 rm -f "$broken"
 
 fail() {
   echo "FAIL $1"
-  cat "$log"
+  cat "$log" "$errors"
   exit 1
 }
 
@@ -22,7 +23,7 @@ expect() {
   local code="$1" name="$2" files="$3" actual=0 file
   shift 3
   for file in $files; do rm -f "$output/$file"; done
-  dotnet "$axview" "$@" > "$log" 2>&1 || actual=$?
+  dotnet "$axview" "$@" > "$log" 2> "$errors" || actual=$?
   if [ "$actual" != "$code" ]; then fail "$name: exit code $actual, not $code"; fi
   for file in $files; do
     if [ ! -s "$output/$file" ]; then fail "$name: no $file"; fi
@@ -46,6 +47,10 @@ expect 0 "all views and the gallery" "$all" "$app" --snapshot-all "$output/all"
 expect 0 "one view on Avalonia 11" main11.png \
   "$app" --output "$output/obj/avalonia11/bin/Sample.App/debug" --snapshot "$output/main11.png"
 expect 0 "a library without an app" card.png "$library" --snapshot "$output/card.png"
+expect 0 "a layout check of a good view" checked.png "$app" --snapshot "$output/checked.png" --check
+expect 6 "a layout check of a view that is too wide" narrow.png \
+  "$samples/App/Views/FormView.axaml" --snapshot "$output/narrow.png" --size 200x300 --check
+grep -q "^axview: check: OutsideView" "$errors" || fail "a layout check: no problem on the standard error"
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"

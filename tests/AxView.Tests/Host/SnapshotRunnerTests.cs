@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
@@ -21,6 +22,99 @@ namespace AxView.Tests.Host;
 public sealed class SnapshotRunnerTests
 {
     private const string AvaloniaXmlns = "xmlns=\"https://github.com/avaloniaui\"";
+
+    private const string CutTextView =
+        $"""<TextBlock {AvaloniaXmlns} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="lblCut" Width="20" Text="A long text" />""";
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithACheckOfABadLayout_GivesChecksFailedAndWritesTheFindingsAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Cut.axaml", CutTextView);
+        string png = Path.Combine(dir.Path, "cut.png");
+        string report = Path.Combine(dir.Path, "report.json");
+        HostOptions options = Options(dir, file) with { SnapshotPath = png, ReportPath = report, ChecksLayout = true };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.ChecksFailed, reason);
+        Assert.True(File.Exists(png));
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(report));
+        Assert.Equal("ChecksFailed", document.RootElement.GetProperty("ExitReason").GetString());
+        JsonElement finding = Assert.Single(document.RootElement.GetProperty("Findings").EnumerateArray());
+        Assert.Equal("CutText", finding.GetProperty("Rule").GetString());
+        Assert.Equal("TextBlock#lblCut", finding.GetProperty("Element").GetString());
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotOfABadLayoutWithoutACheck_GivesOkAndNoFindingsAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Cut.axaml", CutTextView);
+
+        JsonElement report = await SaveReportAsync(dir, file, ExitReason.Ok);
+
+        Assert.False(report.TryGetProperty("Findings", out _));
+    }
+
+    // The preview size is the limit, also when the view asks for more.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithACheckAndASize_FindsWhatDoesNotFitTheSizeAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write(
+            "Views/Wide.axaml",
+            $"""<Canvas {AvaloniaXmlns}><Button Canvas.Left="450" Width="100" Height="40" /></Canvas>""");
+        HostOptions options = Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "wide.png"), ChecksLayout = true };
+
+        ExitReason fit = await Runner(dir).RunAsync(options);
+        ExitReason small = await Runner(dir).RunAsync(options with { Size = PreviewSize.Parse("500x300") });
+
+        Assert.Equal(ExitReason.Ok, fit);
+        Assert.Equal(ExitReason.ChecksFailed, small);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithACheck_WritesALineForEachFindingBelowItsFileAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Cut.axaml", CutTextView);
+        _ = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output, ChecksLayout = true });
+
+        Assert.Equal(ExitReason.ChecksFailed, reason);
+        string[] summary = await File.ReadAllLinesAsync(Path.Combine(output, "summary.txt"));
+        Assert.Equal("ok\tViews/Cut.axaml", summary[0]);
+        Assert.StartsWith("check\tViews/Cut.axaml\tCutText\tTextBlock#lblCut", summary[1], StringComparison.Ordinal);
+        Assert.Equal(["ok\tViews/Hello.axaml", "ok\t(control gallery)"], summary[2..]);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithACheckAndABrokenFile_GivesRenderFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Broken.axaml", "<TextBlock");
+        _ = dir.Write("Views/Cut.axaml", CutTextView);
+        HostOptions options = Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "out"), ChecksLayout = true };
+
+        Assert.Equal(ExitReason.RenderFailed, await Runner(dir).RunAsync(options));
+    }
+
+    // The view has no background. The background comes from the window theme of the app.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithACheckOfAFaintText_GivesChecksFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Faint.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Faint" Foreground="#80808080" />""");
+        HostOptions options = Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "faint.png"), ChecksLayout = true };
+        AppStylesCopy styles = AppStylesCopy.None;
+        styles.Styles.Add(new FluentTheme());
+        SnapshotRunner runner = new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => styles, TimeSpan.Zero);
+
+        Assert.Equal(ExitReason.ChecksFailed, await runner.RunAsync(options));
+    }
 
     [AvaloniaFact]
     public async Task RunAsync_Snapshot_WritesThePngOfTheFileAsync()

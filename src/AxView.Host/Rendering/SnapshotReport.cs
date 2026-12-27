@@ -18,6 +18,9 @@ namespace AxView.Host.Rendering;
 ///   "Column": 3,
 ///   "Log": [
 ///     { "Level": "Warning", "Area": "Binding", "Source": "TextBlock#lblTitle", "Message": "An error occurred binding ..." }
+///   ],
+///   "Findings": [
+///     { "Rule": "CutText", "Element": "TextBlock#lblTitle", "Text": "Hello", "X": 0, "Y": 0, "Width": 20, "Height": 19, "Message": "..." }
 ///   ]
 /// }
 /// </code>
@@ -29,6 +32,7 @@ namespace AxView.Host.Rendering;
 /// <param name="Line">The line of the error in the AXAML file, or null when it is not known.</param>
 /// <param name="Column">The column of the error in the AXAML file, or null when it is not known.</param>
 /// <param name="Log">The Avalonia log events of level Warning and higher, for example binding errors.</param>
+/// <param name="Findings">The layout problems, or null when the run does not check the layout.</param>
 internal sealed record SnapshotReport(
     string File,
     ExitReason ExitReason,
@@ -36,7 +40,8 @@ internal sealed record SnapshotReport(
     string? Error,
     int? Line,
     int? Column,
-    IReadOnlyList<LogEntry> Log)
+    IReadOnlyList<LogEntry> Log,
+    IReadOnlyList<LayoutFinding>? Findings)
 {
     private const int TimeDecimals = 1;
 
@@ -54,9 +59,16 @@ internal sealed record SnapshotReport(
     /// <param name="error">The error of the snapshot, or null.</param>
     /// <param name="location">The place of the error in the AXAML file, or null.</param>
     /// <param name="log">The log events of the snapshot.</param>
+    /// <param name="findings">The layout problems, or null when the run does not check the layout.</param>
     public static SnapshotReport Create(
-        string file, ExitReason exitReason, TimeSpan loadTime, string? error, XamlLocation? location, IReadOnlyList<LogEntry> log) =>
-        new(file, exitReason, Math.Round(loadTime.TotalMilliseconds, TimeDecimals), error, location?.Line, location?.Column, log);
+        string file,
+        ExitReason exitReason,
+        TimeSpan loadTime,
+        string? error,
+        XamlLocation? location,
+        IReadOnlyList<LogEntry> log,
+        IReadOnlyList<LayoutFinding>? findings = null) =>
+        new(file, exitReason, Math.Round(loadTime.TotalMilliseconds, TimeDecimals), error, location?.Line, location?.Column, log, findings);
 
     /// <summary>Writes the report to a JSON file. Makes the folder if necessary.</summary>
     public void Save(string path)
