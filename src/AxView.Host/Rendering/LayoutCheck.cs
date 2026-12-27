@@ -58,7 +58,9 @@ internal sealed class LayoutCheck
     {
         this.scope = scope;
         this.view = view;
-        viewOrigin = view.TranslatePoint(default, scope) ?? default;
+
+        // A right-to-left view has its own origin at the right. The findings count from the left of the picture.
+        viewOrigin = view.TransformToVisual(scope) is Matrix transform ? new Rect(view.Bounds.Size).TransformToAABB(transform).TopLeft : default;
     }
 
     /// <summary>Checks a view that has its layout.</summary>

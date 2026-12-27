@@ -97,6 +97,20 @@ public sealed class HostSessionTests
     }
 
     [Fact]
+    public async Task RunAsync_GivesTheCultureToTheHostAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+
+        _ = await Session(hosts).RunAsync(view, null, _ => { }, new SnapshotRequest("shot.png", Culture: "cs-CZ"));
+
+        Assert.Equal("cs-CZ", Assert.Single(hosts.Runs).Culture);
+    }
+
+    [Fact]
     public async Task RunAsync_StartsANewHostForTheFileOfTheHandOffAsync()
     {
         using TempDir dir = new();

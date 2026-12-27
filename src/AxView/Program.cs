@@ -13,7 +13,7 @@ internal static class Program
 {
     private const string Usage =
         "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
-        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--fit-content] [--check]]";
+        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check]]";
 
     [STAThread]
     public static int Main(string[] args)
@@ -25,6 +25,7 @@ internal static class Program
         string? viewModel = null;
         string? sizeText = null;
         string? themeText = null;
+        string? cultureText = null;
         string? tree = null;
         string? report = null;
         bool fitsContent = false;
@@ -50,6 +51,9 @@ internal static class Program
                     break;
                 case "--theme" when HasValue(args, i):
                     themeText = args[++i];
+                    break;
+                case "--culture" when HasValue(args, i):
+                    cultureText = args[++i];
                     break;
                 case "--tree" when HasValue(args, i):
                     tree = Path.GetFullPath(args[++i]);
@@ -79,11 +83,11 @@ internal static class Program
         SnapshotRequest request;
         try
         {
-            IReadOnlyList<SnapshotVariant> variants = SnapshotVariant.Combine(sizeText, themeText);
+            IReadOnlyList<SnapshotVariant> variants = SnapshotVariant.Combine(sizeText, themeText, cultureText);
             SnapshotVariant? single = variants.Count == 1 ? variants[0] : null;
             string? list = single is null ? SnapshotVariant.ToArgument(variants) : null;
             request = new SnapshotRequest(
-                snapshot, snapshotAll, viewModel, single?.Size, single?.Theme, tree, report, fitsContent, checksLayout, list);
+                snapshot, snapshotAll, viewModel, single?.Size, single?.Theme, tree, report, fitsContent, checksLayout, list, single?.Culture);
             HostOptions.ValidateMode(request);
         }
         catch (ArgumentException ex)
