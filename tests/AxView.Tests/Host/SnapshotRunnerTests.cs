@@ -144,6 +144,23 @@ public sealed class SnapshotRunnerTests
         }
     }
 
+    // A file has the name of the folder that the first variant needs.
+    [AvaloniaFact]
+    public async Task RunAsync_AVariantThatCannotPrepareItsSnapshot_DoesNotStopTheNextOneAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+        _ = dir.Write("out/Light/Views");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output, Variants = "Light,Dark" });
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        string summary = await File.ReadAllTextAsync(Path.Combine(output, "Light", "summary.txt"));
+        Assert.StartsWith("FAIL\tViews/Hello.axaml", summary, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(output, "Dark", "Views", "Hello.png")));
+    }
+
     [AvaloniaFact]
     public async Task RunAsync_VariantsWithAnUnknownViewModel_GivesBadArgumentsAsync()
     {
