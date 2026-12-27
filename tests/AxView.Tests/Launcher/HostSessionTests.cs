@@ -321,6 +321,40 @@ public sealed class HostSessionTests
     }
 
     [Fact]
+    public async Task RunAsync_BuildsTheAppWhenATranslationIsNewerThanTheOutputAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/Texts.cs.resx"), DateTime.UtcNow.AddHours(1));
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new();
+
+        _ = await Session(hosts, builder).RunAsync(view, outputDir: null, _ => { });
+
+        _ = Assert.Single(builder.Builds);
+    }
+
+    // The build after a change of a translation writes only the resource assembly of the culture.
+    [Fact]
+    public async Task RunAsync_StartsTheFirstHostWithoutABuildWhenTheResourceAssemblyIsNewerThanTheCodeAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/MainViewModel.cs"), DateTime.UtcNow.AddHours(1));
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/bin/Debug/net9.0/cs/Ui.resources.dll"), DateTime.UtcNow.AddHours(2));
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new();
+
+        _ = await Session(hosts, builder).RunAsync(view, outputDir: null, _ => { });
+
+        Assert.Empty(builder.Builds);
+    }
+
+    [Fact]
     public async Task RunAsync_StartsTheFirstHostWithoutABuildWhenTheOutputIsGivenAsync()
     {
         using TempDir dir = new();

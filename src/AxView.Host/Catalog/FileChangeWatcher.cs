@@ -61,7 +61,7 @@ internal sealed class FileChangeWatcher : IDisposable
             changed);
     }
 
-    /// <summary>Watches the C# files of a project. See <see cref="ProjectSources.IsCodeFile"/>.</summary>
+    /// <summary>Watches the code files of a project. See <see cref="ProjectSources.IsCodeFile"/>.</summary>
     /// <param name="projectDirectory">The folder of the project.</param>
     /// <param name="changed">Called on the UI thread after one or more code files change.</param>
     public static FileChangeWatcher ForCodeFiles(string projectDirectory, Action changed)

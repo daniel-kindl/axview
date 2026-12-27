@@ -19,7 +19,7 @@ namespace AxView.Protocol;
 /// </param>
 /// <param name="SettingsFile">If set, the host reads and writes its window, theme, and preview size in this <see cref="Settings"/> file.</param>
 /// <param name="AppProjectDirectory">
-/// The folder of the app project, if it is not the project folder. A change of its C# files also starts a rebuild.
+/// The folder of the app project, if it is not the project folder. A change of its code files also starts a rebuild.
 /// </param>
 /// <param name="SnapshotAllDirectory">
 /// If set, the host saves one PNG for each AXAML file of the project, and a summary file, in this folder. Then it exits.
@@ -29,7 +29,7 @@ namespace AxView.Protocol;
 /// </param>
 /// <param name="ReferencedProjects">
 /// If set, the folders of the projects that the view project and the app project reference. They are in one list, with
-/// <see cref="Path.PathSeparator"/> between them. A change of their C# files also starts a rebuild.
+/// <see cref="Path.PathSeparator"/> between them. A change of their code files also starts a rebuild.
 /// </param>
 /// <param name="ChromeThemePath">If set, the Simple theme assembly for the chrome. The launcher sets it when the app ships no theme.</param>
 /// <param name="Size">If set, the size of each snapshot. <see cref="PreviewSize.Parse"/> reads the value.</param>

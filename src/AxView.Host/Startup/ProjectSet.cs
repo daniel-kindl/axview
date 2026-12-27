@@ -39,7 +39,7 @@ internal sealed class ProjectSet
     /// <summary>Gets the assembly of the target app. Null when the options name none, or when it does not load.</summary>
     public Assembly? AppAssembly { get; }
 
-    /// <summary>Gets the folders whose C# files start a rebuild: the view project, the app project, and the referenced projects.</summary>
+    /// <summary>Gets the folders whose code files start a rebuild: the view project, the app project, and the referenced projects.</summary>
     public IReadOnlyList<string> CodeDirectories { get; }
 
     /// <summary>Loads the assemblies of the projects that the options name.</summary>

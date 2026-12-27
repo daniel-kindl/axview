@@ -13,7 +13,7 @@ namespace AxView.Host.Rendering;
 /// <item><description>The catalog of the project files.</description></item>
 /// <item><description>The live preview of the shown file, with its ViewModel. Each file keeps its own ViewModel.</description></item>
 /// <item><description>The include reload of the app styles and of the shown file.</description></item>
-/// <item><description>The rebuild watch of the C# files.</description></item>
+/// <item><description>The rebuild watch of the code files.</description></item>
 /// </list>
 /// Only the launcher can build the app or open another project. Thus a rebuild or a project switch gives a
 /// <see cref="StopRequested"/> event after the preview saved the hand-off. The owner stops the host.

@@ -12,6 +12,7 @@ public sealed class ProjectSourcesTests
     [Theory]
     [InlineData("MainViewModel.cs")]
     [InlineData("Views/MainView.axaml.cs")]
+    [InlineData("Texts.cs.resx")]
     public void IsCodeFile_AcceptsACodeFileOfTheProject(string relativePath) =>
         Assert.True(ProjectSources.IsCodeFile(project, Path.Combine(project, relativePath)));
 
