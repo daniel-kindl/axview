@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -122,20 +123,34 @@ internal sealed class PreviewStage : Panel
     // The root elements of the view are the only child of their parent. The first element with more children ends the search.
     private double FindNeededWidth()
     {
-        double width = 0;
+        double needed = 0;
+        double around = 0;
         Visual? current = preview;
         while (current is not null)
         {
             if (current is Layoutable element)
             {
+                around += WidthOf(element.Margin);
                 double own = double.IsNaN(element.Width) ? element.MinWidth : Math.Max(element.Width, element.MinWidth);
-                width = Math.Max(width, own + element.Margin.Left + element.Margin.Right);
+                needed = Math.Max(needed, own + around);
+                around += InsetOf(element);
             }
 
             Visual[] children = [.. current.GetVisualChildren()];
             current = children.Length == 1 ? children[0] : null;
         }
 
-        return width;
+        return needed;
     }
+
+    // A control with a template gives its padding to a border or a presenter in the template.
+    private static double InsetOf(Layoutable element) => element switch
+    {
+        Border border => WidthOf(border.Padding) + WidthOf(border.BorderThickness),
+        Decorator decorator => WidthOf(decorator.Padding),
+        ContentPresenter presenter => WidthOf(presenter.Padding) + WidthOf(presenter.BorderThickness),
+        _ => 0,
+    };
+
+    private static double WidthOf(Thickness thickness) => thickness.Left + thickness.Right;
 }
