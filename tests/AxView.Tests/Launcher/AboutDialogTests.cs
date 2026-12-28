@@ -24,11 +24,11 @@ public sealed class AboutDialogTests
     }
 
     [AvaloniaFact]
-    public void PickerWindow_HasAnAboutButton()
+    public void LauncherWindow_HasAnAboutButton()
     {
         using TempDir dir = new();
 
-        PickerWindow window = new(new RecentFiles(Path.Combine(dir.Path, "settings.json")));
+        LauncherWindow window = new(new RecentFiles(Path.Combine(dir.Path, "settings.json")));
 
         Assert.Contains(window.GetLogicalDescendants().OfType<Button>(), b => Equals(ToolTip.GetTip(b), "About AxView"));
     }

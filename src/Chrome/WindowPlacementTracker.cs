@@ -4,7 +4,7 @@ using Avalonia.Threading;
 
 using AxView.Protocol;
 
-namespace AxView.Host.UI;
+namespace AxView.Chrome;
 
 /// <summary>
 /// Remembers the state and the normal bounds of a window.

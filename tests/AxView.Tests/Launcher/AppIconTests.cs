@@ -57,11 +57,11 @@ public sealed class AppIconTests
     }
 
     [AvaloniaFact]
-    public void PickerWindow_AndAboutDialog_HaveTheIcon()
+    public void LauncherWindow_AndAboutDialog_HaveTheIcon()
     {
         using TempDir dir = new();
 
-        PickerWindow picker = new(new RecentFiles(Path.Combine(dir.Path, "settings.json")));
+        LauncherWindow picker = new(new RecentFiles(Path.Combine(dir.Path, "settings.json")));
         AboutDialog about = new(new AboutInfo("1.0.0", new DateOnly(2026, 10, 2), "11.3.22"));
 
         Assert.Same(AppIcon.Get(), picker.Icon);

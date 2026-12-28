@@ -116,6 +116,55 @@ public sealed class WindowHandOverTests
     }
 
     [Fact]
+    public async Task RunAsync_KeepsTheBuildWindow_UntilTheFirstPreviewShowsAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        FakeBuildDisplay display = new();
+        WindowHandOver handOver = new(hosts.Create, display);
+        handOver.Show("Desktop").Dispose();
+
+        Task<int> run = handOver.RunAsync(target, options);
+        FakeWindowHost first = await hosts.NextAsync();
+        bool isClosedTooEarly = display.IsClosed;
+        first.Send(HostMessageKind.Shown);
+        first.HandOff(ExitReason.Rebuild);
+        _ = await run.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+
+        Assert.False(isClosedTooEarly);
+        Assert.True(display.IsClosed);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheUserClosedTheBuildWindow_StartsNoHostAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay { Closed = new CancellationToken(canceled: true) });
+
+        int exitCode = await handOver.RunAsync(target, options).WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exitCode);
+        Assert.Empty(hosts.Hosts);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheUserClosesTheBuildWindowBeforeThePreviewShows_StopsTheHostAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        using CancellationTokenSource closed = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay { Closed = closed.Token });
+        Task<int> run = handOver.RunAsync(target, options);
+        FakeWindowHost host = await hosts.NextAsync();
+
+        await closed.CancelAsync();
+        await CanceledAsync(host.Stop);
+        bool isEndedTooEarly = run.IsCompleted;
+        host.Exit.SetCanceled(host.Stop);
+
+        Assert.False(isEndedTooEarly);
+        Assert.Equal(0, await run.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task RunAsync_WhenTheNextWindowDoesNotReport_ClosesTheOldWindowAsync()
     {
         using FakeWindowHosts hosts = new();
@@ -131,6 +180,39 @@ public sealed class WindowHandOverTests
         Assert.False(second.IsCompleted);
         next.Exit.SetResult(0);
         Assert.Equal(0, await second.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheFirstWindowDoesNotReport_KeepsTheBuildWindowAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        FakeBuildDisplay display = new();
+        WindowHandOver handOver = new(hosts.Create, display) { ShowLimit = TimeSpan.FromMilliseconds(50) };
+
+        Task<int> run = handOver.RunAsync(target, options);
+        FakeWindowHost first = await hosts.NextAsync();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        bool isClosedTooEarly = display.IsClosed;
+        first.Exit.SetResult(0);
+        _ = await run.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+
+        Assert.False(isClosedTooEarly);
+        Assert.True(display.IsClosed);
+    }
+
+    [Fact]
+    public async Task Closed_WhenTheUserClosesTheWindowBeforeTheNextHost_IsCanceledAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+        CancellationToken closed = handOver.Closed;
+        bool isClosedTooEarly = closed.IsCancellationRequested;
+
+        first.Exit.SetResult(0);
+
+        Assert.False(isClosedTooEarly);
+        await CanceledAsync(closed);
     }
 
     [Fact]

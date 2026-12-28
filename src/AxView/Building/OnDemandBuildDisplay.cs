@@ -5,8 +5,31 @@ namespace AxView.Building;
 /// <param name="display">The display that needs the UI thread.</param>
 internal sealed class OnDemandBuildDisplay(OnDemandUi ui, IBuildDisplay display) : IBuildDisplay
 {
+    private bool isShown;
+
     /// <inheritdoc />
-    public IBuildProgress Show(string appName) => new Progress(ui, ui.Invoke(() => display.Show(appName)));
+    public CancellationToken Closed => display.Closed;
+
+    /// <inheritdoc />
+    public IBuildProgress Show(string appName)
+    {
+        isShown = true;
+        return new Progress(ui, ui.Invoke(() => display.Show(appName)));
+    }
+
+    /// <inheritdoc />
+    public void CloseWindow()
+    {
+        // Without a build, the UI does not run.
+        if (isShown)
+        {
+            _ = ui.Invoke(() =>
+            {
+                display.CloseWindow();
+                return true;
+            });
+        }
+    }
 
     private sealed class Progress(OnDemandUi ui, IBuildProgress progress) : IBuildProgress
     {

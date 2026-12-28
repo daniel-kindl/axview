@@ -57,11 +57,11 @@ public sealed class ChromeStyleTests
     }
 
     [AvaloniaFact]
-    public void PickerWindow_TakesEachBrushFromTheChromeStyle()
+    public void LauncherWindow_TakesEachBrushFromTheChromeStyle()
     {
         using TempDir dir = new();
 
-        Picker.PickerWindow window = new(new Picker.RecentFiles(Path.Combine(dir.Path, "settings.json")))
+        Picker.LauncherWindow window = new(new Picker.RecentFiles(Path.Combine(dir.Path, "settings.json")))
         {
             RequestedThemeVariant = ThemeVariant.Dark,
         };

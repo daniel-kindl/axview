@@ -20,6 +20,7 @@ internal sealed class RunningHost
     private readonly TaskCompletionSource<string> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource buildCancellation = new();
     private readonly CancellationTokenSource processStop = new();
+    private readonly CancellationTokenSource closed = new();
     private readonly NamedPipeServerStream pipe;
     private readonly HostChannel channel;
 
@@ -42,6 +43,9 @@ internal sealed class RunningHost
 
     /// <summary>Gets the task that ends with the exit reason when the host wrote a <see cref="HandOff"/> and keeps its window open.</summary>
     public Task<int> HandedOff => handedOff.Task;
+
+    /// <summary>Gets the token that ends the work for the next host, because this host is gone.</summary>
+    public CancellationToken Closed => closed.Token;
 
     /// <summary>Shows a build in the window of the host.</summary>
     /// <returns>The progress. The user cancels the build with a button, or closes the window.</returns>
@@ -95,6 +99,7 @@ internal sealed class RunningHost
         finally
         {
             // The user closed the window, or the host failed. A build for it has no use.
+            await closed.CancelAsync();
             await buildCancellation.CancelAsync();
             channel.Dispose();
         }

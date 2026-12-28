@@ -13,7 +13,7 @@ internal sealed class PickerApp : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new PickerWindow(RecentFiles.ForCurrentUser());
+            desktop.MainWindow = new LauncherWindow(RecentFiles.ForCurrentUser());
         }
 
         base.OnFrameworkInitializationCompleted();

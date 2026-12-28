@@ -74,41 +74,45 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void PickerWindow_WithRecentFiles(ChromeLook look)
+    public void LauncherWindow_WithRecentFiles(ChromeLook look)
     {
         using TempDir dir = new();
         RecentFiles recent = new(Path.Combine(dir.Path, "settings.json"));
         recent.Add(dir.Write("Desktop/Views/SettingsView.axaml"));
         recent.Add(dir.Write("Desktop/Views/MainView.axaml"));
 
-        AssertSaved(() => new PickerWindow(recent), "picker-recent", look);
+        AssertSaved(() => new LauncherWindow(recent), "start-recent", look);
     }
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void PickerWindow_WithNoRecentFiles(ChromeLook look)
+    public void LauncherWindow_WithNoRecentFiles(ChromeLook look)
     {
         using TempDir dir = new();
         RecentFiles recent = new(Path.Combine(dir.Path, "settings.json"));
 
-        AssertSaved(() => new PickerWindow(recent), "picker-empty", look);
+        AssertSaved(() => new LauncherWindow(recent), "start-empty", look);
     }
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void PickerWindow_WithAnError(ChromeLook look)
+    public void LauncherWindow_WithAnError(ChromeLook look)
     {
         using TempDir dir = new();
         RecentFiles recent = new(Path.Combine(dir.Path, "settings.json"));
         recent.Add(dir.Write("Desktop/Views/MainView.axaml"));
 
-        AssertSaved(() => CreatePickerWithError(recent), "picker-error", look);
+        AssertSaved(() => CreateStartWithError(recent), "start-error", look);
     }
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void BuildWindow_WithABuildLine(ChromeLook look) =>
-        AssertSaved(() => CreateBuildWindow("  Desktop -> /work/Desktop/bin/Debug/net8.0/Desktop.dll"), "build", look);
+    public void LauncherWindow_DuringABuild(ChromeLook look)
+    {
+        using TempDir dir = new();
+        LauncherWindow window = null!;
+        AssertSaved(() => window = new LauncherWindow(new RecentFiles(Path.Combine(dir.Path, "settings.json"))), "build", look, _ => ShowBuild(window));
+    }
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
@@ -170,18 +174,20 @@ public sealed class ChromeShotTests
         AssertSaved(() => new PreviewWindow(options, projects, [], DesignServices.None, appStyles, launcher), name, look, prepare);
     }
 
-    private static PickerWindow CreatePickerWithError(RecentFiles recent)
+    private static LauncherWindow CreateStartWithError(RecentFiles recent)
     {
-        PickerWindow window = new(recent);
+        LauncherWindow window = new(recent);
         window.ShowMessage("The preview stopped with exit code 3. See the console output.");
         return window;
     }
 
-    private static BuildWindow CreateBuildWindow(string buildLine)
+    private static void ShowBuild(LauncherWindow window)
     {
-        BuildWindow window = new("Desktop");
-        window.Report(buildLine);
-        return window;
+        BuildPage build = window.ShowBuild("Desktop");
+        build.Report("  Core -> /work/Core/bin/Debug/net8.0/Core.dll");
+        build.Report("  Desktop -> /work/Desktop/bin/Debug/net8.0/Desktop.dll");
+        build.Dispose();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static void SelectAnElement(Window window)

@@ -5,7 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 
-using host::AxView.Host.UI;
+using host::AxView.Chrome;
 using host::AxView.Protocol;
 
 namespace AxView.Tests.Host;

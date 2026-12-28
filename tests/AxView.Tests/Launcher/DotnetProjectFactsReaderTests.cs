@@ -57,11 +57,40 @@ public sealed class DotnetProjectFactsReaderTests
             </Project>
             """);
 
-        ProjectFacts facts = await new DotnetProjectFactsReader().ReadAsync(project);
+        ProjectFacts facts = await new DotnetProjectFactsReader().ReadAsync(project, TestContext.Current.CancellationToken);
 
         Assert.Equal(avalonia, facts.AvaloniaVersion);
         Assert.Contains(version, facts.ImportedFiles);
         Assert.DoesNotContain(facts.ImportedFiles, file => file.EndsWith(".nuget.g.props", StringComparison.Ordinal));
+    }
+
+    // A real MSBuild that would wait for a minute.
+    [Fact]
+    public async Task ReadAsync_Canceled_StopsMsBuildAsync()
+    {
+        using TempDir dir = new();
+        string started = Path.Combine(dir.Path, "started.txt");
+        string wait = OperatingSystem.IsWindows() ? "ping -n 60 127.0.0.1" : "sleep 60";
+        string project = dir.Write("Ui.csproj", $"""
+            <Project>
+              <Target Name="Restore">
+                <WriteLinesToFile File="{started}" Lines="started" />
+                <Exec Command="{wait}" />
+              </Target>
+            </Project>
+            """);
+        using CancellationTokenSource closed = new();
+        Task<ProjectFacts> read = new DotnetProjectFactsReader().ReadAsync(project, closed.Token);
+        while (!File.Exists(started) && !read.IsCompleted)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        await closed.CancelAsync();
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => read.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
+
+        Assert.Contains("canceled", error.Message, StringComparison.Ordinal);
     }
 
     // MSBuild writes the full path of each imported file in a comment.

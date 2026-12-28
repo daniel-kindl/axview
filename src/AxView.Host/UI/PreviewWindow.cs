@@ -470,12 +470,7 @@ internal sealed class PreviewWindow : Window
     private void ShowWindowTheme(PreviewTheme theme)
     {
         windowTheme = theme;
-        RequestedThemeVariant = theme switch
-        {
-            PreviewTheme.Light => ThemeVariant.Light,
-            PreviewTheme.Dark => ThemeVariant.Dark,
-            _ => null,
-        };
+        RequestedThemeVariant = ChromeStyle.VariantOf(theme);
         systemTheme.RequestedThemeVariant = theme == PreviewTheme.Default ? ThemeVariant.Default : Application.Current?.ActualThemeVariant;
     }
 

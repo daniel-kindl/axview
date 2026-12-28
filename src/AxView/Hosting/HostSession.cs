@@ -161,7 +161,7 @@ internal sealed class HostSession(
 
     // Another session can use the same shell app. Thus its build needs the lock.
     private Task BuildTargetAsync(PreviewTarget target) =>
-        ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync) : BuildAsync(target.Output);
+        ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync, buildDisplay.Closed) : BuildAsync(target.Output);
 
     // On a build error, the host starts on the old output and shows the error.
     private async Task<string?> TryBuildAsync(PreviewTarget target)
@@ -204,7 +204,7 @@ internal sealed class HostSession(
     private async Task<PreviewTarget> OpenInShellAsync(string axamlPath, string projectPath, bool mustBuild)
     {
         await log.WriteLineAsync($"axview: no built desktop app uses '{projectPath}'. AxView uses its own shell app.");
-        AppOutput output = await shellApps.OpenAsync(projectPath, mustBuild, BuildAsync);
+        AppOutput output = await shellApps.OpenAsync(projectPath, mustBuild, BuildAsync, buildDisplay.Closed);
         return resolver.Resolve(axamlPath, output.Directory);
     }
 }

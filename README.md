@@ -89,7 +89,7 @@ axview --mcp
 
 | Command | Result |
 |---|---|
-| `axview` | Opens the picker window with the recent files. |
+| `axview` | Opens the start window with the recent files. |
 | `axview Views/MainView.axaml` | Opens the preview window for the file. |
 | `axview Views/MainView.axaml --snapshot main.png` | Writes one PNG and exits. |
 | `axview Views/MainView.axaml --snapshot-all shots` | Writes one PNG for each AXAML file of the project and exits. |
@@ -397,6 +397,7 @@ Each value is optional:
 ```json
 {
   "RecentFiles": [ "/src/Ui/Views/Main.axaml" ],
+  "RecentFileDays": { "/src/Ui/Views/Main.axaml": "2026-12-28" },
   "Window": { "Mode": "Maximized", "X": 10, "Y": 20, "Width": 1280, "Height": 800 },
   "Theme": "Dark",
   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
@@ -412,7 +413,8 @@ Each value is optional:
 
 | Key | Meaning |
 |---|---|
-| `RecentFiles` | The files that the picker shows, newest first. |
+| `RecentFiles` | The recent files of the start window, newest first. |
+| `RecentFileDays` | The day that you opened each recent file last. |
 | `Window` | The state and the bounds of the preview window. |
 | `Theme` | The theme variant: `Default`, `Light`, or `Dark`. |
 | `Size` | The preview size: `Fit`, `Phone`, `Tablet`, `Desktop`, or `Custom` with a width and a height. |
