@@ -1,7 +1,10 @@
 extern alias host;
 
+using System.Runtime.CompilerServices;
+
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -16,6 +19,9 @@ namespace AxView.Tests.Host;
 public sealed class ViewPositionTests
 {
     private const string AvaloniaXmlns = "xmlns=\"https://github.com/avaloniaui\"";
+
+    private const string List =
+        """<ListBox Height="100"><Border Height="400" /><Border Height="400" /><Border Height="400" /></ListBox>""";
 
     private const string Scroller = """<ScrollViewer Height="100"><Border Height="1000" /></ScrollViewer>""";
 
@@ -95,6 +101,86 @@ public sealed class ViewPositionTests
         Save(preview, dir, Tabs("<Border />", "<Border />"));
 
         Assert.Equal(0, TabsOf(window).SelectedIndex);
+        Assert.Null(preview.Error);
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Scroller, 0, 1)]
+    [InlineData(List, 1, 0)]
+    public void Reload_ScrolledContentInAnotherTab_KeepsItsOffset(string content, int scrolledTab, int openTab)
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        string[] contents = ["<Border />", "<Border />"];
+        contents[scrolledTab] = content;
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs(contents)));
+        Select(window, scrolledTab);
+        LastScrollerOf(window).Offset = new Vector(0, 300);
+        Dispatcher.UIThread.RunJobs();
+        Select(window, openTab);
+
+        // The offset must also stay when the user does not open the tab between two saves.
+        Save(preview, dir, Tabs(contents));
+        Save(preview, dir, Tabs(contents));
+        Select(window, scrolledTab);
+
+        Assert.Equal(300, LastScrollerOf(window).Offset.Y);
+        Assert.Null(preview.Error);
+        window.Close();
+    }
+
+    // Both tabs have a scroll viewer. The offset belongs to the one that the file does not have any more.
+    [AvaloniaFact]
+    public void Reload_FileWithoutTheScrolledTab_DoesNotScrollAnotherTab()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs(Scroller, Scroller)));
+        Select(window, 1);
+        ScrollerOf(window).Offset = new Vector(0, 300);
+
+        Save(preview, dir, Tabs(Scroller));
+
+        Assert.Equal(0, ScrollerOf(window).Offset.Y);
+        Assert.Null(preview.Error);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Reload_TabStrip_KeepsTheTab()
+    {
+        const string Strip = $"<TabStrip {AvaloniaXmlns}><TabStripItem Content=\"A\" /><TabStripItem Content=\"B\" /></TabStrip>";
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Strip));
+        Assert.IsType<TabStrip>(preview.View).SelectedIndex = 1;
+
+        Save(preview, dir, Strip);
+
+        Assert.Equal(1, Assert.IsType<TabStrip>(preview.View).SelectedIndex);
+        window.Close();
+    }
+
+    // A user can save the file hundreds of times. The old views must not stay in the memory.
+    [AvaloniaFact]
+    public void Reload_ReleasesTheOldViews()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", "<Border />")));
+        WeakReference oldView = ReferTo(preview);
+
+        for (int i = 0; i < 3; i++)
+        {
+            Save(preview, dir, Tabs("<Border />", "<Border />"));
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.False(oldView.IsAlive);
         window.Close();
     }
 
@@ -153,6 +239,19 @@ public sealed class ViewPositionTests
     }
 
     private static TabControl TabsOf(Window window) => window.GetVisualDescendants().OfType<TabControl>().First();
+
+    // A debug build keeps the values of a method until its end. Thus the test must not read the view itself.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference ReferTo(LivePreview preview) => new(preview.View);
+
+    private static void Select(Window window, int tab)
+    {
+        TabsOf(window).SelectedIndex = tab;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // The scroll viewer of the tab content. A window has no other one.
+    private static ScrollViewer LastScrollerOf(Window window) => window.GetVisualDescendants().OfType<ScrollViewer>().Last();
 
     private static ScrollViewer ScrollerOf(Window window) =>
         window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Content is Border);
