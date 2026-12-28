@@ -12,6 +12,9 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--culture` gives the app a culture in a snapshot, for example `--culture en,cs,ar`. A culture that writes from right to left also changes the direction of the view.
 - `--compare` compares the snapshots with saved pictures, and marks the changed pixels in a `.diff.png` file. The exit code is 7 for a difference.
 - The preview keeps the selected tab and the scroll position when you save the file.
+- The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
+- A pin button keeps the preview window above the other windows.
+- The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
 
 ### Fixed
 

@@ -36,6 +36,9 @@ internal enum ChromeIcon
     /// <summary>Four tiles, for the control gallery.</summary>
     Gallery,
 
+    /// <summary>A pin, for the button that keeps the window on top.</summary>
+    Pin,
+
     /// <summary>A circle with a cross, for an error.</summary>
     Error,
 }

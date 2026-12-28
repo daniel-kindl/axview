@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -42,6 +43,8 @@ internal sealed class PreviewWindow : Window
     private readonly ListBox fileList;
     private readonly ThemeSwitch themeSwitch;
     private readonly PreviewSizeSwitch sizeSwitch;
+    private readonly ZoomSwitch zoomSwitch;
+    private readonly ToggleButton stayOnTopButton = ChromeControls.CreateIconToggle(ChromeIcon.Pin, "Stay on top");
     private readonly ViewModelSwitch viewModelSwitch;
     private readonly StackPanel expandSidebarGroup;
     private readonly Control sidebar;
@@ -73,6 +76,9 @@ internal sealed class PreviewWindow : Window
         placementTracker = options.SettingsFile is null ? null : new WindowPlacementTracker(this);
         themeSwitch = new ThemeSwitch(scope) { SelectedItem = settings.Theme };
         sizeSwitch = new PreviewSizeSwitch(stage) { Size = settings.Size };
+        zoomSwitch = new ZoomSwitch(stage) { Percent = settings.Zoom };
+        stayOnTopButton.IsCheckedChanged += (_, _) => Topmost = stayOnTopButton.IsChecked == true;
+        stayOnTopButton.IsChecked = settings.IsStayOnTop;
         viewModelSwitch = new ViewModelSwitch(model.ViewModelTypes);
         viewModelSwitch.SelectionChanged += (_, _) => model.SelectViewModel(viewModelSwitch.SelectedType);
 
@@ -182,6 +188,18 @@ internal sealed class PreviewWindow : Window
         ShowModel();
     }
 
+    // The preview and the controls of the window get the keys first. Thus a shortcut of the view keeps its effect.
+    // An error of a command goes to the dispatcher, as an error of a button click does.
+    protected override async void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && PreviewShortcuts.Find(e.Key, e.KeyModifiers, CommandKey.Modifiers) is PreviewCommand command)
+        {
+            e.Handled = true;
+            await RunAsync(command);
+        }
+    }
+
     // Save before the window closes. A closed window has no position.
     protected override void OnClosing(WindowClosingEventArgs e)
     {
@@ -218,15 +236,19 @@ internal sealed class PreviewWindow : Window
         return button;
     }
 
-    // The label of a group is an icon or a text in front of its control. The margin is the space between two rows of groups.
-    private static StackPanel ToolbarGroup(Control label, Control control) =>
-        new()
+    // The label of a group is an icon or a text in front of its controls. The margin is the space between two rows of groups.
+    private static StackPanel ToolbarGroup(Control label, params Control[] controls)
+    {
+        StackPanel group = new()
         {
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingMedium,
             Margin = new Thickness(0, ChromeStyle.SpacingExtraSmall),
-            Children = { label, control },
+            Children = { label },
         };
+        group.Children.AddRange(controls);
+        return group;
+    }
 
     private static PathIcon ToolbarIcon(ChromeIcon icon, string tip)
     {
@@ -277,6 +299,7 @@ internal sealed class PreviewWindow : Window
         Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
         aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowDialog(this);
         DockPanel.SetDock(aboutButton, Dock.Right);
+        DockPanel.SetDock(stayOnTopButton, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
 
         TextBlock dataContextLabel = new() { Text = "DataContext", VerticalAlignment = VerticalAlignment.Center };
@@ -289,6 +312,7 @@ internal sealed class PreviewWindow : Window
                 Children =
                 {
                     aboutButton,
+                    stayOnTopButton,
                     expandSidebarGroup,
 
                     // In a narrow window, a group goes to the next row. It does not go under the About button.
@@ -298,7 +322,7 @@ internal sealed class PreviewWindow : Window
                         {
                             ToolbarGroup(ToolbarIcon(ChromeIcon.Theme, "Preview theme"), themeSwitch),
                             ChromeControls.CreateSeparator(),
-                            ToolbarGroup(ToolbarIcon(ChromeIcon.Size, "Preview size"), sizeSwitch),
+                            ToolbarGroup(ToolbarIcon(ChromeIcon.Size, "Preview size"), sizeSwitch, zoomSwitch),
                             ChromeControls.CreateSeparator(),
                             ToolbarGroup(dataContextLabel, viewModelSwitch),
                         },
@@ -312,7 +336,7 @@ internal sealed class PreviewWindow : Window
         return new DockPanel { Children = { toolbar, preview } };
     }
 
-    // The model saves the settings. The window gives its placement, its theme, and its preview size.
+    // The model saves the settings. The window gives its placement and the state of its controls.
     private Settings AddWindowState(Settings settings) =>
         placementTracker is null
             ? settings
@@ -321,8 +345,45 @@ internal sealed class PreviewWindow : Window
                 Window = placementTracker.GetPlacement(),
                 Theme = themeSwitch.SelectedItem is PreviewTheme theme ? theme : PreviewTheme.Default,
                 Size = sizeSwitch.Size,
+                Zoom = zoomSwitch.Percent,
+                IsStayOnTop = Topmost,
                 IsSidebarCollapsed = isSidebarCollapsed,
             };
+
+    private async Task RunAsync(PreviewCommand command)
+    {
+        switch (command)
+        {
+            case PreviewCommand.Reload:
+                model.Reload();
+                break;
+            case PreviewCommand.Open:
+                await OpenAsync();
+                break;
+            case PreviewCommand.Filter:
+                SetSidebarCollapsed(false);
+                _ = filter.Focus();
+                filter.SelectAll();
+                break;
+            case PreviewCommand.ToggleSidebar:
+                SetSidebarCollapsed(!isSidebarCollapsed);
+                break;
+            case PreviewCommand.ToggleStayOnTop:
+                stayOnTopButton.IsChecked = !Topmost;
+                break;
+            case PreviewCommand.ZoomIn:
+                zoomSwitch.Step(1);
+                break;
+            case PreviewCommand.ZoomOut:
+                zoomSwitch.Step(-1);
+                break;
+            case PreviewCommand.ResetZoom:
+                zoomSwitch.Percent = Settings.DefaultZoom;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not a defined value.");
+        }
+    }
 
     // The splitter changes the width of the sidebar. The expand gives back the last width.
     private void SetSidebarCollapsed(bool isCollapsed)

@@ -2,7 +2,10 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Styling;
@@ -177,6 +180,113 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Shortcuts_ChangeTheZoom_TheSidebar_AndStayOnTop()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        ZoomSwitch zoom = window.GetLogicalDescendants().OfType<ZoomSwitch>().Single();
+        TextBox filter = window.GetLogicalDescendants().OfType<TextBox>().Single();
+
+        Press(window, Key.Add, RawInputModifiers.Control);
+        int zoomedIn = zoom.Percent;
+        Press(window, Key.D0, RawInputModifiers.Control);
+        int reset = zoom.Percent;
+        Press(window, Key.Subtract, RawInputModifiers.Control);
+        int zoomedOut = zoom.Percent;
+        Press(window, Key.T, RawInputModifiers.Control);
+        bool isOnTop = window.Topmost;
+        Press(window, Key.B, RawInputModifiers.Control);
+        bool isFilterShownCollapsed = IsShown(filter);
+        Press(window, Key.F, RawInputModifiers.Control);
+        bool isFilterShown = IsShown(filter);
+        bool isFilterFocused = filter.IsFocused;
+        Press(window, Key.T, RawInputModifiers.Control);
+        bool isOnTopLast = window.Topmost;
+        window.Close();
+
+        Assert.Equal(125, zoomedIn);
+        Assert.Equal(100, reset);
+        Assert.Equal(75, zoomedOut);
+        Assert.True(isOnTop);
+        Assert.False(isFilterShownCollapsed);
+        Assert.True(isFilterShown);
+        Assert.True(isFilterFocused);
+        Assert.False(isOnTopLast);
+    }
+
+    [AvaloniaFact]
+    public void Shortcut_ThatTheViewHandles_DoesNotRunTheCommand()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox filter = window.GetLogicalDescendants().OfType<TextBox>().Single();
+        _ = filter.Focus();
+        filter.KeyDown += (_, e) => e.Handled = true;
+
+        Press(window, Key.T, RawInputModifiers.Control);
+        bool isOnTop = window.Topmost;
+        window.Close();
+
+        Assert.False(isOnTop);
+    }
+
+    [AvaloniaFact]
+    public void F5_LoadsTheShownFileAgain()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        PreviewScope scope = window.GetLogicalDescendants().OfType<PreviewScope>().Single();
+        object? first = scope.Content;
+
+        Press(window, Key.F5, RawInputModifiers.None);
+        object? reloaded = scope.Content;
+        window.Close();
+
+        _ = Assert.IsType<TextBlock>(first);
+        _ = Assert.IsType<TextBlock>(reloaded);
+        Assert.NotSame(first, reloaded);
+    }
+
+    [AvaloniaFact]
+    public void ZoomAndStayOnTop_StayInTheNextWindow()
+    {
+        using TempDir view = new();
+        string settingsFile = Path.Combine(view.Path, "settings.json");
+        PreviewWindow first = CreateWindow(view, settingsFile);
+        first.Show();
+        Dispatcher.UIThread.RunJobs();
+        first.GetLogicalDescendants().OfType<ZoomSwitch>().Single().Percent = 150;
+        first.GetLogicalDescendants().OfType<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Stay on top").IsChecked = true;
+        first.Close();
+
+        PreviewWindow next = CreateWindow(view, settingsFile);
+
+        Assert.Equal(150, Settings.Load(settingsFile).Zoom);
+        Assert.Equal(1.5, next.GetLogicalDescendants().OfType<PreviewStage>().Single().Zoom);
+        Assert.True(next.Topmost);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(520)]
+    [InlineData(1280)]
+    public void Toolbar_ShowsTheZoomNextToTheSize_AndThePinNextToAbout(double width)
+    {
+        using TempDir view = new();
+
+        ToolbarBounds toolbar = MeasureToolbar(view, width, "Phone", isSidebarCollapsed: width < 800);
+
+        Assert.InRange(toolbar.Zoom.Left, toolbar.Switches[1].Right, toolbar.StayOnTop.Left);
+        Assert.InRange(toolbar.Zoom.Right, 0, toolbar.StayOnTop.Left);
+        Assert.InRange(toolbar.StayOnTop.Right, 0, toolbar.About.Left);
+    }
+
+    [AvaloniaFact]
     public void StatusBar_ShowsTheStatus_TheOutputFolder_AndTheBadge_WithSeparators()
     {
         using TempDir view = new();
@@ -227,7 +337,9 @@ public sealed class PreviewWindowTests
             ToolbarBounds bounds = new(
                 [.. switches.Select(control => BoundsIn(window, control))],
                 BoundsIn(window, ButtonOf(window, "About AxView")),
-                BoundsIn(window, stage).Top);
+                BoundsIn(window, stage).Top,
+                BoundsIn(window, window.GetLogicalDescendants().OfType<ZoomSwitch>().Single()),
+                BoundsIn(window, ButtonOf(window, "Stay on top")));
             window.Close();
             return bounds;
         }
@@ -235,6 +347,12 @@ public sealed class PreviewWindowTests
         {
             _ = app.Styles.Remove(theme);
         }
+    }
+
+    private static void Press(Window window, Key key, RawInputModifiers modifiers)
+    {
+        window.KeyPress(key, modifiers, PhysicalKey.None, null);
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static Rect BoundsIn(Window window, Control control) =>
@@ -254,5 +372,5 @@ public sealed class PreviewWindowTests
         return Assert.IsType<Panel>(control.Parent, exactMatch: false);
     }
 
-    private sealed record ToolbarBounds(IReadOnlyList<Rect> Switches, Rect About, double PreviewTop);
+    private sealed record ToolbarBounds(IReadOnlyList<Rect> Switches, Rect About, double PreviewTop, Rect Zoom, Rect StayOnTop);
 }

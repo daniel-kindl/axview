@@ -48,6 +48,10 @@ internal static class ChromeIcons
         "M1.5,1.5 L7,1.5 L7,7 L1.5,7 Z M9,1.5 L14.5,1.5 L14.5,7 L9,7 Z "
         + "M1.5,9 L7,9 L7,14.5 L1.5,14.5 Z M9,9 L14.5,9 L14.5,14.5 L9,14.5 Z";
 
+    private const string PinData =
+        "M4,1 L12,1 L12,2.5 L11,2.5 L11,6.5 L13,9 L13,10.5 L8.75,10.5 L8.75,15 L7.25,15 L7.25,10.5 L3,10.5 L3,9 L5,6.5 L5,2.5 L4,2.5 Z "
+        + "M6.5,2.5 L9.5,2.5 L9.5,7 L11.1,9 L4.9,9 L6.5,7 Z";
+
     private const string ErrorData =
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
@@ -74,6 +78,7 @@ internal static class ChromeIcons
             ChromeIcon.Styles => StylesData,
             ChromeIcon.Resources => ResourcesData,
             ChromeIcon.Gallery => GalleryData,
+            ChromeIcon.Pin => PinData,
             ChromeIcon.Error => ErrorData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };

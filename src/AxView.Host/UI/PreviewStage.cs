@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 using AxView.Chrome;
 using AxView.Protocol;
@@ -15,12 +16,14 @@ namespace AxView.Host.UI;
 /// Fit fills the stage with the preview.
 /// A size shows the preview as a centered card on a neutral backdrop, with the size below it.
 /// A card that is larger than the stage scrolls.
+/// The zoom scales the preview after its layout. The size label shows the size without the zoom.
 /// </remarks>
 internal sealed class PreviewStage : Panel
 {
     private readonly Control preview;
     private readonly Border backdrop = new();
     private readonly Border card;
+    private readonly LayoutTransformControl zoomed;
     private readonly TextBlock sizeLabel;
     private readonly DockPanel layout;
 
@@ -31,6 +34,9 @@ internal sealed class PreviewStage : Panel
         this.preview = preview;
         card = new Border { Child = preview };
         ChromeStyle.SetBrush(card, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
+
+        // The control clips its content by default. The clip would cut the shadow of the card.
+        zoomed = new LayoutTransformControl { Child = card, ClipToBounds = false };
         sizeLabel = new TextBlock
         {
             FontSize = ChromeStyle.FontSizeSmall,
@@ -39,7 +45,7 @@ internal sealed class PreviewStage : Panel
         };
         ChromeStyle.SetBrush(sizeLabel, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         DockPanel.SetDock(sizeLabel, Dock.Bottom);
-        layout = new DockPanel { Children = { sizeLabel, card } };
+        layout = new DockPanel { Children = { sizeLabel, zoomed } };
 
         // A preview with no background of its own shows the window background in Fit.
         ChromeStyle.SetBrush(backdrop, Border.BackgroundProperty, ChromeStyle.StageBrushKey);
@@ -63,6 +69,17 @@ internal sealed class PreviewStage : Panel
             Apply();
         }
     } = PreviewSize.Fit;
+
+    /// <summary>Gets or sets the zoom of the preview. 1 is the real size.</summary>
+    public double Zoom
+    {
+        get;
+        set
+        {
+            field = value;
+            zoomed.LayoutTransform = value == 1 ? null : new ScaleTransform(value, value);
+        }
+    } = 1;
 
     private void Apply()
     {

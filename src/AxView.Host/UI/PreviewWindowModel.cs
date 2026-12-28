@@ -79,7 +79,7 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Gets the live copy of the app styles for the shown item. The preview scope of the window must own it.</summary>
     public AppStylesCopy Styles { get; }
 
-    /// <summary>Gets the settings at the start. The window takes its placement, theme, and preview size from them.</summary>
+    /// <summary>Gets the settings at the start. The window takes its placement and the state of its controls from them.</summary>
     public Settings Settings { get; }
 
     /// <summary>Gets the ViewModel types that the user can select.</summary>
@@ -168,6 +168,9 @@ internal sealed class PreviewWindowModel : IDisposable
         isGalleryShown = false;
         preview.Show(Path.Combine(options.ProjectDirectory, entry.RelativePath));
     }
+
+    /// <summary>Loads the shown file again. When the gallery shows, also makes the gallery again.</summary>
+    public void Reload() => preview.Reload();
 
     /// <summary>Shows a file that the user selected. A file of another project stops the host for a project switch.</summary>
     /// <param name="path">An AXAML file.</param>

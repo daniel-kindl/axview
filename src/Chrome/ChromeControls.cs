@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 
 namespace AxView.Chrome;
@@ -18,9 +19,27 @@ internal static class ChromeControls
     /// <param name="icon">The icon.</param>
     /// <param name="tip">The tooltip and the automation name.</param>
     /// <returns>A new button with no background. The theme shows a background on pointer over.</returns>
-    public static Button CreateIconButton(ChromeIcon icon, string tip)
+    public static Button CreateIconButton(ChromeIcon icon, string tip) => CreateIconButton<Button>(icon, tip);
+
+    /// <summary>Creates a button that shows only an icon and stays pressed after a click.</summary>
+    /// <param name="icon">The icon.</param>
+    /// <param name="tip">The tooltip and the automation name.</param>
+    /// <returns>A new button. The theme shows a background on pointer over and in the pressed state.</returns>
+    public static ToggleButton CreateIconToggle(ChromeIcon icon, string tip) => CreateIconButton<ToggleButton>(icon, tip);
+
+    /// <summary>Creates a vertical line between two groups of controls.</summary>
+    /// <returns>A new separator. It takes its brush from the window resources.</returns>
+    public static Border CreateSeparator()
     {
-        Button button = new()
+        Border separator = new() { Width = 1, Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall) };
+        ChromeStyle.SetBrush(separator, Border.BackgroundProperty, ChromeStyle.BorderBrushKey);
+        return separator;
+    }
+
+    private static TButton CreateIconButton<TButton>(ChromeIcon icon, string tip)
+        where TButton : Button, new()
+    {
+        TButton button = new()
         {
             Content = CreateIcon(icon),
             Padding = new Thickness(ChromeStyle.SpacingMedium - ChromeStyle.SpacingExtraSmall),
@@ -30,14 +49,5 @@ internal static class ChromeControls
         ToolTip.SetTip(button, tip);
         AutomationProperties.SetName(button, tip);
         return button;
-    }
-
-    /// <summary>Creates a vertical line between two groups of controls.</summary>
-    /// <returns>A new separator. It takes its brush from the window resources.</returns>
-    public static Border CreateSeparator()
-    {
-        Border separator = new() { Width = 1, Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall) };
-        ChromeStyle.SetBrush(separator, Border.BackgroundProperty, ChromeStyle.BorderBrushKey);
-        return separator;
     }
 }
