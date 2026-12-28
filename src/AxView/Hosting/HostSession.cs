@@ -216,9 +216,11 @@ internal sealed class HostSession(
     private async Task<PreviewTarget> OpenInShellAsync(string axamlPath, string projectPath, bool mustBuild)
     {
         await log.WriteLineAsync($"axview: no built desktop app uses '{projectPath}'. AxView uses its own shell app.");
-        IReadOnlyList<string> directories = [Path.GetDirectoryName(projectPath)!, .. ProjectReferences.FindDirectories([projectPath])];
-        AppOutput output = await shellApps.OpenAsync(
-            projectPath, mustBuild, app => BuildWithChangesAsync(directories, () => BuildAsync(app)), buildDisplay.Closed);
+        AppOutput output = await shellApps.OpenAsync(projectPath, mustBuild, BuildAppAsync, buildDisplay.Closed);
         return resolver.Resolve(axamlPath, output.Directory);
+
+        // The restore comes before the build. It gives the references that only MSBuild can read.
+        Task BuildAppAsync(AppOutput app) => BuildWithChangesAsync(
+            [Path.GetDirectoryName(projectPath)!, .. ProjectReferences.FindDirectories([projectPath])], () => BuildAsync(app));
     }
 }
