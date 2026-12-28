@@ -37,6 +37,8 @@ public sealed class PublishTests
         Assert.Contains(ToolFolder + "host/AxView.Host.dll", entries);
         Assert.Contains(ToolFolder + "host12/AxView.Host.dll", entries);
         Assert.Contains("PACKAGE.md", entries);
+        using StreamReader manifest = new(await archive.GetEntry("axview.nuspec")!.OpenAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("<license type=\"expression\">MIT</license>", await manifest.ReadToEndAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         Assert.DoesNotContain(entries, entry => entry.StartsWith(ToolFolder + "runtimes/", StringComparison.Ordinal) && entry.EndsWith(".pdb", StringComparison.Ordinal));
         using StreamReader dependencies = new(await archive.GetEntry(ToolFolder + "axview.deps.json")!.OpenAsync(TestContext.Current.CancellationToken));
         Assert.DoesNotContain(".pdb", await dependencies.ReadToEndAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);

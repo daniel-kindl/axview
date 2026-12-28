@@ -15,7 +15,7 @@
     <Authors>Daniel Kindl</Authors>
     <Description>Live preview of one Avalonia AXAML file of any project, with a snapshot mode for scripts and CI.</Description>
     <PackageTags>avalonia;axaml;xaml;preview;snapshot;dotnet-tool</PackageTags>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://daniel-kindl.github.io/axview/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/daniel-kindl/axview</RepositoryUrl>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
