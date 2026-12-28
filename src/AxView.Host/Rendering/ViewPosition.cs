@@ -54,7 +54,8 @@ internal sealed class ViewPosition
 
         foreach ((string key, ScrollViewer viewer) in Find<ScrollViewer>(controls))
         {
-            if (firstOffsets.TryGetValue(key, out Vector first) && viewer.Offset != first)
+            // A list can appear after the first layout, for example when its items are loaded.
+            if (viewer.Offset != firstOffsets.GetValueOrDefault(key))
             {
                 offsets[key] = viewer.Offset;
             }
@@ -137,13 +138,14 @@ internal sealed class ViewPosition
     private Dictionary<string, Control> FindControls()
     {
         Dictionary<string, Control> controls = [];
-        AddControls(view, string.Empty, controls, []);
+        AddControls(view, string.Empty, controls, [], []);
         return controls.Where(item => item.Value is TabControl or TabStrip or ScrollViewer).ToDictionary(item => item.Key, item => item.Value);
     }
 
     // The key of a control has the keys of the lists and the tabs around it. Thus a scroll viewer of a removed tab is not mixed up with
     // another one, and the number of items that a list shows does not change the keys of other controls.
-    private static void AddControls(object node, string parentKey, Dictionary<string, Control> controls, HashSet<object> visited)
+    private static void AddControls(
+        object node, string parentKey, Dictionary<string, Control> controls, Dictionary<string, int> counts, HashSet<object> visited)
     {
         if (!visited.Add(node))
         {
@@ -155,12 +157,9 @@ internal sealed class ViewPosition
         {
             // The scroll viewer of a list and those of its items can have the same name. The type of the list makes the difference.
             string name = $"{parentKey}/{control.TemplatedParent?.GetType().Name}>{control.GetType().Name}#{control.Name}";
-            int index = 0;
-            while (!controls.TryAdd($"{name}[{index}]", control))
-            {
-                index++;
-            }
-
+            int index = counts.GetValueOrDefault(name);
+            counts[name] = index + 1;
+            controls.Add($"{name}[{index}]", control);
             key = control is ScrollViewer ? parentKey : $"{name}[{index}]";
         }
 
@@ -172,7 +171,7 @@ internal sealed class ViewPosition
         {
             // The content of a tab from a template is not in its tab item. Only the selected tab has such content.
             string childKey = node is TabControl tabControl && child is not TabItem ? $"{key}@{tabControl.SelectedIndex}" : key;
-            AddControls(child, childKey, controls, visited);
+            AddControls(child, childKey, controls, counts, visited);
         }
     }
 }

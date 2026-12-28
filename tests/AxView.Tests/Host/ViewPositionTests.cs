@@ -193,6 +193,24 @@ public sealed class ViewPositionTests
         window.Close();
     }
 
+    // For example, a list that shows after its items are loaded.
+    [AvaloniaFact]
+    public void Reload_ListThatShowsLate_KeepsItsOffset()
+    {
+        string list = List.Replace("<ListBox", $"<ListBox {AvaloniaXmlns} IsVisible=\"False\"", StringComparison.Ordinal);
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", list));
+        Assert.IsType<ListBox>(preview.View).IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
+        ListScrollerOf(window).Offset = new Vector(0, 300);
+
+        Save(preview, dir, list.Replace("IsVisible=\"False\"", string.Empty, StringComparison.Ordinal));
+
+        Assert.Equal(300, ListScrollerOf(window).Offset.Y);
+        window.Close();
+    }
+
     // For example, a ViewModel that loads its tabs. The tab control then selects the first one. The user did not select it.
     [AvaloniaFact]
     public void Reload_TabsThatCameLate_FollowTheFile()
