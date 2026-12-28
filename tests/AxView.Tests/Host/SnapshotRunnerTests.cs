@@ -93,6 +93,100 @@ public sealed class SnapshotRunnerTests
     }
 
     [AvaloniaFact]
+    public async Task RunAsync_SnapshotThatLooksLikeItsSavedPicture_GivesOkAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string saved = Path.Combine(dir.Path, "saved.png");
+        _ = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotPath = saved });
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "new.png"), ComparePath = saved });
+
+        Assert.Equal(ExitReason.Ok, reason);
+    }
+
+    // The exit code tells the difference, not the layout problem. The report has both.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotThatChanged_GivesComparisonFailedAndReportsTheDifferenceAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Cut.axaml", CutTextView);
+        string saved = Path.Combine(dir.Path, "saved.png");
+        string report = Path.Combine(dir.Path, "report.json");
+        _ = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotPath = saved });
+        _ = dir.Write("Views/Cut.axaml", CutTextView.Replace("A long", "B long", StringComparison.Ordinal));
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = Path.Combine(dir.Path, "new.png"),
+            ComparePath = saved,
+            ReportPath = report,
+            ChecksLayout = true,
+        };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.ComparisonFailed, reason);
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(report));
+        Assert.Equal("ComparisonFailed", document.RootElement.GetProperty("ExitReason").GetString());
+        _ = Assert.Single(document.RootElement.GetProperty("Findings").EnumerateArray());
+        JsonElement difference = document.RootElement.GetProperty("Difference");
+        Assert.Equal(saved, difference.GetProperty("SavedFile").GetString());
+        Assert.True(File.Exists(difference.GetProperty("Picture").GetString()));
+        Assert.Contains("pixels are different", difference.GetProperty("Message").GetString(), StringComparison.Ordinal);
+    }
+
+    // A failed view has no good picture. Thus it has no comparison.
+    [AvaloniaFact]
+    public async Task RunAsync_BrokenViewWithAComparison_GivesRenderFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Broken.axaml", "<TextBlock");
+        HostOptions options = Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "new.png"), ComparePath = Path.Combine(dir.Path, "none.png") };
+
+        Assert.Equal(ExitReason.RenderFailed, await Runner(dir).RunAsync(options));
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithAComparison_WritesALineForEachDifferenceAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string changed = dir.Write("Views/Title.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Old" />""");
+        string saved = Path.Combine(dir.Path, "saved");
+        string output = Path.Combine(dir.Path, "out");
+        _ = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = saved });
+        await File.WriteAllTextAsync(changed, $"""<TextBlock {AvaloniaXmlns} Text="New" />""");
+        _ = dir.Write("Views/Added.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Added" />""");
+
+        ExitReason reason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotAllDirectory = output, ComparePath = saved });
+
+        Assert.Equal(ExitReason.ComparisonFailed, reason);
+        string[] summary = await File.ReadAllLinesAsync(Path.Combine(output, "summary.txt"));
+        Assert.Equal("ok\tViews/Added.axaml", summary[0]);
+        Assert.StartsWith("diff\tViews/Added.axaml\tThere is no saved picture", summary[1], StringComparison.Ordinal);
+        Assert.Equal(["ok\tViews/Hello.axaml", "ok\tViews/Title.axaml"], summary[2..4]);
+        Assert.StartsWith("diff\tViews/Title.axaml\t", summary[4], StringComparison.Ordinal);
+        Assert.Equal(["ok\t(control gallery)"], summary[5..]);
+        Assert.True(File.Exists(Path.Combine(output, "Views", "Title.diff.png")));
+        Assert.False(File.Exists(Path.Combine(output, "Views", "Hello.diff.png")));
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_ADifferenceInOneVariant_GivesComparisonFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        HostOptions options = Options(dir, file) with { SnapshotAllDirectory = Path.Combine(dir.Path, "saved"), Variants = "500x300,200x100" };
+        _ = await Runner(dir).RunAsync(options);
+        File.Delete(Path.Combine(dir.Path, "saved", "500x300", "Views", "Hello.png"));
+
+        ExitReason reason = await Runner(dir).RunAsync(
+            options with { SnapshotAllDirectory = Path.Combine(dir.Path, "out"), ComparePath = Path.Combine(dir.Path, "saved") });
+
+        Assert.Equal(ExitReason.ComparisonFailed, reason);
+    }
+
+    [AvaloniaFact]
     public async Task RunAsync_SnapshotWithVariants_WritesAPngOfEachVariantAsync()
     {
         using TempDir dir = new();

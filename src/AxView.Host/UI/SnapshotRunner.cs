@@ -38,6 +38,11 @@ namespace AxView.Host.UI;
 /// <code>
 /// check  Views/Main.axaml    CutText    TextBlock#lblTitle    0,0 20x19    Hello    A part of the text does not show.
 /// </code>
+/// With <see cref="HostOptions.ComparePath"/>, each file and the gallery that do not look like their saved picture have a line too:
+/// <code>
+/// diff  Views/Main.axaml    12 of 1024000 pixels are different, in 10,20 6x2.
+/// </code>
+/// A difference gives <see cref="ExitReason.ComparisonFailed"/>, if all snapshots are good. See <see cref="SnapshotComparison"/>.
 /// The gallery has no check. A layout problem gives <see cref="ExitReason.ChecksFailed"/>, if all snapshots are good.
 /// A skipped file has no PNG, and does not make the run fail. See <see cref="SnapshotSkip"/>.
 /// </para>
@@ -61,6 +66,9 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     // A view that posts jobs without an end must not stop the run.
     private static readonly TimeSpan idleLimit = TimeSpan.FromSeconds(2);
 
+    // The exit code tells only one problem. The first one of this list wins.
+    private static readonly ExitReason[] failures = [ExitReason.RenderFailed, ExitReason.ComparisonFailed, ExitReason.ChecksFailed];
+
     private const string SummaryFileName = "summary.txt";
     private const string GalleryFileName = "axview-gallery.png";
     private const string GalleryName = "(control gallery)";
@@ -81,8 +89,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             return await RunVariantAsync(options);
         }
 
-        bool isGood = true;
-        bool hasFindings = false;
+        List<ExitReason> reasons = [];
         foreach (SnapshotVariant variant in variants)
         {
             await Console.Error.WriteLineAsync($"axview: variant {variant.Name}");
@@ -95,11 +102,10 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
                 return reason;
             }
 
-            isGood &= reason != ExitReason.RenderFailed;
-            hasFindings |= reason == ExitReason.ChecksFailed;
+            reasons.Add(reason);
         }
 
-        return ReasonOf(isGood, hasFindings);
+        return WorstOf(reasons);
     }
 
     private async Task<ExitReason> RunVariantAsync(HostOptions options)
@@ -150,7 +156,8 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         SnapshotWindow window = new(renderer, options.AxamlPath, createTarget(), viewModelType);
         TimeSpan loadTime = loadWatch.Elapsed;
         string? error = await SaveAsync(window, png, options, options.TreePath);
-        ExitReason reason = ReasonOf(error is null, window.Findings is { Count: > 0 });
+        SnapshotDifference? difference = error is null ? FindDifference(options.ComparePath, png) : null;
+        ExitReason reason = ReasonOf(error is null, difference is not null, window.Findings is { Count: > 0 });
         if (error is not null)
         {
             await Console.Error.WriteLineAsync($"axview: error: {error}");
@@ -161,21 +168,28 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             await Console.Error.WriteLineAsync($"axview: check: {finding.ToLine()}");
         }
 
+        if (difference is not null)
+        {
+            await Console.Error.WriteLineAsync($"axview: diff: {difference.Message}");
+        }
+
         XamlLocation? location = error is null ? null : window.ErrorLocation;
-        SaveReport(options, SnapshotReport.Create(options.AxamlPath, reason, loadTime, error, location, log.Entries, window.Findings));
+        SaveReport(options, SnapshotReport.Create(options.AxamlPath, reason, loadTime, error, location, log.Entries, window.Findings, difference));
         return reason;
     }
 
-    // A render error is worse than a layout problem.
-    private static ExitReason ReasonOf(bool isGood, bool hasFindings)
-    {
-        if (!isGood)
-        {
-            return ExitReason.RenderFailed;
-        }
+    private static ExitReason ReasonOf(bool isGood, bool hasDifferences, bool hasFindings) =>
+        WorstOf(
+        [
+            isGood ? ExitReason.Ok : ExitReason.RenderFailed,
+            hasDifferences ? ExitReason.ComparisonFailed : ExitReason.Ok,
+            hasFindings ? ExitReason.ChecksFailed : ExitReason.Ok,
+        ]);
 
-        return hasFindings ? ExitReason.ChecksFailed : ExitReason.Ok;
-    }
+    private static ExitReason WorstOf(IReadOnlyList<ExitReason> reasons) => failures.FirstOrDefault(reasons.Contains, ExitReason.Ok);
+
+    private static SnapshotDifference? FindDifference(string? savedPng, string png) =>
+        savedPng is null ? null : SnapshotComparison.Compare(savedPng, png);
 
     private static void SaveReport(HostOptions options, SnapshotReport report)
     {
@@ -192,6 +206,19 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         string NameOf(string file) => Path.GetRelativePath(projectDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
         StringBuilder summary = new();
         bool isGood = true;
+        bool hasDifferences = false;
+
+        // The name is the path of the PNG in both folders.
+        void Compare(string name, string pngName, string? error)
+        {
+            string? savedPng = options.ComparePath is null ? null : Path.Combine(options.ComparePath, pngName);
+            if (error is null && FindDifference(savedPng, Path.Combine(outputDirectory, pngName)) is SnapshotDifference difference)
+            {
+                hasDifferences = true;
+                _ = summary.AppendLine(CultureInfo.InvariantCulture, $"diff\t{name}\t{difference.Message}");
+            }
+        }
+
         IReadOnlyList<string> catalog = AxamlCatalog.List(projectDirectory);
         Dictionary<string, string> skipReasons = [];
         foreach (string file in catalog)
@@ -231,6 +258,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             else
             {
                 isGood &= AddSummaryLine(summary, NameOf(file), errors[file]);
+                Compare(NameOf(file), Path.ChangeExtension(NameOf(file), ".png"), errors[file]);
                 foreach (LayoutFinding finding in findings.GetValueOrDefault(file, []))
                 {
                     _ = summary.AppendLine(CultureInfo.InvariantCulture, $"check\t{NameOf(file)}\t{finding.ToLine()}");
@@ -244,11 +272,12 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
         }
 
         isGood &= AddSummaryLine(summary, GalleryName, galleryError);
+        Compare(GalleryName, GalleryFileName, galleryError);
 
         string summaryText = summary.ToString();
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, SummaryFileName), summaryText);
         await Console.Error.WriteAsync(summaryText);
-        return ReasonOf(isGood, findings.Values.Any(found => found.Count > 0));
+        return ReasonOf(isGood, hasDifferences, findings.Values.Any(found => found.Count > 0));
     }
 
     // Gives the error of the gallery, or null for a good snapshot. The gallery runs code of the app, and can fail in each step.

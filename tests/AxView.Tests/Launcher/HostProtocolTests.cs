@@ -26,10 +26,11 @@ public sealed class HostProtocolTests
         OutputDirectory: "/src/Desktop/bin/Debug/net9.0",
         FitsContent: true,
         ChecksLayout: true,
+        ComparePath: "/saved/shot.png",
         JitProfileDirectory: "/home/user/AxView/shadow/1234");
 
     // The full options without the options that need a snapshot.
-    private static readonly HostOptions fullPreview = full with { SnapshotPath = null, ViewModelName = null, TreePath = null, ReportPath = null };
+    private static readonly HostOptions fullPreview = full with { SnapshotPath = null, ViewModelName = null, TreePath = null, ReportPath = null, ComparePath = null };
 
     [Fact]
     public void Parse_ReadsTheArgumentsThatToArgumentsWrites()
@@ -60,6 +61,7 @@ public sealed class HostProtocolTests
             OutputDirectory = null,
             FitsContent = false,
             ChecksLayout = false,
+            ComparePath = null,
         };
 
         HostOptions parsed = HostOptions.Parse(options.ToArguments());
@@ -139,6 +141,30 @@ public sealed class HostProtocolTests
         Assert.Equal(Path.Combine("out", "main.500x300-Light.png"), variant.SnapshotPath);
         Assert.Equal("tree.500x300-Light.json", variant.TreePath);
         Assert.Equal("report.500x300-Light.json", variant.ReportPath);
+    }
+
+    [Fact]
+    public void For_ComparesEachVariantWithItsOwnSavedPictures()
+    {
+        HostOptions one = fullPreview with { SnapshotPath = "main.png", ComparePath = Path.Combine("saved", "main.png"), Variants = "Phone,Tablet" };
+        HostOptions all = fullPreview with { SnapshotAllDirectory = "shots", ComparePath = "saved", Variants = "Phone,Tablet" };
+
+        Assert.Equal(Path.Combine("saved", "main.Phone.png"), one.For(one.SnapshotVariants[0]).ComparePath);
+        Assert.Equal(Path.Combine("saved", "Tablet"), all.For(all.SnapshotVariants[1]).ComparePath);
+    }
+
+    // The run would write over the saved pictures, and find no difference.
+    [Theory]
+    [InlineData("shots", "shots")]
+    [InlineData("shots", "shots/")]
+    [InlineData("shots", "other/../shots")]
+    public void Parse_RejectsAComparisonWithTheOutput(string output, string saved)
+    {
+        HostOptions options = fullPreview with { SnapshotAllDirectory = output, ComparePath = saved };
+
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+
+        Assert.Contains("--compare", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,6 +249,7 @@ public sealed class HostProtocolTests
     [InlineData("--size", "Phone")]
     [InlineData("--theme", "Dark")]
     [InlineData("--fit-content", "true")]
+    [InlineData("--compare", "/saved")]
     public void ValidateMode_RejectsARenderFlagWithoutASnapshot(string key, string value)
     {
         HostOptions preview = fullPreview with { Size = null, Theme = null, FitsContent = false, ChecksLayout = false };

@@ -29,6 +29,7 @@ public sealed class ProgramTests
     [InlineData("--culture", "cs,ar")]
     [InlineData("--tree", "tree.json")]
     [InlineData("--report", "report.json")]
+    [InlineData("--compare", "saved.png")]
     public void Main_RejectsARenderFlagWithoutASnapshot(string key, string value)
     {
         int exitCode = Program.Main(["Main.axaml", key, value]);
@@ -56,6 +57,8 @@ public sealed class ProgramTests
     [InlineData("--culture", "no-such-culture")]
     [InlineData("--culture", "cs,")]
     [InlineData("--culture", "cs,CS")]
+    [InlineData("--compare", "shot.png")]
+    [InlineData("--compare", "./shots/../shot.png")]
     public void Main_RejectsARenderFlagWithABadValue(string key, string value)
     {
         int exitCode = Program.Main(["Main.axaml", "--snapshot", "shot.png", key, value]);

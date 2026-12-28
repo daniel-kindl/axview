@@ -24,4 +24,7 @@ internal enum ExitReason
 
     /// <summary>The snapshot is good, but the layout check found a problem.</summary>
     ChecksFailed = 6,
+
+    /// <summary>The snapshot is good, but it does not look like its saved picture, or there is no saved picture.</summary>
+    ComparisonFailed = 7,
 }

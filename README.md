@@ -69,7 +69,7 @@ The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
 
 ```text
 axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
-       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check]]
+       [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]
 ```
 
 | Command | Result |
@@ -97,10 +97,11 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 | `--culture <name>` | Give the app this culture in each snapshot, for example `cs` or `en-US`. Commas give more than one culture. See [Languages](#languages). |
 | `--fit-content` | Crop each snapshot to the size that the view content needs. The content gets the `--size` as its available size. |
 | `--check` | Look for layout problems in each snapshot. See [Layout check](#layout-check). |
+| `--compare <path>` | Compare each snapshot with a saved picture: a PNG for `--snapshot`, a folder for `--snapshot-all`. See [Comparison with saved pictures](#comparison-with-saved-pictures). |
 | `-h`, `--help` | Show the usage. |
 
 Use `--snapshot` or `--snapshot-all`, not both.
-`--size`, `--theme`, `--culture`, `--fit-content`, and `--check` need `--snapshot` or `--snapshot-all`. The names can have any case.
+`--size`, `--theme`, `--culture`, `--fit-content`, `--check`, and `--compare` need `--snapshot` or `--snapshot-all`. The names can have any case.
 A snapshot does not use the size and the theme of `settings.json`.
 A PNG has one pixel for each device-independent pixel, at all screen scales. Thus `--size 500x300` gives a PNG of 500×300 pixels.
 
@@ -213,7 +214,7 @@ axview Views/MainView.axaml --snapshot main.png --size Phone,Tablet --theme Ligh
 - `--snapshot` puts the size and the theme in each file name: `main.Phone-Light.png`, `main.Phone-Dark.png`, `main.Tablet-Light.png`, and `main.Tablet-Dark.png`. The files of `--tree` and `--report` get the same names.
 - `--snapshot-all shots` writes a folder for each combination, for example `shots/Phone-Dark`. Each folder has its own `summary.txt` and control gallery.
 - The standard error has the line `axview: variant Phone-Dark` before the results of that combination.
-- A view that fails in one combination does not stop the others. An error on a background thread of the app stops the run. The exit code is 1 for a render error in one of them, else 6 for a [layout problem](#layout-check).
+- A view that fails in one combination does not stop the others. An error on a background thread of the app stops the run. The exit code is 1 for a render error in one of them, else 7 for a [difference](#comparison-with-saved-pictures), else 6 for a [layout problem](#layout-check).
 
 ### Languages
 
@@ -261,6 +262,35 @@ axview Views/MainView.axaml --snapshot-all shots --size Phone --check
 - An element with no width or no height gives no problem, because a closed pane looks the same.
 - The placeholder of a `TextBox` counts as a text. The text that the user types does not.
 
+### Comparison with saved pictures
+
+`--compare` finds each view that does not look like before. First save the pictures, for example in the Git repository of the app:
+
+```sh
+axview Views/MainView.axaml --snapshot-all saved
+```
+
+Then compare the views with them, for example in CI:
+
+```sh
+axview Views/MainView.axaml --snapshot-all shots --compare saved
+```
+
+- A difference gives the exit code 7. A view without a saved picture also gives it. A render error gives the exit code 1.
+- `summary.txt` has a line for each difference, below the line of its file:
+
+  ```text
+  ok      Views/Main.axaml
+  diff    Views/Main.axaml    56 of 1024000 pixels are different, in 10,20 8x9.
+  ```
+
+- `Views/Main.diff.png` in the `shots` folder shows the changed pixels in red.
+- `--snapshot` compares one PNG, for example `--snapshot main.png --compare saved/main.png`. It writes the difference to the standard error, and to `Difference` of the `--report` file.
+- To accept the changes, save the pictures again with the first command.
+- With more than one size, theme, or culture, each variant has its own saved pictures. Use the same options for both commands.
+- Save the pictures on the operating system that compares them, with the same fonts. A text looks different on another system.
+- A view that shows the time, random data, or an animation is different in each run.
+
 ### Control gallery
 
 The gallery shows the common controls with the styles of the app.
@@ -285,6 +315,7 @@ The gallery cannot show a state that needs a real popup or real focus, for examp
 | 2 | The options are not valid. |
 | 4 | AxView cannot prepare the preview, for example because the app is not built, or because the build before a snapshot failed. |
 | 6 | The snapshots are good, but `--check` found a layout problem. |
+| 7 | The snapshots are good, but `--compare` found a difference from a saved picture, or no saved picture. |
 
 ## Settings
 

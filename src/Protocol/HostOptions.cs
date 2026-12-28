@@ -52,6 +52,10 @@ namespace AxView.Protocol;
 /// If set, the host does the snapshot mode one time for each of these variants. <see cref="SnapshotVariant.Parse"/> reads the value.
 /// </param>
 /// <param name="Culture">If set, the name of the culture of the app in each snapshot. <see cref="ParseCulture"/> reads the value.</param>
+/// <param name="ComparePath">
+/// If set, the saved picture of the snapshot, or the folder of the saved pictures of a <see cref="HostMode.SnapshotAll"/> run.
+/// The host compares each PNG with it. A difference gives <see cref="ExitReason.ComparisonFailed"/>.
+/// </param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -76,7 +80,8 @@ internal sealed record HostOptions(
     string? JitProfileDirectory = null,
     bool ChecksLayout = false,
     string? Variants = null,
-    string? Culture = null)
+    string? Culture = null,
+    string? ComparePath = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -102,12 +107,13 @@ internal sealed record HostOptions(
     private const string CheckKey = "--check";
     private const string VariantsKey = "--variants";
     private const string CultureKey = "--culture";
+    private const string CompareKey = "--compare";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -133,6 +139,7 @@ internal sealed record HostOptions(
             TreePath = TreePath is null ? null : variant.PathOf(TreePath),
             ReportPath = ReportPath is null ? null : variant.PathOf(ReportPath),
             SnapshotAllDirectory = SnapshotAllDirectory is null ? null : Path.Combine(SnapshotAllDirectory, variant.Name),
+            ComparePath = ComparePathOf(variant),
         };
 
     /// <summary>Reads the settings file. Gives <see cref="Settings.Default"/> when the options name none.</summary>
@@ -142,7 +149,8 @@ internal sealed record HostOptions(
     /// <param name="request">The snapshot options of the command line.</param>
     /// <exception cref="ArgumentException">
     /// The options select more than one mode, a ViewModel, a tree, or a report without a snapshot,
-    /// or a size, a theme, a content fit, or a layout check without a snapshot mode.
+    /// a size, a theme, a content fit, a layout check, or a comparison without a snapshot mode,
+    /// or a comparison of the snapshots with their own files.
     /// </exception>
     public static void ValidateMode(SnapshotRequest request)
     {
@@ -194,6 +202,20 @@ internal sealed record HostOptions(
         if (request.Culture is not null && !request.IsSnapshot)
         {
             throw new ArgumentException($"{CultureKey} needs {SnapshotKey} or {SnapshotAllKey}.");
+        }
+
+        if (request.ComparePath is string comparePath)
+        {
+            if ((request.Path ?? request.AllDirectory) is not string output)
+            {
+                throw new ArgumentException($"{CompareKey} needs {SnapshotKey} or {SnapshotAllKey}.");
+            }
+
+            // The run would write over the saved pictures, and find no difference.
+            if (string.Equals(NormalPathOf(comparePath), NormalPathOf(output), FilePaths.Comparison))
+            {
+                throw new ArgumentException($"The path of {CompareKey} is the output of the snapshot. Save the snapshot to another path.");
+            }
         }
     }
 
@@ -268,13 +290,15 @@ internal sealed record HostOptions(
         bool fitsContent = values.TryGetValue(FitContentKey, out string? fitText) && ParseSwitch(FitContentKey, fitText);
         bool checksLayout = values.TryGetValue(CheckKey, out string? checkText) && ParseSwitch(CheckKey, checkText);
         string? variants = values.GetValueOrDefault(VariantsKey);
+        string? comparePath = values.GetValueOrDefault(CompareKey);
         if (variants is not null)
         {
             _ = SnapshotVariant.Parse(variants);
         }
 
         ValidateMode(new SnapshotRequest(
-            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants, culture));
+            snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants, culture,
+            comparePath));
         return new HostOptions(
             Required(AxamlKey),
             Required(ProjectKey),
@@ -299,7 +323,8 @@ internal sealed record HostOptions(
             values.GetValueOrDefault(JitProfileKey),
             checksLayout,
             variants,
-            culture);
+            culture,
+            comparePath);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -332,8 +357,22 @@ internal sealed record HostOptions(
         AddOptional(args, CheckKey, ChecksLayout ? bool.TrueString : null);
         AddOptional(args, VariantsKey, Variants);
         AddOptional(args, CultureKey, Culture);
+        AddOptional(args, CompareKey, ComparePath);
         return args;
     }
+
+    // The saved pictures have the same names as the snapshots.
+    private string? ComparePathOf(SnapshotVariant variant)
+    {
+        if (ComparePath is null)
+        {
+            return null;
+        }
+
+        return SnapshotAllDirectory is null ? variant.PathOf(ComparePath) : Path.Combine(ComparePath, variant.Name);
+    }
+
+    private static string NormalPathOf(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
     private static bool ParseSwitch(string key, string text) =>
         bool.TryParse(text, out bool value)
