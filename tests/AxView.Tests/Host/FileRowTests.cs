@@ -40,7 +40,7 @@ public sealed class FileRowTests
     [AvaloniaFact]
     public void New_AFileThatDoesNotLoad_ShowsAMark()
     {
-        FileRow row = new(new FileListEntry("Main", "Views", "Views/Main.axaml", FileKind.View, HasError: true));
+        FileRow row = new(new FileListEntry("Main", "Views", "Views/Main.axaml", FileKind.View)) { HasError = true };
 
         Assert.Equal(["Error", "Main"], row.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
     }

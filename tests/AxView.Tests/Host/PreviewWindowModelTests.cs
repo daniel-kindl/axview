@@ -61,15 +61,15 @@ public sealed class PreviewWindowModelTests
         using PreviewWindowModel model = Create(Options(view, broken));
 
         model.Select(model.Entries.Single(entry => entry.Title == "Main"));
-        bool isMarked = model.Entries.Single(entry => entry.Title == "Broken").HasError;
-        bool isMainMarked = model.Entries.Single(entry => entry.Title == "Main").HasError;
+        bool isMarked = model.HasFailed(model.Entries.Single(entry => entry.Title == "Broken"));
+        bool isMainMarked = model.HasFailed(model.Entries.Single(entry => entry.Title == "Main"));
         model.Select(model.Entries.Single(entry => entry.Title == "Broken"));
         _ = view.Write("Views/Broken.axaml", TextBlockXaml);
         model.Reload();
 
         Assert.True(isMarked);
         Assert.False(isMainMarked);
-        Assert.False(model.Entries.Single(entry => entry.Title == "Broken").HasError);
+        Assert.False(model.HasFailed(model.Entries.Single(entry => entry.Title == "Broken")));
     }
 
     [AvaloniaFact]

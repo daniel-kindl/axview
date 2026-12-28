@@ -124,6 +124,10 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Gets the full name of the selected ViewModel type of the shown file. Null for the DataContext from the XAML.</summary>
     public string? ViewModelName => ViewModelTypes.FirstOrDefault(t => t.FullName == preview.ViewModelName)?.FullName;
 
+    /// <summary>Tells whether the last load of the file of an entry failed.</summary>
+    /// <param name="entry">The entry.</param>
+    public bool HasFailed(FileListEntry entry) => entry.RelativePath is not null && failedFiles.Contains(entry.RelativePath);
+
     /// <summary>Shows only the entries whose path or title contains the text. The case of the letters is ignored.</summary>
     /// <param name="text">The filter text.</param>
     public void SetFilter(string text)
@@ -227,7 +231,7 @@ internal sealed class PreviewWindowModel : IDisposable
     {
         string relativePath = RelativePath(path);
         string folder = Path.GetDirectoryName(relativePath)?.Replace(Path.DirectorySeparatorChar, '/') ?? string.Empty;
-        return new FileListEntry(Path.GetFileNameWithoutExtension(relativePath), folder, relativePath, KindOf(path), failedFiles.Contains(path));
+        return new FileListEntry(Path.GetFileNameWithoutExtension(relativePath), folder, relativePath, KindOf(path));
     }
 
     private void UpdateEntries()
@@ -236,6 +240,7 @@ internal sealed class PreviewWindowModel : IDisposable
             .Where(p => RelativePath(p).Contains(filter, StringComparison.OrdinalIgnoreCase))
             .Select(FileEntry)
             .OrderBy(entry => entry.Folder, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Folder, StringComparer.Ordinal)
             .ThenBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase)];
         if (GalleryTitle.Contains(filter, StringComparison.OrdinalIgnoreCase))
         {
@@ -295,11 +300,8 @@ internal sealed class PreviewWindowModel : IDisposable
     // The file list keeps the mark while another file shows.
     private void MarkFile(string path, bool hasError)
     {
-        bool isChanged = hasError ? failedFiles.Add(path) : failedFiles.Remove(path);
-        if (isChanged)
-        {
-            UpdateEntries();
-        }
+        string relativePath = RelativePath(path);
+        _ = hasError ? failedFiles.Add(relativePath) : failedFiles.Remove(relativePath);
     }
 
     // The shutdown does not close the window. Thus save the settings first, so the next host opens at the same place.

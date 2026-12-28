@@ -108,10 +108,14 @@ internal static class ChromeControlStyles
         },
 
         // A value in a template wins against a style without a state. Thus the two styles below have a state.
-        // Simple puts a margin around the text box of a number box, which makes the box too high.
+        // Simple puts a margin around the text box of a number box, which makes the box too high, and puts the number at the top.
         new Style(selector => selector.OfType<NumericUpDown>().Template().OfType<TextBox>().Not(text => text.Class(":disabled")))
         {
-            Setters = { new Setter(Layoutable.MarginProperty, default(Thickness)) },
+            Setters =
+            {
+                new Setter(Layoutable.MarginProperty, default(Thickness)),
+                new Setter(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center),
+            },
         },
 
         // The themes make the hint of an empty box too pale to read.
