@@ -74,7 +74,8 @@ internal sealed class PreviewApp(HostOptions options, List<string> notes) : Appl
             desktop.Exit += (_, e) => ExitCode = e.ApplicationExitCode;
             if (options.Mode == HostMode.Preview)
             {
-                desktop.MainWindow = new PreviewWindow(options, Projects, notes, services, ImportedAppStyles);
+                desktop.MainWindow = new PreviewWindow(
+                    options, Projects, notes, services, ImportedAppStyles, LauncherLink.Connect(options.ChannelName));
             }
             else
             {

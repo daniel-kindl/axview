@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Avalonia.Controls;
 
 using AxView.Host.Rendering;
@@ -36,8 +38,11 @@ internal sealed class PreviewWindowModel : IDisposable
     private string filter = string.Empty;
     private bool isGalleryShown;
 
+    private readonly ILauncherLink? launcher;
+
     // A message that is not an error of the shown item. For example, the setup error.
     private string? message;
+    private bool isHandedOff;
 
     /// <summary>Shows the first file of the options and lists the files of the project.</summary>
     /// <param name="options">The options of the host.</param>
@@ -46,14 +51,19 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <param name="appStyles">The app styles. The model gets a live copy for the shown item.</param>
     /// <param name="addWindowState">Adds the state of the window, for example its placement, to the settings before a save.</param>
     /// <param name="shutdown">Stops the host with an exit code.</param>
+    /// <param name="launcher">
+    /// The launcher, or null. With it, the window stays open until the window of the next host shows. Without it, the host stops at once.
+    /// </param>
     public PreviewWindowModel(
         HostOptions options,
         ProjectSet projects,
         DesignServices services,
         AppStyles appStyles,
         Func<Settings, Settings> addWindowState,
-        Action<int> shutdown)
+        Action<int> shutdown,
+        ILauncherLink? launcher = null)
     {
+        this.launcher = launcher;
         this.options = options;
         this.addWindowState = addWindowState;
         this.shutdown = shutdown;
@@ -71,6 +81,8 @@ internal sealed class PreviewWindowModel : IDisposable
         {
             ShowItem(options.SetupError);
         }
+
+        launcher?.Start(Receive);
     }
 
     /// <summary>Occurs after a change of the state.</summary>
@@ -123,6 +135,9 @@ internal sealed class PreviewWindowModel : IDisposable
 
     /// <summary>Gets the full name of the selected ViewModel type of the shown file. Null for the DataContext from the XAML.</summary>
     public string? ViewModelName => ViewModelTypes.FirstOrDefault(t => t.FullName == preview.ViewModelName)?.FullName;
+
+    /// <summary>Gets a value that tells if the launcher builds the app. The view is then older than the code.</summary>
+    public bool IsBuilding { get; private set; }
 
     /// <summary>Tells whether the last load of the file of an entry failed.</summary>
     /// <param name="entry">The entry.</param>
@@ -178,6 +193,9 @@ internal sealed class PreviewWindowModel : IDisposable
 
     /// <summary>Loads the shown file again. When the gallery shows, also makes the gallery again.</summary>
     public void Reload() => preview.Reload();
+
+    /// <summary>Stops the build of the app. The next window shows the error.</summary>
+    public void CancelBuild() => launcher?.Send(new HostMessage(HostMessageKind.CancelBuild));
 
     /// <summary>Shows a file that the user selected. A file of another project stops the host for a project switch.</summary>
     /// <param name="path">An AXAML file.</param>
@@ -308,7 +326,44 @@ internal sealed class PreviewWindowModel : IDisposable
     private void Stop(HandOff handOff)
     {
         SaveSettings();
-        shutdown((int)handOff.Reason);
+        if (launcher is null)
+        {
+            shutdown((int)handOff.Reason);
+            return;
+        }
+
+        isHandedOff = true;
+        launcher.Send(new HostMessage(HostMessageKind.HandOff, ((int)handOff.Reason).ToString(CultureInfo.InvariantCulture)));
+    }
+
+    private void Receive(HostMessage? received)
+    {
+        switch (received?.Kind)
+        {
+            case HostMessageKind.BuildStarted:
+                IsBuilding = true;
+                Changed?.Invoke(this, EventArgs.Empty);
+                break;
+            case HostMessageKind.Prepare:
+                // The user can change the window and select another file during the build.
+                SaveSettings();
+                launcher?.Send(new HostMessage(HostMessageKind.Ready, isGalleryShown ? string.Empty : preview.FilePath));
+                break;
+            case HostMessageKind.Close:
+                shutdown((int)ExitReason.Ok);
+                break;
+            case null:
+                // The launcher is gone. No process can build the app or open another project.
+                if (!isHandedOff)
+                {
+                    SaveSettings();
+                }
+
+                shutdown((int)ExitReason.Ok);
+                break;
+            default:
+                break;
+        }
     }
 
     private FileKind KindOf(string path)
