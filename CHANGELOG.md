@@ -26,6 +26,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The binary archive is much smaller. It no longer has the debug symbols of the Windows graphics libraries.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
+- When AxView restores a missing package, the output goes to the standard error stream. Before, it went to the standard output.
 
 ## [1.3.0] - 2026-12-25
 

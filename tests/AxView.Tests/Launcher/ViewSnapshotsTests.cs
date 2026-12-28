@@ -95,6 +95,35 @@ public sealed class ViewSnapshotsTests
         Assert.Contains("exit code 4", second.Error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CreateHost_StopsWithTheRequestAndAfterAMinute_AndKeepsTheOutputOffTheConsole()
+    {
+        using CancellationTokenSource request = new();
+        Action<string> receive = _ => { };
+
+        DotnetHostProcess host = ViewSnapshots.CreateHost(receive, request.Token);
+
+        Assert.Equal(request.Token, host.Cancellation);
+        Assert.Equal(TimeSpan.FromMinutes(1), host.Timeout);
+        Assert.Same(receive, host.OutputReceived);
+    }
+
+    [Fact]
+    public async Task TakeAsync_GivesTheSessionTheTokenOfTheRequestAsync()
+    {
+        using CancellationTokenSource request = new();
+        CancellationToken given = default;
+        using ViewSnapshots snapshots = new((_, cancellation) =>
+        {
+            given = cancellation;
+            return Session(new ScriptedHost(_ => ExitReason.Ok));
+        });
+
+        _ = await snapshots.TakeAsync("/no/such/View.axaml", SnapshotRequest.None, hasTree: false, request.Token);
+
+        Assert.Equal(request.Token, given);
+    }
+
     private static async Task<ViewSnapshot> TakeAsync(TempDir dir, ScriptedHost host, bool hasTree = false)
     {
         _ = dir.Write("Repo.sln");

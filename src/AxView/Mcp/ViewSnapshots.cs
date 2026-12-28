@@ -18,7 +18,8 @@ internal sealed class ViewSnapshots(Func<Action<string>, CancellationToken, Host
 {
     private const int MaximumErrorLines = 20;
 
-    private static readonly TimeSpan hostTimeout = TimeSpan.FromMinutes(1);
+    /// <summary>The longest time that one host can run.</summary>
+    public static readonly TimeSpan HostTimeout = TimeSpan.FromMinutes(1);
 
     private readonly SemaphoreSlim turn = new(1);
 
@@ -32,16 +33,20 @@ internal sealed class ViewSnapshots(Func<Action<string>, CancellationToken, Host
                 received(line);
             }
 
-            DotnetHostProcess host = new(AppContext.BaseDirectory, OutputShadow.DefaultRoot)
-            {
-                OutputReceived = Receive,
-                Cancellation = cancellation,
-                Timeout = hostTimeout,
-            };
-
             // Only the preview window uses the settings file.
-            return HostSession.Create(host, string.Empty, new QuietBuildDisplay(cancellation));
+            return HostSession.Create(CreateHost(Receive, cancellation), string.Empty, new QuietBuildDisplay(cancellation));
         });
+
+    /// <summary>Makes the host process of one run. It ends after <see cref="HostTimeout"/>, or when the client stops the request.</summary>
+    /// <param name="received">Gets each output line of the host.</param>
+    /// <param name="cancellation">Stops the host.</param>
+    public static DotnetHostProcess CreateHost(Action<string> received, CancellationToken cancellation) =>
+        new(AppContext.BaseDirectory, OutputShadow.DefaultRoot)
+        {
+            OutputReceived = received,
+            Cancellation = cancellation,
+            Timeout = HostTimeout,
+        };
 
     /// <inheritdoc />
     public async Task<ViewSnapshot> TakeAsync(string axamlPath, SnapshotRequest request, bool hasTree, CancellationToken cancellation)

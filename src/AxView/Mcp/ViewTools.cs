@@ -63,7 +63,7 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
         [Description("True to crop the picture to the content of the view.")] bool fitContent = false,
         CancellationToken cancellation = default)
     {
-        SnapshotRequest request = CreateRequest(size, theme, culture, viewModel, element, state) with { ChecksLayout = true, FitsContent = fitContent };
+        SnapshotRequest request = CreateRequest(file, size, theme, culture, viewModel, element, state) with { ChecksLayout = true, FitsContent = fitContent };
         ViewSnapshot snapshot = await snapshots.TakeAsync(file, request, hasTree: false, cancellation);
         List<ContentBlock> content = [];
         if (snapshot.Png is byte[] png)
@@ -86,7 +86,7 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
         [Description(StateHelp)] string? state = null,
         CancellationToken cancellation = default)
     {
-        SnapshotRequest request = CreateRequest(size, theme, culture, viewModel, element, state);
+        SnapshotRequest request = CreateRequest(file, size, theme, culture, viewModel, element, state);
         ViewSnapshot snapshot = await snapshots.TakeAsync(file, request, hasTree: true, cancellation);
         return snapshot.Error is null
             ? new CallToolResult { Content = [.. TextsOf(snapshot.Tree)] }
@@ -96,8 +96,14 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
     private static IEnumerable<ContentBlock> TextsOf(params string?[] texts) =>
         texts.OfType<string>().Select(text => new TextContentBlock { Text = text });
 
-    private static SnapshotRequest CreateRequest(string? size, string? theme, string? culture, string? viewModel, string? element, string? state)
+    private static SnapshotRequest CreateRequest(
+        string file, string? size, string? theme, string? culture, string? viewModel, string? element, string? state)
     {
+        if (string.IsNullOrWhiteSpace(file))
+        {
+            throw new McpException("The parameter file is empty.");
+        }
+
         if ((element is null) != (state is null))
         {
             throw new McpException("Use element and state together.");

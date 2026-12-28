@@ -33,6 +33,7 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
         {
             WorkingDirectory = dir,
             UseShellExecute = false,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -41,6 +42,8 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
         {
             return null;
         }
+
+        process.StandardInput.Close();
 
         // Read the error stream at the same time, so that a full pipe does not block the process.
         Task<string> error = process.StandardError.ReadToEndAsync();

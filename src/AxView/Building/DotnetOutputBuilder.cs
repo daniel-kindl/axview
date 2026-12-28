@@ -38,6 +38,7 @@ internal sealed class DotnetOutputBuilder : IOutputBuilder
         {
             WorkingDirectory = Path.GetDirectoryName(projectPath),
             UseShellExecute = false,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -54,6 +55,9 @@ internal sealed class DotnetOutputBuilder : IOutputBuilder
         {
             throw new PreviewSetupException("Cannot start dotnet build.");
         }
+
+        // The build must not read the standard input of AxView. "axview --mcp" uses it for its protocol.
+        build.StandardInput.Close();
 
         // Read both streams together. A full pipe stops the build.
         build.BeginOutputReadLine();

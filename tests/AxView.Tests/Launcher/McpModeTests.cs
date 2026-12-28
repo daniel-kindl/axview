@@ -94,6 +94,7 @@ public sealed class McpModeTests
     [InlineData("theme", "Blue", "Blue")]
     [InlineData("culture", "no-such-culture", "no-such-culture")]
     [InlineData("state", "Pressed", "element and state")]
+    [InlineData("file", " ", "file")]
     [InlineData("element", "btnSave", "element and state")]
     public async Task Call_WithABadValue_TellsTheProblemAndTakesNoSnapshotAsync(string parameter, string value, string message)
     {
