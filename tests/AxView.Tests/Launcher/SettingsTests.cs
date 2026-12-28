@@ -81,6 +81,30 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public void Load_ReadsTheZoomAndStayOnTopThatSaveWrites()
+    {
+        using TempDir dir = new();
+        string file = Path.Combine(dir.Path, "settings.json");
+
+        (Settings.Default with { Zoom = 150, IsStayOnTop = true }).Save(file);
+        Settings loaded = Settings.Load(file);
+
+        Assert.Equal(150, loaded.Zoom);
+        Assert.True(loaded.IsStayOnTop);
+    }
+
+    [Fact]
+    public void Load_GivesTheRealSize_WhenAnOldFileHasNoZoom()
+    {
+        using TempDir dir = new();
+
+        Settings loaded = Settings.Load(dir.Write("settings.json", "{ \"Theme\": \"Dark\" }"));
+
+        Assert.Equal(Settings.DefaultZoom, loaded.Zoom);
+        Assert.False(loaded.IsStayOnTop);
+    }
+
+    [Fact]
     public void Load_ReadsTheDesignModeSwitchThatTheUserSetsInTheFile()
     {
         using TempDir dir = new();

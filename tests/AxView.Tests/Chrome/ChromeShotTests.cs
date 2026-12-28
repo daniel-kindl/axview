@@ -55,6 +55,11 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithAZoomAndStayOnTop(ChromeLook look) =>
+        SavePreview("preview-zoom", ViewXaml, look, """{ "Size": { "Preset": "Custom", "Width": 480, "Height": 360 }, "Zoom": 150, "IsStayOnTop": true }""");
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
     public void PreviewWindow_WithACollapsedSidebar(ChromeLook look) =>
         SavePreview("preview-collapsed", ViewXaml, look, """{ "IsSidebarCollapsed": true }""");
 

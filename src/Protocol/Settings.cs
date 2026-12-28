@@ -12,8 +12,10 @@ namespace AxView.Protocol;
 ///   "Window": { "Mode": "Maximized", "X": 10, "Y": 20, "Width": 1280, "Height": 800 },
 ///   "Theme": "Dark",
 ///   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
+///   "Zoom": 150,
 ///   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
 ///   "IsSidebarCollapsed": true,
+///   "IsStayOnTop": true,
 ///   "RunAppStartup": true,
 ///   "SetDesignMode": true
 /// }
@@ -23,6 +25,9 @@ namespace AxView.Protocol;
 /// </remarks>
 internal sealed record Settings
 {
+    /// <summary>The zoom that shows the preview in its real size, in percent.</summary>
+    public const int DefaultZoom = 100;
+
     private static readonly JsonSerializerOptions jsonOptions = new()
     {
         WriteIndented = true,
@@ -44,12 +49,19 @@ internal sealed record Settings
     /// <summary>The preview size that the user selected last.</summary>
     public PreviewSize Size { get; init; } = PreviewSize.Fit;
 
+    /// <summary>The preview zoom that the user selected last, in percent.</summary>
+    /// <remarks>The preview window selects the nearest zoom of its list.</remarks>
+    public int Zoom { get; init; } = DefaultZoom;
+
     /// <summary>The ViewModel type that the user selected for each AXAML file: full file path to full type name.</summary>
     /// <remarks>A file with no item uses the DataContext from its XAML.</remarks>
     public IReadOnlyDictionary<string, string> ViewModels { get; init; } = new Dictionary<string, string>();
 
     /// <summary>True when the user collapsed the sidebar of the preview window.</summary>
     public bool IsSidebarCollapsed { get; init; }
+
+    /// <summary>True when the preview window stays above the other windows.</summary>
+    public bool IsStayOnTop { get; init; }
 
     /// <summary>True to call OnFrameworkInitializationCompleted of the target app. Its ApplicationLifetime is null.</summary>
     /// <remarks>The user sets this value in the file. The default is false.</remarks>

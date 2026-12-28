@@ -153,6 +153,9 @@ internal sealed class ProjectPreview : IDisposable
         livePreview.Show(FilePath, type);
     }
 
+    /// <summary>Loads the shown file again with the same ViewModel. A failed load keeps the last good preview.</summary>
+    public void Reload() => livePreview.Reload();
+
     /// <summary>Stops the watches and the live preview.</summary>
     public void Dispose()
     {

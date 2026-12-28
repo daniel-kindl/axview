@@ -110,10 +110,27 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - The list at the left shows the AXAML files of the project. A click shows the file in the same window.
 - After a save, the preview keeps the selected tab and the scroll position. After a build of the app, it starts at the first tab.
 - **Open...** opens a file of any project. A file of another project starts the host again.
-- The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), and the DataContext.
+- The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
+- The pin button keeps the window above the other windows.
 - The status bar shows the render time, the file, and the app output.
 
 ![The preview size changes from Fit to Phone, Tablet, Desktop, and a custom width and height. The view changes its layout at each width.](docs/images/sizes.gif)
+
+### Keyboard shortcuts
+
+On macOS, use Cmd in place of Ctrl.
+
+| Keys | Action |
+|---|---|
+| Ctrl + mouse wheel, Ctrl+Plus, Ctrl+Minus | Change the zoom. |
+| Ctrl+0 | Show the preview at 100 %. |
+| F5 | Load the shown file again. |
+| Ctrl+O | Open a file. |
+| Ctrl+F | Filter the file list. |
+| Ctrl+B | Collapse or expand the sidebar. |
+| Ctrl+T | Keep the window on top, or stop that. |
+
+When the view in the preview uses the same keys, the view gets them. The mouse wheel with Ctrl always changes the zoom.
 
 ### DataContext of a preview
 
@@ -334,8 +351,10 @@ Each value is optional:
   "Window": { "Mode": "Maximized", "X": 10, "Y": 20, "Width": 1280, "Height": 800 },
   "Theme": "Dark",
   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
+  "Zoom": 150,
   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
   "IsSidebarCollapsed": true,
+  "IsStayOnTop": true,
   "RunAppStartup": true,
   "SetDesignMode": true
 }
@@ -347,8 +366,10 @@ Each value is optional:
 | `Window` | The state and the bounds of the preview window. |
 | `Theme` | The theme variant: `Default`, `Light`, or `Dark`. |
 | `Size` | The preview size: `Fit`, `Phone`, `Tablet`, `Desktop`, or `Custom` with a width and a height. |
+| `Zoom` | The preview zoom in percent. AxView uses the nearest zoom of its list. The default is 100. |
 | `ViewModels` | The ViewModel type that you selected for each file. |
 | `IsSidebarCollapsed` | `true` when you collapsed the sidebar of the preview window. |
+| `IsStayOnTop` | `true` when the preview window stays above the other windows. |
 | `RunAppStartup` | `true` calls `OnFrameworkInitializationCompleted` of the app. Its `ApplicationLifetime` is null. The default is `false`. You set this value in the file. |
 | `SetDesignMode` | `true` sets `Design.IsDesignMode`, so that app code runs its design path. Some controls then draw nothing, for example LiveCharts. The default is `false`. You set this value in the file. |
 
