@@ -40,6 +40,18 @@ public sealed class ControlGalleryTests
         Assert.Contains(typeof(Slider), types);
     }
 
+    // A comparison with a saved picture of the gallery must not find the time.
+    [AvaloniaFact]
+    public void Create_DefaultSections_ShowTheSameDateAndTimeInEachRun()
+    {
+        Control gallery = ControlGallery.Create(GallerySections.All);
+
+        DateTime day = new(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified);
+        Assert.All(gallery.GetLogicalDescendants().OfType<CalendarDatePicker>(), picker => Assert.Equal(day, picker.SelectedDate?.Date));
+        Assert.All(gallery.GetLogicalDescendants().OfType<DatePicker>(), picker => Assert.Equal(day, picker.SelectedDate?.Date));
+        Assert.All(gallery.GetLogicalDescendants().OfType<TimePicker>(), picker => Assert.Equal(new TimeSpan(9, 30, 0), picker.SelectedTime));
+    }
+
     [AvaloniaFact]
     public void WithAppStyles_StyleClass_AddsARowAfterTheRowOfTheType()
     {

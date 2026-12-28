@@ -16,6 +16,9 @@ internal static class GallerySections
     private const string Placeholder = "Placeholder";
     private const string Text = "Text";
 
+    // The current time would make each picture of the gallery different.
+    private static readonly DateTime sampleTime = new(2026, 1, 15, 9, 30, 0, DateTimeKind.Unspecified);
+
     private static readonly GalleryState[] buttonStates =
         [GalleryState.Normal, GalleryState.PointerOver, GalleryState.Pressed, GalleryState.Focused, GalleryState.Disabled];
 
@@ -67,9 +70,9 @@ internal static class GallerySections
         [
             new("ComboBox empty", () => new ComboBox { PlaceholderText = Placeholder, Width = InputWidth }),
             new("ComboBox", () => new ComboBox { ItemsSource = new[] { Text }, SelectedIndex = 0, Width = InputWidth }),
-            new("CalendarDatePicker", () => new CalendarDatePicker { SelectedDate = DateTime.Today, Width = InputWidth }),
-            new("DatePicker", () => new DatePicker { SelectedDate = DateTimeOffset.Now }),
-            new("TimePicker", () => new TimePicker { SelectedTime = DateTime.Now.TimeOfDay }),
+            new("CalendarDatePicker", () => new CalendarDatePicker { SelectedDate = sampleTime.Date, Width = InputWidth }),
+            new("DatePicker", () => new DatePicker { SelectedDate = new DateTimeOffset(sampleTime, TimeSpan.Zero) }),
+            new("TimePicker", () => new TimePicker { SelectedTime = sampleTime.TimeOfDay }),
         ]),
         new("Ranges", rangeStates,
         [
