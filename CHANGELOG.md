@@ -5,6 +5,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
 ### Added
 
 - `--check` looks for layout problems in a snapshot: cut text, elements outside the view, overlapping texts, low contrast, and small targets. The exit code is 6 when it finds one.
@@ -12,7 +14,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--culture` gives the app a culture in a snapshot, for example `--culture en,cs,ar`. A culture that writes from right to left also changes the direction of the view.
 - `--compare` compares the snapshots with saved pictures, and marks the changed pixels in a `.diff.png` file. The exit code is 7 for a difference.
 - The preview keeps the selected tab and the scroll position when you save the file.
-- You can install AxView as a .NET tool. `./pack.ps1 tool` writes the package. It is not on NuGet yet.
+- You can install AxView as a .NET tool. The release has the package. It is not on NuGet yet.
 - `axview --mcp` is an MCP server for agents. An agent can get a picture, a report, and the visual tree of a view, also with one element in a state such as hover.
 - The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
 - A pin button keeps the preview window above the other windows.
@@ -30,7 +32,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The mouse pointer does not change a snapshot. Before, a control below the pointer showed its hover look.
 - The control gallery shows a fixed date and time in its pickers, not the current ones.
 - The binary archive is much smaller. It no longer has the debug symbols of the Windows graphics libraries.
-- In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
+- In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered another button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 - When AxView restores a missing package, the output goes to the standard error stream. Before, it went to the standard output.
 - One wrong value in `settings.json` loses only that value. Before, it reset all settings.
@@ -157,7 +159,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--snapshot` and `--snapshot-all` write PNG files for scripts and CI.
 - MinVer sets the version from a `v<semver>` git tag.
 
-[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/daniel-kindl/axview/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/daniel-kindl/axview/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/daniel-kindl/axview/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/daniel-kindl/axview/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/daniel-kindl/axview/compare/v1.0.0...v1.1.0
