@@ -11,7 +11,7 @@ colors:
   muted: '#A6A9B2'
   accent: '#7CC4FF'
   button: '#1D5FBF'
-  button-hover: '#2A6FD3'
+  button-bright: '#2A6FD3'
   bad: '#FF9B7A'
   good: '#9FE8B5'
 typography:
@@ -39,7 +39,7 @@ The first screen shows both at once. A typo and its fix appear in the AxView win
 
 - The headline is the largest text. The product is the largest object. The controls come last.
 - The page is dark only. Its colors are the colors of the AxView window. The pictures of the demo app are the brightest objects.
-- One accent color, blue. The filled blue marks the main button and the selected option. The light blue marks the flags.
+- One accent color, blue. The filled blue marks the main button and, brighter, the selected option. The light blue marks the flags.
 - A headline stands alone, with no supporting sentence. Plain facts are only in the lists.
 
 ## Pictures

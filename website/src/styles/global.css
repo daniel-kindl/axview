@@ -23,7 +23,7 @@
   --muted: #a6a9b2;
   --accent: #7cc4ff;
   --button: #1d5fbf;
-  --button-hover: #2a6fd3;
+  --button-bright: #2a6fd3;
   --bad: #ff9b7a;
   --good: #9fe8b5;
 }
@@ -147,7 +147,7 @@ pre {
 }
 
 .button:hover {
-  background: var(--button-hover);
+  background: var(--button-bright);
 }
 
 nav {
@@ -273,7 +273,7 @@ nav .name {
 }
 
 .choice [aria-pressed='true'] {
-  background: var(--button);
+  background: var(--button-bright);
   color: #fff;
 }
 
