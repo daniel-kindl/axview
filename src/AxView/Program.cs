@@ -132,7 +132,7 @@ internal static class Program
             }
 
             using OnDemandUi ui = new(() => BuildAvaloniaApp().SetupWithoutStarting());
-            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new OnDemandBuildDisplay(ui, new BuildWindowDisplay()));
+            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new OnDemandBuildDisplay(ui, new LauncherDisplay(() => new LauncherWindow(recent))));
             return ui.Run(() => session.RunAsync(axaml, outputDir, recent.Add));
         }
         catch (PreviewSetupException ex)

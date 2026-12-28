@@ -84,5 +84,7 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
             waiting = null;
             closing.Add(host.CloseAsync(CloseLimit));
         }
+
+        buildDisplay.CloseWindow();
     }
 }

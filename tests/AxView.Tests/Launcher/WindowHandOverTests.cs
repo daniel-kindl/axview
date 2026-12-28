@@ -116,6 +116,25 @@ public sealed class WindowHandOverTests
     }
 
     [Fact]
+    public async Task RunAsync_KeepsTheBuildWindow_UntilTheFirstPreviewShowsAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        FakeBuildDisplay display = new();
+        WindowHandOver handOver = new(hosts.Create, display);
+        handOver.Show("Desktop").Dispose();
+
+        Task<int> run = handOver.RunAsync(target, options);
+        FakeWindowHost first = await hosts.NextAsync();
+        bool isClosedTooEarly = display.IsClosed;
+        first.Send(HostMessageKind.Shown);
+        first.HandOff(ExitReason.Rebuild);
+        _ = await run.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+
+        Assert.False(isClosedTooEarly);
+        Assert.True(display.IsClosed);
+    }
+
+    [Fact]
     public async Task RunAsync_WhenTheNextWindowDoesNotReport_ClosesTheOldWindowAsync()
     {
         using FakeWindowHosts hosts = new();

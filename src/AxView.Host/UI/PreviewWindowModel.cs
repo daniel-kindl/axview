@@ -42,6 +42,9 @@ internal sealed class PreviewWindowModel : IDisposable
 
     // A message that is not an error of the shown item. For example, the setup error.
     private string? message;
+
+    // The number of compiler errors in the message.
+    private int buildErrorCount;
     private bool isHandedOff;
 
     /// <summary>Shows the first file of the options and lists the files of the project.</summary>
@@ -79,7 +82,8 @@ internal sealed class PreviewWindowModel : IDisposable
         preview.Show(options.AxamlPath);
         if (options.SetupError is not null)
         {
-            ShowItem(options.SetupError);
+            BuildErrors? buildErrors = BuildErrors.Find(options.SetupError, options.ProjectDirectory);
+            ShowItem(buildErrors?.Text ?? options.SetupError, buildErrors?.Count ?? 0);
         }
 
         launcher?.Start(Receive);
@@ -269,9 +273,10 @@ internal sealed class PreviewWindowModel : IDisposable
     }
 
     // Shows the shown item again with a new message. Each load and each shown item removes the old message.
-    private void ShowItem(string? newMessage)
+    private void ShowItem(string? newMessage, int newBuildErrorCount = 0)
     {
         message = newMessage;
+        buildErrorCount = newBuildErrorCount;
         if (isGalleryShown)
         {
             ShowGallery();
@@ -297,7 +302,7 @@ internal sealed class PreviewWindowModel : IDisposable
         IsDataContextMissing = false;
         Error = ExceptionText.Join(message, preview.StylesError);
         IsLastGoodRenderShown = false;
-        Status = $"{(Error is null ? "Rendered" : "Error")} {DateTime.Now:HH:mm:ss}";
+        Status = CreateStatus();
     }
 
     private void ShowFile()
@@ -308,12 +313,20 @@ internal sealed class PreviewWindowModel : IDisposable
         Error = ExceptionText.Join(message, preview.Error, preview.StylesError);
         IsLastGoodRenderShown = (Error is not null) && (preview.View is not null);
         MarkFile(preview.FilePath, hasError: preview.Error is not null);
-        Status = $"{(Error is null ? "Rendered" : "Error")} {DateTime.Now:HH:mm:ss}";
+        Status = CreateStatus();
         if (Error is null)
         {
             Console.WriteLine($"axview: rendered {RelativePath(preview.FilePath)}");
         }
     }
+
+    private string CreateStatus() =>
+        buildErrorCount switch
+        {
+            0 => $"{(Error is null ? "Rendered" : "Error")} {DateTime.Now:HH:mm:ss}",
+            1 => "Build failed: 1 error",
+            _ => $"Build failed: {buildErrorCount} errors",
+        };
 
     // The file list keeps the mark while another file shows.
     private void MarkFile(string path, bool hasError)

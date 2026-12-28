@@ -17,4 +17,10 @@ internal sealed class FakeBuildDisplay : IBuildDisplay
         shown.Add(progress);
         return progress;
     }
+
+    /// <summary>Tells if the window of the last build is closed.</summary>
+    public bool IsClosed { get; private set; }
+
+    /// <inheritdoc />
+    public void CloseWindow() => IsClosed = true;
 }

@@ -239,6 +239,34 @@ public sealed class PreviewWindowModelTests
     }
 
     [AvaloniaFact]
+    public void BuildError_ShowsTheErrorsInShort_AndTheirNumber()
+    {
+        using TempDir view = new();
+        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        string code = Path.Combine(view.Path, "Services", "Tasks.cs");
+        string other = Path.Combine(Path.GetTempPath(), "Other", "Core.cs");
+        string error = $"""
+            The build of 'Ui.csproj' failed.
+            {code}(42,31): error CS1002: ; expected [{view.Path}/Ui.csproj::TargetFramework=net8.0]
+            {code}(42,31): error CS1002: ; expected [{view.Path}/Ui.csproj::TargetFramework=net10.0]
+            {other}(17,9): error CS0103: The name 'Tsk' does not exist [{view.Path}/Ui.csproj]
+            """;
+
+        using PreviewWindowModel model = Create(Options(view, file) with { SetupError = error });
+
+        string[] expected =
+        [
+            "; expected", $"{Path.Combine("Services", "Tasks.cs")}:42:31  CS1002", string.Empty,
+            "The name 'Tsk' does not exist", $"{other}:17:9  CS0103",
+        ];
+        Assert.Equal(expected, model.Error?.Split(Environment.NewLine));
+        Assert.Equal("Build failed: 2 errors", model.Status);
+        Assert.True(model.IsLastGoodRenderShown);
+        model.Reload();
+        Assert.StartsWith("Rendered", model.Status, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
     public void RefreshCatalog_WithoutTheProjectFolder_ShowsTheError_AndKeepsTheEntries()
     {
         using TempDir view = new();

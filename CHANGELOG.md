@@ -34,6 +34,9 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 - The preview window has a new look: files in folder groups, a flat toolbar with icons, and errors below the preview.
 - The preview window stays open during a build of the app and when you open a file of another project. The next view shows at the same place. A button in the status bar cancels the build.
+- The start and the build of the app show in one window. It has the place, the size, and the colors of the preview window. One click opens a recent file.
+- The recent files show the day that you opened them.
+- A failed build shows each error with its file and line, and the number of errors.
 - The status bar shows the Avalonia version. The folder of the app output is in its tooltip.
 - The logo is symmetric and sharper, and it is easier to read at a small size.
 

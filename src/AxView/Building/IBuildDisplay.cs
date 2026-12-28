@@ -7,4 +7,9 @@ internal interface IBuildDisplay
     /// <param name="appName">The assembly name of the app.</param>
     /// <returns>The progress of the build. Dispose it when the build stops.</returns>
     IBuildProgress Show(string appName);
+
+    /// <summary>Closes the window of the last build, because the preview shows. A display without such a window does nothing.</summary>
+    void CloseWindow()
+    {
+    }
 }

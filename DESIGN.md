@@ -10,6 +10,8 @@ colors:
     hover: "#E9EAED"
     selected-row: "#D8E6F8"
     accent: "#1D5FBF"
+    primary: "#1D5FBF"
+    primary-hover: "#174E9F"
     border: "#D3D5DA"
     muted-text: "#5C606B"
     warning: "#9D5D00"
@@ -19,6 +21,8 @@ colors:
     card: "#FFFFFF"
   dark:
     accent: "#7CC4FF"
+    primary: "#1D5FBF"
+    primary-hover: "#174E9F"
     window: "#1E1F23"
     text: "#E8E9EC"
     field: "#141519"
@@ -32,7 +36,7 @@ colors:
     stage: "#141519"
     card: "#2B2D33"
 spacing: { extra-small: 2px, small: 4px, medium: 8px, large: 12px, extra-large: 24px }
-font-size: { small: 11px, normal: 12px, body: 13px, heading: 18px, title: 28px }
+font-size: { small: 11px, normal: 12px, body: 13px, heading: 18px, title: 22px }
 size: { control: 28px }
 radius: { card: 4px, pill: 9px }
 ---
@@ -63,6 +67,14 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 - Controls are flat and `size.control` high. An icon in front of a list says what the list selects.
 - A build of the app does not close the window. It shows a thin moving bar over the preview, and "Building" with a cancel button in the status bar.
 - The window has its own light or dark variant. The preview does not follow it.
+
+## Start and build
+
+- The start window and the build of the app have the place, the size, and the variant of the preview window. Thus the user sees one window.
+- The content is in a column of 440 px in the middle. The status bar is at the bottom.
+- The start has one primary button and the recent files. A first start has no list and no hint.
+- The build shows the app name, the time, a thin moving bar, the last three lines of the output, and a cancel button.
+- A failed build shows each error as two lines: the message, then the file with its line. The status bar shows the number of errors.
 
 ## Decision log
 

@@ -15,7 +15,7 @@ public sealed class RecentFilesTests
         recent.Add("a.axaml");
         recent.Add("b.axaml");
 
-        Assert.Equal([Path.GetFullPath("b.axaml"), Path.GetFullPath("a.axaml")], recent.Files);
+        Assert.Equal([Path.GetFullPath("b.axaml"), Path.GetFullPath("a.axaml")], PathsOf(recent));
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class RecentFilesTests
         recent.Add("b.axaml");
         recent.Add("a.axaml");
 
-        Assert.Equal([Path.GetFullPath("a.axaml"), Path.GetFullPath("b.axaml")], recent.Files);
+        Assert.Equal([Path.GetFullPath("a.axaml"), Path.GetFullPath("b.axaml")], PathsOf(recent));
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class RecentFilesTests
         }
 
         Assert.Equal(RecentFiles.Capacity, recent.Files.Count);
-        Assert.Equal(Path.GetFullPath($"{RecentFiles.Capacity + 4}.axaml"), recent.Files[0]);
+        Assert.Equal(Path.GetFullPath($"{RecentFiles.Capacity + 4}.axaml"), recent.Files[0].Path);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class RecentFilesTests
 
         RecentFiles reloaded = new(store);
 
-        Assert.Equal([Path.GetFullPath("a.axaml")], reloaded.Files);
+        Assert.Equal([Path.GetFullPath("a.axaml")], PathsOf(reloaded));
     }
 
     [Fact]
@@ -90,4 +90,28 @@ public sealed class RecentFilesTests
 
         Assert.Equal(PreviewTheme.Dark, Settings.Load(store).Theme);
     }
+
+    [Fact]
+    public void Add_KeepsTheDay_AlsoForTheNextStart()
+    {
+        using TempDir dir = new();
+        string store = Path.Combine(dir.Path, "settings.json");
+        DateOnly before = DateOnly.FromDateTime(DateTime.Now);
+
+        new RecentFiles(store).Add("a.axaml");
+
+        DateOnly? opened = Assert.Single(new RecentFiles(store).Files).Opened;
+        Assert.InRange(Assert.NotNull(opened), before, DateOnly.FromDateTime(DateTime.Now));
+    }
+
+    [Fact]
+    public void Files_OfAnOlderVersion_HaveNoDay()
+    {
+        using TempDir dir = new();
+        string store = dir.Write("settings.json", """{ "RecentFiles": [ "/src/Main.axaml" ] }""");
+
+        Assert.Equal(new RecentFile("/src/Main.axaml", null), Assert.Single(new RecentFiles(store).Files));
+    }
+
+    private static IEnumerable<string> PathsOf(RecentFiles recent) => recent.Files.Select(file => file.Path);
 }

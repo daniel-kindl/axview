@@ -9,6 +9,7 @@ namespace AxView.Protocol;
 /// <code>
 /// {
 ///   "RecentFiles": [ "/src/Ui/Views/Main.axaml" ],
+///   "RecentFileDays": { "/src/Ui/Views/Main.axaml": "2026-12-28" },
 ///   "Window": { "Mode": "Maximized", "X": 10, "Y": 20, "Width": 1280, "Height": 800 },
 ///   "Theme": "Dark",
 ///   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
@@ -40,6 +41,9 @@ internal sealed record Settings
 
     /// <summary>The AXAML files that the user opened last, newest first.</summary>
     public IReadOnlyList<string> RecentFiles { get; init; } = [];
+
+    /// <summary>The day of the last opening of each recent file: full file path to day. A file of an older AxView version has no day.</summary>
+    public IReadOnlyDictionary<string, DateOnly> RecentFileDays { get; init; } = new Dictionary<string, DateOnly>();
 
     /// <summary>The last state and bounds of the preview window, or null to let the host select them.</summary>
     public WindowPlacement? Window { get; init; }
@@ -97,6 +101,7 @@ internal sealed record Settings
                 : settings with
                 {
                     RecentFiles = settings.RecentFiles ?? [],
+                    RecentFileDays = settings.RecentFileDays ?? new Dictionary<string, DateOnly>(),
                     Size = settings.Size ?? PreviewSize.Fit,
                     ViewModels = settings.ViewModels ?? new Dictionary<string, string>(),
                 };

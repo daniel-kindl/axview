@@ -33,6 +33,12 @@ internal static class ChromeControlStyles
     // The key of a Fluent brush, and the AxView brush that replaces it.
     private static readonly (string FluentKey, string Key)[] brushes =
     [
+        ("AccentButtonBackground", ChromeStyle.PrimaryBrushKey),
+        ("AccentButtonBackgroundPointerOver", ChromeStyle.PrimaryHoverBrushKey),
+        ("AccentButtonBackgroundPressed", ChromeStyle.PrimaryHoverBrushKey),
+        ("AccentButtonForeground", ChromeStyle.StatusForegroundBrushKey),
+        ("AccentButtonForegroundPointerOver", ChromeStyle.StatusForegroundBrushKey),
+        ("AccentButtonForegroundPressed", ChromeStyle.StatusForegroundBrushKey),
         ("ComboBoxForeground", ChromeStyle.TextBrushKey),
         ("ComboBoxBackgroundPointerOver", ChromeStyle.HoverBrushKey),
         ("ComboBoxBackgroundPressed", ChromeStyle.HoverBrushKey),

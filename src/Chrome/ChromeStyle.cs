@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
+using AxView.Protocol;
+
 namespace AxView.Chrome;
 
 /// <summary>The style set of the AxView chrome: a spacing scale, font sizes, a corner radius, and theme brushes.</summary>
@@ -45,8 +47,8 @@ internal static class ChromeStyle
     /// <summary>The font size of a window heading.</summary>
     public const double FontSizeHeading = 18;
 
-    /// <summary>The font size of the app name in the picker.</summary>
-    public const double FontSizeTitle = 28;
+    /// <summary>The font size of the app name on the start page.</summary>
+    public const double FontSizeTitle = 22;
 
     /// <summary>The corner radius of a badge, a card, or a panel.</summary>
     public const double CornerRadius = 4;
@@ -74,6 +76,12 @@ internal static class ChromeStyle
 
     /// <summary>The resource key of the AxView accent brush.</summary>
     public const string AccentBrushKey = "AxView.Chrome.AccentBrush";
+
+    /// <summary>The resource key of the background brush of a primary button. Its text is white.</summary>
+    public const string PrimaryBrushKey = "AxView.Chrome.PrimaryBrush";
+
+    /// <summary>The resource key of the background brush of a primary button under the pointer.</summary>
+    public const string PrimaryHoverBrushKey = "AxView.Chrome.PrimaryHoverBrush";
 
     /// <summary>The resource key of the background brush of a selected row or a pressed toggle. The accent stays visible on it.</summary>
     public const string SelectedRowBrushKey = "AxView.Chrome.SelectedRowBrush";
@@ -118,6 +126,8 @@ internal static class ChromeStyle
                     [BorderBrushKey] = CreateBrush("#D3D5DA"),
                     [MutedTextBrushKey] = CreateBrush("#5C606B"),
                     [AccentBrushKey] = CreateBrush("#1D5FBF"),
+                    [PrimaryBrushKey] = CreateBrush("#1D5FBF"),
+                    [PrimaryHoverBrushKey] = CreateBrush("#174E9F"),
                     [SelectedRowBrushKey] = CreateBrush("#D8E6F8"),
                     [WarningBrushKey] = CreateBrush("#9D5D00"),
                     [ErrorBrushKey] = CreateBrush("#A92A17"),
@@ -135,6 +145,8 @@ internal static class ChromeStyle
                     [BorderBrushKey] = CreateBrush("#36383F"),
                     [MutedTextBrushKey] = CreateBrush("#A6A9B2"),
                     [AccentBrushKey] = CreateBrush("#7CC4FF"),
+                    [PrimaryBrushKey] = CreateBrush("#1D5FBF"),
+                    [PrimaryHoverBrushKey] = CreateBrush("#174E9F"),
                     [SelectedRowBrushKey] = CreateBrush("#1B3F66"),
                     [WarningBrushKey] = CreateBrush("#A86500"),
                     [ErrorBrushKey] = CreateBrush("#FF9A8A"),
@@ -144,6 +156,17 @@ internal static class ChromeStyle
                     [StatusForegroundBrushKey] = CreateBrush("#FFFFFF"),
                 },
             },
+        };
+
+    /// <summary>Gives the theme variant of an AxView window.</summary>
+    /// <param name="theme">The selection of the user.</param>
+    /// <returns>The variant. It follows the system for <see cref="PreviewTheme.Default"/>.</returns>
+    public static ThemeVariant VariantOf(PreviewTheme theme) =>
+        theme switch
+        {
+            PreviewTheme.Light => ThemeVariant.Light,
+            PreviewTheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
         };
 
     /// <summary>Binds a brush property of a chrome element to a theme brush. The brush follows the theme variant.</summary>
