@@ -232,6 +232,25 @@
         "resolved": "18.13.0",
         "contentHash": "O8AU4DCcO3P0PTkdW5lmXLwvYhF0Kv9EyDZTmNRxhlZuRUEcZxVlvOIlASW9zSMiQT6UPgsqdKFqo+pcKIMRfg=="
       },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.1.0",
+        "contentHash": "LM+MEQoOk7r+QPXSWPePg6WY9qYKLa2kDyzsV6lkpoMCSifrrO5+XlqFmOPKRnqRQKjssVznBtRc2KkAC9U23A=="
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "j+PCC0f+zoadnp5WKUi3nEXgKRzT9YngpHyxxcYeWyf9HnJIbnOYRKXfLnrUwtDhwuBvIiBcNMTNxs7tdeWo/A==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
+          "System.Diagnostics.DiagnosticSource": "11.0.1"
+        }
+      },
       "Microsoft.Testing.Extensions.Telemetry": {
         "type": "Transitive",
         "resolved": "1.9.1",
@@ -429,6 +448,11 @@
           "Splat.Core": "22.0.1"
         }
       },
+      "System.Diagnostics.DiagnosticSource": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "ZoXxzRlqESIeIQTa849ROokip2026g20rvyfA5ogrOmhrxXqn7Sqs8Y2iI2vlVVBxACbKlGmIdxGGeRYlauikA=="
+      },
       "System.Reactive": {
         "type": "Transitive",
         "resolved": "7.0.0",
@@ -507,7 +531,8 @@
           "Avalonia": "[12.2.2, )",
           "Avalonia.Desktop": "[12.2.2, )",
           "Avalonia.Fonts.Inter": "[12.2.2, )",
-          "Avalonia.Themes.Fluent": "[12.2.2, )"
+          "Avalonia.Themes.Fluent": "[12.2.2, )",
+          "ModelContextProtocol.Core": "[2.5.0, )"
         }
       },
       "AxView.Host": {
@@ -551,6 +576,16 @@
         "contentHash": "6soWy1h8qtxmfeB1PsSB1UPcQdCbTXCWOZlHGb3brSk+ePC6SzG9ROX7BLc4v2AqYAUw+IMnc8E2OXp1/AnW+Q==",
         "dependencies": {
           "Avalonia": "12.2.2"
+        }
+      },
+      "ModelContextProtocol.Core": {
+        "type": "CentralTransitive",
+        "requested": "[2.5.0, )",
+        "resolved": "2.5.0",
+        "contentHash": "GoiMvkmhSmjaE8ZpxbVjCXvtbPV7iR8bqmNZ+GwtGA9t17MXzXv2lEsy6BW1JhivkXFAJYhJ5Ph8cd+rc11FTw==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.1"
         }
       },
       "SkiaSharp": {

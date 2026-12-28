@@ -33,6 +33,7 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
         {
             WorkingDirectory = dir,
             UseShellExecute = false,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -41,6 +42,8 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
         {
             return null;
         }
+
+        process.StandardInput.Close();
 
         // Read the error stream at the same time, so that a full pipe does not block the process.
         Task<string> error = process.StandardError.ReadToEndAsync();
@@ -69,12 +72,26 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
 
         Console.Error.WriteLine($"axview: restoring {packageId} {version} ...");
         ProcessStartInfo info = new(DotnetHost.Path(), ["restore", "--nologo"]) { WorkingDirectory = dir, UseShellExecute = false };
-        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start 'dotnet restore'.");
-        process.WaitForExit();
-        if (process.ExitCode != 0)
+        if (Run(info, Console.Error) != 0)
         {
             throw new PreviewSetupException($"'dotnet restore' of {packageId} {version} failed.");
         }
+    }
+
+    /// <summary>Runs a command and writes its output to one writer.</summary>
+    /// <remarks>
+    /// The command does not get the standard streams of AxView, because <c>axview --mcp</c> uses them for its protocol.
+    /// </remarks>
+    /// <param name="info">The start information. The method sets the redirection of the streams.</param>
+    /// <param name="output">Gets the lines of both output streams.</param>
+    /// <returns>The exit code.</returns>
+    public static int Run(ProcessStartInfo info, TextWriter output)
+    {
+        TextWriter lines = TextWriter.Synchronized(output);
+
+        // The task runs on a worker thread, so that it does not wait for the UI thread.
+        Task<int> run = Task.Run(() => ChildProcess.RunAsync(info, lines.WriteLine, Timeout.InfiniteTimeSpan, CancellationToken.None));
+        return run.GetAwaiter().GetResult();
     }
 
     private static string RestoreRoot() =>

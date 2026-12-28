@@ -1,3 +1,6 @@
+using System.Diagnostics;
+
+using AxView.Hosting;
 using AxView.Packages;
 using AxView.Resolution;
 using AxView.Tests.Fixtures;
@@ -125,6 +128,18 @@ public sealed class NuGetPackageSourceTests
             () => new NuGetPackageSource(commands, null, defaultFolder.Path).Find(LoaderPackage, "12.2.1"));
 
         Assert.Contains(configuredFolder.Path, error.Message, StringComparison.Ordinal);
+    }
+
+    // The standard output belongs to the protocol of "axview --mcp".
+    [Fact]
+    public void Run_GivesTheOutputToTheWriter()
+    {
+        using StringWriter output = new();
+
+        int exitCode = DotnetNuGetCommands.Run(new ProcessStartInfo(DotnetHost.Path(), ["--version"]), output);
+
+        Assert.Equal(0, exitCode);
+        Assert.Matches(@"^\d+\.\d+\.\d+", output.ToString());
     }
 
     [Theory]

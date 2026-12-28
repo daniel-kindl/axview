@@ -136,11 +136,15 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
         {
             WorkingDirectory = Path.GetDirectoryName(projectPath),
             UseShellExecute = false,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
 
         using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start dotnet msbuild.");
+
+        // The command must not read the standard input of AxView. "axview --mcp" uses it for its protocol.
+        process.StandardInput.Close();
         Task<string> error = process.StandardError.ReadToEndAsync();
         string output = await process.StandardOutput.ReadToEndAsync();
         await process.WaitForExitAsync();

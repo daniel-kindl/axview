@@ -2,6 +2,7 @@ using Avalonia;
 
 using AxView.Building;
 using AxView.Hosting;
+using AxView.Mcp;
 using AxView.Picker;
 using AxView.Protocol;
 using AxView.Resolution;
@@ -11,13 +12,21 @@ namespace AxView;
 /// <summary>Starts the picker UI, or previews a file given on the command line.</summary>
 internal static class Program
 {
+    private const string McpOption = "--mcp";
+
     private const string Usage =
         "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
-        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]";
+        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]\n" +
+        "       axview --mcp";
 
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is [McpOption])
+        {
+            return McpMode.Run();
+        }
+
         string? axaml = null;
         string? outputDir = null;
         string? snapshot = null;
@@ -71,6 +80,8 @@ internal static class Program
                 case "--check":
                     checksLayout = true;
                     break;
+                case McpOption:
+                    return RejectArguments($"Use {McpOption} without other arguments.");
                 case "-h" or "--help":
                     Console.WriteLine(Usage);
                     return 0;
