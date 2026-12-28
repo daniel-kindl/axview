@@ -10,7 +10,7 @@ AxView shows a live preview of one Avalonia AXAML file of any project.
 The [website](https://daniel-kindl.github.io/axview/) shows what it does.
 When you save the file, AxView loads it again.
 
-![The AxView preview window. The file list is at the left, the toolbar is at the top, and a dashboard view is in the preview area.](docs/images/preview.png)
+![The AxView preview window. The file list is at the left, the toolbar is at the top, and a list of departures is in the preview area. The panel at the right shows the values of the selected text.](docs/images/preview.png)
 
 - The preview runs on the runtime and the Avalonia version of your app (Avalonia 11 or 12).
 - A change of a C# or `.resx` file of the project starts a build of the app. Then the preview starts again.
@@ -22,11 +22,22 @@ When you save the file, AxView loads it again.
 
 ## Requirements
 
-- The .NET 10 SDK to build and run the launcher.
+- The .NET 10 SDK.
 - An Avalonia 11 or 12 app or library on .NET 8 or later.
 - A build of the app. AxView uses the app output in the `bin` folder of the app project.
   For a library that no desktop app uses, for example the library of a mobile app, see [Libraries without a desktop app](#libraries-without-a-desktop-app).
 - Access to NuGet, or the packages in the NuGet cache. See [Packages from NuGet](#packages-from-nuget).
+
+## Install
+
+1. Download the `bin` archive of the [latest release](https://github.com/daniel-kindl/axview/releases/latest), and unpack it.
+2. Add the folder to `PATH`. It has the `axview` command for Linux, macOS and Windows.
+
+The release also has a .NET tool package, `axview.<version>.nupkg`. It is not on NuGet yet. Install it from the folder of the download:
+
+```sh
+dotnet tool install --global axview --source <folder>
+```
 
 ## Build
 
@@ -40,9 +51,9 @@ The launcher is `src/AxView/bin/Debug/net10.0/axview.dll`.
 The build also writes the `axview` command (`axview.exe` on Windows) into the same folder.
 The build copies the two host builds into the `host` and `host12` folders next to it.
 
-### Install as a .NET tool
+### Build the .NET tool
 
-The package is not on NuGet yet. Write it, then install it from the folder:
+Write the package, then install it from the folder:
 
 ```sh
 pwsh ./pack.ps1 tool
@@ -58,7 +69,7 @@ The binary archive needs the .NET 10 runtime. It has the `axview` command for Li
 
 ## Quick start
 
-1. If you did not install the .NET tool, add the launcher folder to `PATH`, for example on Linux or macOS:
+1. If you built AxView from the source, add the launcher folder to `PATH`, for example on Linux or macOS:
 
    ```sh
    export PATH="$PWD/src/AxView/bin/Debug/net10.0:$PATH"
@@ -74,7 +85,7 @@ The binary archive needs the .NET 10 runtime. It has the `axview` command for Li
 
 4. Change the file and save it. The preview loads the file again.
 
-   ![A title change and a new card show in the preview after each save. A save with an error shows the error panel, and the last good preview stays. The fix brings the preview back.](docs/images/live-reload.gif)
+   ![A new title shows in the preview after the save. A save with an error shows the error panel, and the last good preview stays. The fix brings the preview back.](docs/images/live-reload.gif)
 
 To check the setup without the preview window, write a snapshot: `axview Views/MainView.axaml --snapshot main.png`.
 The exit code is 0 when the snapshot is good. See [Exit codes](#exit-codes).
@@ -134,7 +145,9 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - An error shows below the preview, with a button that copies it. The last good view stays visible, but pale.
 - The status bar shows the render time, the file, and the Avalonia version. The tooltip of the version shows the folder of the app output.
 
-![The preview size changes from Fit to Phone, Tablet, Desktop, and a custom width and height. The view changes its layout at each width.](docs/images/sizes.gif)
+![In inspect mode, a light frame follows the pointer. A click on a time opens the panel with its line, size, color and font size.](docs/images/inspect.gif)
+
+![The preview size changes from Fit to Phone, Tablet, and Desktop. The view changes its layout at each width.](docs/images/sizes.gif)
 
 ### Keyboard shortcuts
 
@@ -340,7 +353,7 @@ axview Views/MainView.axaml --snapshot-all shots --compare saved
 The gallery shows the common controls with the styles of the app.
 Each section has one row for each variant and one column for each state.
 
-![The control gallery. The Buttons section has rows for the style classes of the app, Button .primary and Button .danger. Then the gallery scrolls through the other sections.](docs/images/gallery.gif)
+![The control gallery. The Buttons section has rows for the style classes of the app, Button .primary and Button .quiet. Then the gallery scrolls through the other sections.](docs/images/gallery.gif)
 
 - The states are normal, pointer over, pressed, focus, disabled, and error.
 - The gallery sets the pseudo-classes, for example `:pointerover`. Only the normal column takes input.
