@@ -208,6 +208,23 @@ public sealed class HostProtocolTests
     }
 
     [Fact]
+    public void Parse_RejectsAComparisonWithALinkToALink_ThatEndsWithASeparator()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string output = Path.Combine(dir.Path, "disk", "main.png");
+        _ = Directory.CreateDirectory(Path.Combine(dir.Path, "disk", "sub"));
+        _ = File.CreateSymbolicLink(Path.Combine(dir.Path, "disk", "sub", "second"), Path.Combine("..", "main.png"));
+        string first = Path.Combine(dir.Path, "first");
+        _ = File.CreateSymbolicLink(first, Path.Combine("disk", "sub", "second") + Path.DirectorySeparatorChar);
+        HostOptions options = fullPreview with { SnapshotPath = output, ComparePath = first };
+
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+
+        Assert.Contains("--compare", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Parse_RejectsAComparisonWithALinkToItself()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");

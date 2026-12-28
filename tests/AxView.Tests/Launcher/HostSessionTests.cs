@@ -504,6 +504,98 @@ public sealed class HostSessionTests
         Assert.All(hosts.Runs, options => Assert.Equal(ShellApps.AppName, options.AppAssemblyName));
     }
 
+    // The second build is the rebuild. A change during it needs one build more, also when the output is newer than the code.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public async Task RunAsync_WhenTheCodeChangesDuringTheRebuildOfAShellApp_BuildsOneMoreTimeAsync(bool isChanged, int builds)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string old = dir.Write("repo/src/Ui/Old.cs", "// old");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, view);
+        hosts.Enqueue(ExitReason.Ok);
+        int count = 0;
+        FakeOutputBuilder builder = new(built: output =>
+        {
+            count++;
+            if (isChanged && count == 2)
+            {
+                File.Delete(old);
+            }
+
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui");
+        });
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        _ = await session.RunAsync(view, null, _ => { });
+
+        Assert.Equal(builds, builder.Builds.Count);
+    }
+
+    // The first host starts after the build, and so does the host after a switch to another project.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_WhenTheCodeChangesDuringTheFirstBuildOfAShellApp_BuildsOneMoreTimeAsync(bool isSwitch)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Core/Core.csproj", "<Project />");
+        string old = dir.Write("repo/src/Core/Old.cs", "// old");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", """<Project><ItemGroup><ProjectReference Include="../Core/Core.csproj" /></ItemGroup></Project>""");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        string first = view;
+        if (isSwitch)
+        {
+            _ = dir.Write("Other.sln");
+            first = AppFixture.WriteProject(dir, "Other");
+            hosts.Enqueue(ExitReason.SwitchProject, view);
+        }
+
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: output =>
+        {
+            File.Delete(old);
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui");
+        });
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        _ = await session.RunAsync(first, null, _ => { });
+
+        Assert.Equal([ShellApps.AppName, ShellApps.AppName], builder.Builds.Select(build => build.AppName));
+    }
+
+    // A change of the project makes the shell app again. The new files of the shell app are not a change of the user.
+    [Fact]
+    public async Task RunAsync_WhenTheRebuildMakesTheShellAppAgain_BuildsOneTimeAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        string library = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, view);
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: output =>
+        {
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui");
+            File.SetLastWriteTimeUtc(library, DateTime.UtcNow.AddHours(1));
+        });
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        _ = await session.RunAsync(view, null, _ => { });
+
+        Assert.Equal(2, builder.Builds.Count);
+    }
+
     [Fact]
     public async Task RunAsync_RebuildOfAShellAppFails_StartsAgainOnTheOldOutputWithTheErrorAsync()
     {
