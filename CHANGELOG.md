@@ -26,6 +26,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 
+### Changed
+
+- The logo is symmetric and sharper, and it is easier to read at a small size.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added
