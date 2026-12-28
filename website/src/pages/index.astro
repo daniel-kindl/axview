@@ -7,6 +7,8 @@ import Moment from '../components/Moment.astro';
 import interUrl from '../assets/fonts/inter.woff2?url';
 import csharpUrl from '../assets/clips/csharp.webm?url';
 import csharpStill from '../assets/clips/csharp.webp';
+import inspectUrl from '../assets/clips/inspect.webm?url';
+import inspectStill from '../assets/clips/inspect.webp';
 import galleryUrl from '../assets/clips/gallery.webm?url';
 import galleryStill from '../assets/clips/gallery.webp';
 import desktopLight from '../assets/screens/desktop-light.webp';
@@ -59,8 +61,11 @@ const outputs = [
   { flag: '--report', text: 'The error with its line, and each binding warning.' },
   { flag: '--tree', text: 'The position, the size and the text of each element.' },
   { flag: '--snapshot-all', text: 'Every view of the project in one run.' },
+  { flag: '--check', text: 'Cut text, overlapping texts and low contrast.' },
+  { flag: '--compare', text: 'The pixels that differ from a saved picture.' },
+  { flag: '--mcp', text: 'A server with tools for the picture, the report and the tree.' },
 ];
-// The output of AxView 1.3.0 for the demo app.
+// The output of AxView 1.4.0 for the demo app.
 const run = `skip  App.axaml  The app file has no view.
 skip  Styles/Look.axaml  No Design.PreviewWith control.
 ok    Views/CrossingView.axaml
@@ -102,7 +107,7 @@ const facts = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#F5F6FB" />
+    <meta name="theme-color" content="#141519" />
     <link rel="canonical" href={pageUrl} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="preload" as="font" type="font/woff2" href={interUrl} crossorigin />
@@ -141,7 +146,7 @@ const facts = [
     </header>
 
     <main>
-      <section class="white" data-cases>
+      <section class="band" data-cases>
         <div class="wrap">
           <div class="head">
             <h2>One view, every case.</h2>
@@ -191,17 +196,26 @@ const facts = [
         <div class="wrap">
           <h2>It knows the rest of your app.</h2>
           <div class="cards">
+            <article class="wide">
+              <h3>Click an element, and see its line.</h3>
+              <Clip
+                src={inspectUrl}
+                poster={inspectStill}
+                name="the inspection of an element"
+                label="The pointer moves over the departures, and each element gets a light frame. A click on a time opens a panel with its line in the file, its size, its color and its font size."
+              />
+            </article>
             <article>
               <h3>Change C#, and AxView rebuilds the app.</h3>
               <Clip
                 src={csharpUrl}
                 poster={csharpStill}
                 name="a C# change"
-                label="The ticket shows 18:40. The build window of AxView opens. Then the ticket shows 19:05."
+                label="The ticket shows 18:40. A bar at the top of the window shows the build. Then the ticket shows 19:05."
               />
             </article>
             <article>
-              <h3>Every control, in every state, in your styles.</h3>
+              <h3>The common controls, in your styles.</h3>
               <Clip
                 src={galleryUrl}
                 poster={galleryStill}
@@ -209,7 +223,7 @@ const facts = [
                 label="The control gallery scrolls through buttons, check boxes, switches and text boxes, with one column for each state."
               />
             </article>
-            <article class="data">
+            <article class="wide data">
               <h3>Pick the view model.</h3>
               <ul>
                 {data.map(({ name, src, alt }) => (
@@ -229,7 +243,7 @@ const facts = [
         </div>
       </section>
 
-      <section class="night">
+      <section class="band">
         <div class="wrap agent">
           <div>
             <h2>What your agent gets</h2>
@@ -269,7 +283,7 @@ const facts = [
         </div>
       </section>
 
-      <section class="white">
+      <section>
         <div class="wrap">
           <h2>Runs on your app’s own Avalonia.</h2>
           <ul class="facts">
@@ -283,13 +297,16 @@ const facts = [
         </div>
       </section>
 
-      <section id="get">
+      <section id="get" class="band">
         <div class="wrap">
           <h2>Open your first view.</h2>
           <ol class="facts">
             <li>
               <h3>Unpack AxView</h3>
-              <p>Download the bin archive of the latest release. It needs .NET 10.</p>
+              <p>
+                Download the bin archive of the latest release, and add its folder to PATH. It needs
+                .NET 10.
+              </p>
             </li>
             <li>
               <h3>Build your app</h3>
@@ -297,11 +314,7 @@ const facts = [
             </li>
             <li>
               <h3>Open a view</h3>
-              <code>dotnet path/to/axview.dll Views/MainView.axaml</code>
-              <p>
-                For the short command on Linux, run <code>chmod +x axview</code> and add the folder
-                to PATH.
-              </p>
+              <code>axview Views/MainView.axaml</code>
             </li>
           </ol>
           <a class="button" href={download}>

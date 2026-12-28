@@ -243,6 +243,27 @@ void test('text has enough contrast', async () => {
   await page.close();
 });
 
+void test('the selected option stands out from the other options', async () => {
+  const page = await open(1440);
+  const ratios = await page.evaluate(() => {
+    const luminance = (element: Element): number => {
+      const parts = getComputedStyle(element).backgroundColor.match(/[\d.]+/g) ?? [];
+      const [red = 0, green = 0, blue = 0] = parts.map((part) => {
+        const value = Number(part) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    return [...document.querySelectorAll('.choice')].map((choice) => {
+      const selected = choice.querySelector('[aria-pressed="true"]');
+      return selected === null ? 0 : (luminance(selected) + 0.05) / (luminance(choice) + 0.05);
+    });
+  });
+  assert.equal(ratios.length, 3);
+  for (const ratio of ratios) assert.ok(ratio >= 3, ratio.toFixed(2));
+  await page.close();
+});
+
 void test('the report stays while the two sides are stacked', async () => {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },

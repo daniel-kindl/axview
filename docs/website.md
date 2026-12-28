@@ -25,7 +25,7 @@ The page describes the latest release. When a release changes a window, an outpu
 
 1. Build the demo app: `dotnet build` in `website/demo/Ferry`.
 2. In that folder, make the snapshots. The names of the files in `website/src/assets/screens` give the view, the size and the theme. For example, `desktop-dark.webp` is `axview Views/DeparturesView.axaml --snapshot desktop-dark.png --size Desktop --theme Dark`.
-3. Record the preview window for `window-*`, `preview-*` and the clips. For the typo, remove the last quote of `Text="Gate"` in `Views/TicketView.axaml`, and save. For the C# clip, change the times in `ViewModels/TicketViewModel.cs`.
-4. Convert the pictures to WebP and the clips to WebM (VP9).
+3. Record the preview window in its dark theme for `window-*`, `preview-*` and the clips. For the typo, remove the last quote of `Text="Gate"` in `Views/TicketView.axaml`, and save. For the C# clip, change the times in `ViewModels/TicketViewModel.cs`.
+4. Convert the pictures to WebP and the clips to WebM (VP9). Make `website/public/social.png` (1200×630) again when the window or the headline changes.
 5. Correct the outputs and the `alt` texts in `website/src`.
 6. Do the install steps of the page with the archive of the release.

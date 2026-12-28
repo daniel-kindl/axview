@@ -9,11 +9,11 @@ import ticket from '../assets/screens/ticket.webp';
 
 const command =
   'axview Views/TicketView.axaml --snapshot ticket.png --size Phone --theme Light --report report.json';
-// The report of AxView 1.3.0 for this typo, with a shorter path.
+// The report of AxView 1.4.0 for this typo, with a shorter path and with no JSON escapes.
 const report = `{
   "File": "/src/Ferry/Views/TicketView.axaml",
   "ExitReason": "RenderFailed",
-  "LoadMilliseconds": 342.1,
+  "LoadMilliseconds": 319.8,
   "Error": "XmlException: '<', hexadecimal value 0x3C, is an invalid attribute character. Line 20, position 15.",
   "Line": 20,
   "Column": 15,
@@ -27,7 +27,7 @@ const moments = await Promise.all(
       name: 'typo',
       full: windowTypo,
       small: previewTypo,
-      alt: 'AxView after a save with a typo. The last good preview of the ticket stays, and the error panel gives line 20.',
+      alt: 'AxView after a save with a typo. The last good preview of the ticket stays, but pale, and the error below it gives line 20.',
     },
     {
       name: 'fixed',
