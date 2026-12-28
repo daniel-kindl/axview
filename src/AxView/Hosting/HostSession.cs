@@ -87,6 +87,7 @@ internal sealed class HostSession(
                     ChecksLayout = snapshot.ChecksLayout,
                     Variants = snapshot.Variants,
                     Culture = snapshot.Culture,
+                    ComparePath = snapshot.ComparePath,
                 };
 
                 // A snapshot must not depend on the last window of the user.

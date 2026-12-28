@@ -82,6 +82,10 @@ _Avoid_: target styles, theme
 The search for layout problems in a snapshot, with the visual tree of the view. Each problem is a finding.
 _Avoid_: lint, audit, validation
 
+**Saved picture**:
+The PNG of an earlier snapshot. A comparison finds the difference between it and the new snapshot.
+_Avoid_: baseline, golden image, reference
+
 **Preview**:
 The rendered result of one AXAML file that the host shows.
 _Avoid_: view, render, page

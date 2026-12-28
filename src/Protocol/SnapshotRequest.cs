@@ -13,6 +13,7 @@ namespace AxView.Protocol;
 /// <param name="ChecksLayout">If true, the host also looks for layout problems in each view.</param>
 /// <param name="Variants">If set, the list of the <see cref="SnapshotVariant"/> values to save. The size, the theme, and the culture are then null.</param>
 /// <param name="Culture">If set, the name of the culture of the app in each snapshot.</param>
+/// <param name="ComparePath">If set, the saved PNG for <paramref name="Path"/>, or the folder of the saved PNGs for <paramref name="AllDirectory"/>.</param>
 internal sealed record SnapshotRequest(
     string? Path = null,
     string? AllDirectory = null,
@@ -24,7 +25,8 @@ internal sealed record SnapshotRequest(
     bool FitsContent = false,
     bool ChecksLayout = false,
     string? Variants = null,
-    string? Culture = null)
+    string? Culture = null,
+    string? ComparePath = null)
 {
     /// <summary>No snapshot. The host shows the interactive preview window.</summary>
     public static SnapshotRequest None { get; } = new();

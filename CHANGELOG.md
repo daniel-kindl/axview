@@ -10,10 +10,13 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--check` looks for layout problems in a snapshot: cut text, elements outside the view, overlapping texts, low contrast, and small targets. The exit code is 6 when it finds one.
 - `--size` and `--theme` take a list, for example `--size Phone,Tablet --theme Light,Dark`. AxView saves each combination in one run.
 - `--culture` gives the app a culture in a snapshot, for example `--culture en,cs,ar`. A culture that writes from right to left also changes the direction of the view.
+- `--compare` compares the snapshots with saved pictures, and marks the changed pixels in a `.diff.png` file. The exit code is 7 for a difference.
 
 ### Fixed
 
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
+- A snapshot shows each animation at a fixed time, and no text caret. Before, two snapshots of the same view could be different.
+- The control gallery shows a fixed date and time in its pickers, not the current ones.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 

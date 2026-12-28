@@ -13,7 +13,7 @@ internal static class Program
 {
     private const string Usage =
         "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
-        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check]]";
+        " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]";
 
     [STAThread]
     public static int Main(string[] args)
@@ -28,6 +28,7 @@ internal static class Program
         string? cultureText = null;
         string? tree = null;
         string? report = null;
+        string? compare = null;
         bool fitsContent = false;
         bool checksLayout = false;
         for (int i = 0; i < args.Length; i++)
@@ -61,6 +62,9 @@ internal static class Program
                 case "--report" when HasValue(args, i):
                     report = Path.GetFullPath(args[++i]);
                     break;
+                case "--compare" when HasValue(args, i):
+                    compare = Path.GetFullPath(args[++i]);
+                    break;
                 case "--fit-content":
                     fitsContent = true;
                     break;
@@ -87,7 +91,8 @@ internal static class Program
             SnapshotVariant? single = variants.Count == 1 ? variants[0] : null;
             string? list = single is null ? SnapshotVariant.ToArgument(variants) : null;
             request = new SnapshotRequest(
-                snapshot, snapshotAll, viewModel, single?.Size, single?.Theme, tree, report, fitsContent, checksLayout, list, single?.Culture);
+                snapshot, snapshotAll, viewModel, single?.Size, single?.Theme, tree, report, fitsContent, checksLayout, list, single?.Culture,
+                compare);
             HostOptions.ValidateMode(request);
         }
         catch (ArgumentException ex)

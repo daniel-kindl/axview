@@ -3,8 +3,10 @@ using System.Globalization;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 
 using AxView.Host.Rendering;
 using AxView.Host.Startup;
@@ -26,6 +28,7 @@ internal sealed class SnapshotWindow : Window
     private const double SizeTolerance = 2;
 
     private readonly PreviewScope scope;
+    private readonly SnapshotClock? clock;
     private readonly LivePreview? livePreview;
     private readonly bool isFullSize;
     private Size requestedSize = new(DefaultWidth, DefaultHeight);
@@ -58,6 +61,7 @@ internal sealed class SnapshotWindow : Window
         Width = DefaultWidth;
         Height = DefaultHeight;
         scope = new PreviewScope(target);
+        clock = SnapshotClock.Attach(scope);
         Content = scope;
         AddHandler(InputElement.GotFocusEvent, (_, e) => HasFocusedView |= !ReferenceEquals(e.Source, this), handledEventsToo: true);
     }
@@ -127,10 +131,21 @@ internal sealed class SnapshotWindow : Window
         }
     }
 
-    /// <summary>Writes a PNG of the window. <see cref="Error"/> tells if the PNG shows the last good preview.</summary>
+    /// <summary>Gets a value that tells if <see cref="AdvanceAnimations"/> works in this Avalonia version.</summary>
+    public bool HasSnapshotClock => clock is not null;
+
+    /// <summary>Moves the animations of the preview to their time in the snapshot.</summary>
+    public void AdvanceAnimations() => clock?.Advance();
+
+    /// <summary>Writes a PNG of the window. The text caret does not show, because it blinks. <see cref="Error"/> tells if the PNG shows the last good preview.</summary>
     /// <param name="pngPath">The path of the PNG.</param>
     public void Save(string pngPath)
     {
+        foreach (TextPresenter text in this.GetVisualDescendants().OfType<TextPresenter>())
+        {
+            text.HideCaret();
+        }
+
         Size clientSize = ClientSize;
         SavedSize = clientSize;
         Visual captured = this;
