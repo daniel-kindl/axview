@@ -27,7 +27,7 @@ public sealed class McpModeTests
         Assert.Equal(["get_visual_tree", "render_view"], tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
         Assert.Equal([.. common, "fitContent"], ParametersOf(tools.Single(tool => tool.Name == "render_view")));
         Assert.Equal(common, ParametersOf(tools.Single(tool => tool.Name == "get_visual_tree")));
-        Assert.All(tools, tool => Assert.Equal(["file"], tool.JsonSchema.GetProperty("required").EnumerateArray().Select(name => name.GetString()!)));
+        Assert.All(tools, tool => Assert.Equal(["file"], tool.JsonSchema.GetProperty("required").EnumerateArray().Select(name => name.GetString())));
     }
 
     [Fact]
