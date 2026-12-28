@@ -143,6 +143,12 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
             RedirectStandardError = true,
         };
 
+        string canceled = $"The {step} of '{projectPath}' was canceled.";
+        if (cancellation.IsCancellationRequested)
+        {
+            throw new PreviewSetupException(canceled);
+        }
+
         using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start dotnet msbuild.");
 
         // The command must not read the standard input of AxView. "axview --mcp" uses it for its protocol.
@@ -157,7 +163,7 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
-            throw new PreviewSetupException($"The {step} of '{projectPath}' was canceled.");
+            throw new PreviewSetupException(canceled);
         }
 
         return process.ExitCode == 0

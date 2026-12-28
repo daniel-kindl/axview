@@ -14,6 +14,9 @@ internal enum HostMessageKind
     /// <summary>Host to launcher: the user stops the build.</summary>
     CancelBuild,
 
+    /// <summary>Host to launcher: the user works in another window. It comes before <see cref="Ready"/>. The next window must not take the focus.</summary>
+    Inactive,
+
     /// <summary>Host to launcher: the settings are saved. The text is the full path of the shown file, or empty for the control gallery.</summary>
     Ready,
 

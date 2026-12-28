@@ -32,6 +32,11 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 - When AxView restores a missing package, the output goes to the standard error stream. Before, it went to the standard output.
+- One wrong value in `settings.json` loses only that value. Before, it reset all settings.
+- A change of the code during a build gets into the preview. AxView builds one more time.
+- The preview window does not take the focus after a build, when you work in another window.
+- A screen reader reads the names of the lists and the fields in the toolbar and the sidebar.
+- A file link that points to itself gives a clear error.
 
 ### Changed
 

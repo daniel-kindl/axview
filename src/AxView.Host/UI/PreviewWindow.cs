@@ -103,6 +103,9 @@ internal sealed class PreviewWindow : Window
         inspector = new PreviewInspector(stage, scope, inspectOutline, inspectPanel);
         inspectButton.IsCheckedChanged += (_, _) => inspector.IsOn = inspectButton.IsChecked == true;
 
+        // The next rebuild must not take the focus either.
+        ShowActivated = !options.ShowsInactive;
+        model.IsInactive = options.ShowsInactive;
         Icon = AppIcon.Get();
         Width = 1280;
         Height = 800;
@@ -151,6 +154,7 @@ internal sealed class PreviewWindow : Window
             Margin = new Thickness(ChromeStyle.SpacingMedium, 0, ChromeStyle.SpacingMedium, ChromeStyle.SpacingMedium),
             InnerLeftContent = searchIcon,
         };
+        AutomationProperties.SetName(filter, "Filter");
         filter.PropertyChanged += (_, e) =>
         {
             if (e.Property == TextBox.TextProperty)
@@ -165,6 +169,8 @@ internal sealed class PreviewWindow : Window
             BorderThickness = default,
             Styles = { FileRow.CreateSelectionStyles() },
         };
+
+        AutomationProperties.SetName(fileList, "Files");
 
         // The keyboard and the pointer skip a disabled row. A folder is not an item to show.
         fileList.ContainerPrepared += (_, e) => e.Container.IsEnabled = fileList.Items[e.Index] is FileListEntry;
@@ -216,7 +222,12 @@ internal sealed class PreviewWindow : Window
             () => launcher?.Send(new HostMessage(HostMessageKind.Shown)), DispatcherPriority.Background);
 
         // The user can add files while the window is open.
-        Activated += (_, _) => model.RefreshCatalog();
+        Activated += (_, _) =>
+        {
+            model.IsInactive = false;
+            model.RefreshCatalog();
+        };
+        Deactivated += (_, _) => model.IsInactive = true;
         model.Changed += (_, _) => ShowModel();
         ShowModel();
     }
