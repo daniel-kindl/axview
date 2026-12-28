@@ -228,7 +228,8 @@ internal sealed class PreviewWindowModel : IDisposable
 
     /// <summary>Saves the state of the window and the ViewModel of each file in the settings file of the options.</summary>
     /// <remarks>The settings file must not stop the host. A failed write only loses the changed values.</remarks>
-    public void SaveSettings()
+    /// <param name="change">Changes other values, or null.</param>
+    public void SaveSettings(Func<Settings, Settings>? change = null)
     {
         if (options.SettingsFile is not string settingsFile)
         {
@@ -237,7 +238,8 @@ internal sealed class PreviewWindowModel : IDisposable
 
         try
         {
-            Settings changed = addWindowState(Settings.Load(settingsFile)) with
+            Settings saved = addWindowState(Settings.Load(settingsFile));
+            Settings changed = (change is null ? saved : change(saved)) with
             {
                 ViewModels = new Dictionary<string, string>(preview.ViewModels),
             };
@@ -246,6 +248,19 @@ internal sealed class PreviewWindowModel : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"axview: cannot save the settings: {ex.Message}");
+        }
+    }
+
+    /// <summary>Reads the settings as they are now. The user or the launcher can have changed them after the start.</summary>
+    public Settings LoadSettings() => options.LoadSettings();
+
+    /// <summary>Starts a new host when a value that the host reads only at its start is different now.</summary>
+    public void RestartForSettings()
+    {
+        Settings now = LoadSettings();
+        if (now.RunAppStartup != Settings.RunAppStartup || now.SetDesignMode != Settings.SetDesignMode)
+        {
+            preview.Restart();
         }
     }
 

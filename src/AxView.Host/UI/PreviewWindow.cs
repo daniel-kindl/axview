@@ -420,7 +420,9 @@ internal sealed class PreviewWindow : Window
     private DockPanel BuildPreviewArea()
     {
         Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
-        aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowDialog(this);
+        aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowOver(this);
+        Button settingsButton = ChromeControls.CreateIconButton(ChromeIcon.Settings, "Settings");
+        settingsButton.Click += async (_, _) => await ShowSettingsAsync();
         Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
         themeButton.Click += (_, _) => ChangeWindowTheme();
         StackPanel windowButtons = new()
@@ -428,7 +430,7 @@ internal sealed class PreviewWindow : Window
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingExtraSmall,
             VerticalAlignment = VerticalAlignment.Top,
-            Children = { inspectButton, stayOnTopButton, themeButton, aboutButton },
+            Children = { inspectButton, stayOnTopButton, themeButton, settingsButton, aboutButton },
         };
         DockPanel.SetDock(windowButtons, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
@@ -485,6 +487,19 @@ internal sealed class PreviewWindow : Window
         systemTheme.RequestedThemeVariant = theme == PreviewTheme.Default ? ThemeVariant.Default : Application.Current?.ActualThemeVariant;
     }
 
+    // The host reads the startup values only once. Thus a change of them needs a new host.
+    private async Task ShowSettingsAsync()
+    {
+        SettingsDialog dialog = new(model.LoadSettings() with { WindowTheme = windowTheme });
+        dialog.Changed += (_, _) =>
+        {
+            ShowWindowTheme(dialog.AddTo(Settings.Default).WindowTheme);
+            model.SaveSettings(dialog.AddTo);
+        };
+        await dialog.ShowOver(this);
+        model.RestartForSettings();
+    }
+
     // The model saves the settings. The window gives its placement and the state of its controls.
     private Settings AddWindowState(Settings settings) =>
         placementTracker is null
@@ -532,6 +547,9 @@ internal sealed class PreviewWindow : Window
                 break;
             case PreviewCommand.ResetZoom:
                 zoomSwitch.Percent = Settings.DefaultZoom;
+                break;
+            case PreviewCommand.ShowSettings:
+                await ShowSettingsAsync();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not a defined value.");

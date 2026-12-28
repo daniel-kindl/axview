@@ -543,6 +543,44 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Inspect_ShowsAFrameAroundTheElementBelowThePointer()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        InspectOutline outline = window.GetLogicalDescendants().OfType<InspectOutline>().Single();
+        Border element = ElementIn(window);
+        Point point = Assert.NotNull(element.TranslatePoint(new Point(10, 10), window));
+
+        window.MouseMove(point);
+        Rect? whenOff = outline.HoverFrame;
+        Press(window, Key.I, RawInputModifiers.Control);
+        Rect? overTheElement = outline.HoverFrame;
+        _ = view.Write("Views/Main.axaml", InspectedXaml.Replace("MARGIN", "9", StringComparison.Ordinal));
+        Press(window, Key.F5, RawInputModifiers.None);
+        Rect? afterASave = outline.HoverFrame;
+        window.MouseMove(default);
+        Dispatcher.UIThread.RunJobs();
+        Rect? outside = outline.HoverFrame;
+        Click(window, ElementIn(window));
+        Rect? overTheSelection = outline.HoverFrame;
+        Rect? selection = outline.Frame;
+        Press(window, Key.I, RawInputModifiers.Control);
+        window.Close();
+
+        Assert.Null(whenOff);
+        Rect frame = Assert.NotNull(overTheElement);
+        Assert.Equal(new Size(100, 40), frame.Size);
+        Assert.Equal(frame.Translate(new Vector(5, 5)), afterASave);
+        Assert.Null(outside);
+        Assert.Null(overTheSelection);
+        Assert.Equal(afterASave, selection);
+        Assert.Null(outline.Frame);
+        Assert.Null(outline.HoverFrame);
+    }
+
+    [AvaloniaFact]
     public void Inspect_AfterASaveOfTheElement_AndASaveOfItsSibling_KeepsTheElement()
     {
         using TempDir view = new();
@@ -637,6 +675,37 @@ public sealed class PreviewWindowTests
         control.DoubleTapped += (_, _) => events.Add("DoubleTapped");
     }
 
+    // The startup value starts a new host after the dialog closes. The look changes at once.
+    [AvaloniaFact]
+    public void Settings_ChangesTheWindowAtOnce_AndStartsANewHostAfterTheDialog()
+    {
+        using TempDir view = new();
+        FakeLauncherLink launcher = new();
+        string settingsFile = Path.Combine(view.Path, "settings.json");
+        PreviewWindow window = CreateWindow(view, settingsFile, launcher: launcher, handOffFile: Path.Combine(view.Path, "hand-off.json"));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Press(window, Key.OemComma, RawInputModifiers.Control);
+        SettingsDialog dialog = Assert.IsType<SettingsDialog>(Assert.Single(window.OwnedWindows));
+        dialog.GetLogicalDescendants().OfType<ComboBox>().Single().SelectedItem = "Dark";
+        dialog.GetLogicalDescendants().OfType<CheckBox>().First().IsChecked = true;
+        ThemeVariant? variant = window.RequestedThemeVariant;
+        Settings saved = Settings.Load(settingsFile);
+        bool isHandedOffBefore = IsHandedOff();
+        dialog.Close();
+        Dispatcher.UIThread.RunJobs();
+        bool isHandedOffAfter = IsHandedOff();
+        window.Close();
+
+        Assert.Equal(ThemeVariant.Dark, variant);
+        Assert.Equal((PreviewTheme.Dark, true), (saved.WindowTheme, saved.RunAppStartup));
+        Assert.False(isHandedOffBefore);
+        Assert.True(isHandedOffAfter);
+
+        bool IsHandedOff() => launcher.Sent.Any(message => message.Kind == HostMessageKind.HandOff);
+    }
+
     private static Border ElementIn(Window window) => window.GetLogicalDescendants().OfType<Border>().Single(border => border.Name == "save");
 
     private static IReadOnlyList<string> TextsOf(InspectPanel panel) =>
@@ -653,10 +722,10 @@ public sealed class PreviewWindowTests
     private static Color ColorOf(object? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
     private static PreviewWindow CreateWindow(
-        TempDir view, string? settingsFile = null, string xaml = TextBlockXaml, ILauncherLink? launcher = null)
+        TempDir view, string? settingsFile = null, string xaml = TextBlockXaml, ILauncherLink? launcher = null, string? handOffFile = null)
     {
         string file = view.Write("Views/Main.axaml", xaml);
-        HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null) { SettingsFile = settingsFile };
+        HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, handOffFile) { SettingsFile = settingsFile };
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
         return new PreviewWindow(options, projects, [], DesignServices.None, appStyles, launcher);

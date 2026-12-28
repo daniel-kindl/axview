@@ -73,12 +73,12 @@ internal sealed record Settings
     public bool IsStayOnTop { get; init; }
 
     /// <summary>True to call OnFrameworkInitializationCompleted of the target app. Its ApplicationLifetime is null.</summary>
-    /// <remarks>The user sets this value in the file. The default is false.</remarks>
+    /// <remarks>The default is false.</remarks>
     public bool RunAppStartup { get; init; }
 
     /// <summary>True to set <c>Design.IsDesignMode</c> in the preview. App code that checks the flag then runs its design path.</summary>
     /// <remarks>
-    /// The user sets this value in the file. The default is false, because some controls draw nothing in design mode.
+    /// The default is false, because some controls draw nothing in design mode.
     /// For example, LiveCharts draws no chart.
     /// </remarks>
     public bool SetDesignMode { get; init; }

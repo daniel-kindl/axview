@@ -157,6 +157,15 @@ internal sealed class ProjectPreview : IDisposable
     /// <summary>Loads the shown file again with the same ViewModel. A failed load keeps the last good preview.</summary>
     public void Reload() => livePreview.Reload();
 
+    /// <summary>Asks for a new host that shows the same file. Without a hand-off file, nothing happens.</summary>
+    public void Restart()
+    {
+        if (options.HandOffFile is string handOffFile)
+        {
+            Stop(handOffFile, ExitReason.Rebuild, FilePath);
+        }
+    }
+
     /// <summary>Stops the watches and the live preview.</summary>
     public void Dispose()
     {

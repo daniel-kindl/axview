@@ -76,6 +76,12 @@ internal static class ChromeIcons
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
 
+    private const string SettingsData =
+        "M6.7,2.9 L6.9,1.1 L9.1,1.1 L9.3,2.9 L10.7,3.4 L12.1,2.3 L13.7,3.9 L12.6,5.3 L13.1,6.7 L14.9,6.9 L14.9,9.1 L13.1,9.3 "
+        + "L12.6,10.7 L13.7,12.1 L12.1,13.7 L10.7,12.6 L9.3,13.1 L9.1,14.9 L6.9,14.9 L6.7,13.1 L5.3,12.6 L3.9,13.7 L2.3,12.1 L3.4,10.7 "
+        + "L2.9,9.3 L1.1,9.1 L1.1,6.9 L2.9,6.7 L3.4,5.3 L2.3,3.9 L3.9,2.3 L5.3,3.4 Z "
+        + "M8,5.6 A2.4,2.4 0 1 0 8,10.4 A2.4,2.4 0 1 0 8,5.6 Z";
+
     /// <summary>The width and the height of the view box of each icon.</summary>
     public const double Size = 16;
 
@@ -104,6 +110,7 @@ internal static class ChromeIcons
             ChromeIcon.Inspect => InspectData,
             ChromeIcon.Close => CloseData,
             ChromeIcon.Error => ErrorData,
+            ChromeIcon.Settings => SettingsData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };
         return Geometry.Parse(data);

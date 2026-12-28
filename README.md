@@ -151,6 +151,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+I | Start or stop the inspection. |
 | Escape | Clear the inspected element. |
 | Ctrl+T | Keep the window on top, or stop that. |
+| Ctrl+Comma | Open the settings. |
 
 When the view in the preview uses the same keys, the view gets them. Over the preview, the mouse wheel with Ctrl always changes the zoom.
 
@@ -390,6 +391,9 @@ Both tools have these parameters. Only `file` is necessary.
 
 ## Settings
 
+The gear button opens the settings window. It has the theme of the AxView window, `RunAppStartup`, and `SetDesignMode`.
+AxView saves the other values when you use the preview window.
+
 AxView keeps its settings in `settings.json` next to `axview.dll`.
 When that folder is not writable, or when you installed AxView as a .NET tool, the file is in the local application data folder, in `AxView`.
 Each value is optional:
@@ -423,12 +427,10 @@ Each value is optional:
 | `ViewModels` | The ViewModel type that you selected for each file. |
 | `IsSidebarCollapsed` | `true` when you collapsed the sidebar of the preview window. |
 | `IsStayOnTop` | `true` when the preview window stays above the other windows. |
-| `RunAppStartup` | `true` calls `OnFrameworkInitializationCompleted` of the app. Its `ApplicationLifetime` is null. The default is `false`. You set this value in the file. |
-| `SetDesignMode` | `true` sets `Design.IsDesignMode`, so that app code runs its design path. Some controls then draw nothing, for example LiveCharts. The default is `false`. You set this value in the file. |
+| `RunAppStartup` | `true` calls `OnFrameworkInitializationCompleted` of the app. Its `ApplicationLifetime` is null. The default is `false`. |
+| `SetDesignMode` | `true` sets `Design.IsDesignMode`, so that app code runs its design path. Some controls then draw nothing, for example LiveCharts. The default is `false`. |
 
 A snapshot does not read the settings file. Thus `RunAppStartup` and `SetDesignMode` apply only to the preview window.
-
-AxView writes all values except `RunAppStartup` and `SetDesignMode`.
 
 ## Packages from NuGet
 

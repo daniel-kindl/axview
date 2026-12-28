@@ -122,13 +122,15 @@ internal sealed class LauncherWindow : Window
         AboutInfo info = AboutInfo.Read(typeof(AboutInfo).Assembly);
         TextBlock version = new() { Text = $"AxView {info.Version}", VerticalAlignment = VerticalAlignment.Center };
         Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
-        aboutButton.Click += async (_, _) => await new AboutDialog(info).ShowDialog(this);
+        aboutButton.Click += async (_, _) => await new AboutDialog(info).ShowOver(this);
+        Button settingsButton = ChromeControls.CreateIconButton(ChromeIcon.Settings, "Settings");
+        settingsButton.Click += async (_, _) => await ShowSettingsAsync();
         foreach (TextBlock text in new[] { version, statusDetail })
         {
             ChromeStyle.SetBrush(text, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         }
 
-        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = ChromeStyle.SpacingSmall, Children = { version, aboutButton } };
+        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = ChromeStyle.SpacingSmall, Children = { version, settingsButton, aboutButton } };
         DockPanel.SetDock(right, Dock.Right);
         statusDetail.Margin = new Thickness(ChromeStyle.SpacingLarge, 0);
         Border bar = new()
@@ -141,6 +143,18 @@ internal sealed class LauncherWindow : Window
         _ = bar.SetValue(TextElement.FontSizeProperty, ChromeStyle.FontSizeNormal);
         ChromeStyle.SetBrush(bar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
         return bar;
+    }
+
+    private async Task ShowSettingsAsync()
+    {
+        SettingsDialog dialog = new(Settings.Load(recent.SettingsFile));
+        dialog.Changed += (_, _) =>
+        {
+            Settings changed = dialog.AddTo(Settings.Load(recent.SettingsFile));
+            changed.Save(recent.SettingsFile);
+            RequestedThemeVariant = ChromeStyle.VariantOf(changed.WindowTheme);
+        };
+        await dialog.ShowOver(this);
     }
 
     private async Task PickAsync()

@@ -53,4 +53,7 @@ internal enum ChromeIcon
 
     /// <summary>A circle with a cross, for an error.</summary>
     Error,
+
+    /// <summary>A gear, for the Settings button.</summary>
+    Settings,
 }

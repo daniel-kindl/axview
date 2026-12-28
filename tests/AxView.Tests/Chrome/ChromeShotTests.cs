@@ -86,6 +86,21 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
+    public void AboutDialog_ShowsTheFacts(ChromeLook look) =>
+        AssertSaved(() => new AboutDialog(new AboutInfo("1.4.0", new DateOnly(2026, 12, 28), "12.0.0")), "about", look);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
+    public void SettingsDialog_ShowsTheValues(ChromeLook look) =>
+        AssertSaved(() => new SettingsDialog(Settings.Default with { SetDesignMode = true }), "settings", look);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithAnElementBelowThePointer(ChromeLook look) =>
+        SavePreview("preview-hover", ViewXaml, look, prepare: HoverAnElement);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
     public void LauncherWindow_WithNoRecentFiles(ChromeLook look)
     {
         using TempDir dir = new();
@@ -187,6 +202,14 @@ public sealed class ChromeShotTests
         build.Report("  Core -> /work/Core/bin/Debug/net8.0/Core.dll");
         build.Report("  Desktop -> /work/Desktop/bin/Debug/net8.0/Desktop.dll");
         build.Dispose();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void HoverAnElement(Window window)
+    {
+        window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
+        TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        window.MouseMove(box.TranslatePoint(new Point(5, 5), window)!.Value);
         Dispatcher.UIThread.RunJobs();
     }
 
