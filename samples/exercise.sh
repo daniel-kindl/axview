@@ -54,6 +54,7 @@ grep -q "^axview: check: OutsideView" "$errors" || fail "a layout check: no prob
 expect 0 "the same view again" same.png "$app" --snapshot "$output/same.png" --compare "$output/main.png"
 expect 7 "a view that does not look like the saved picture" "changed.png changed.diff.png" \
   "$app" --snapshot "$output/changed.png" --size 500x300 --compare "$output/main.png"
+grep -q "^axview: diff: .* pixels are different, in " "$errors" || fail "a changed view: no difference on the standard error"
 expect 0 "all views again" all2/summary.txt "$app" --snapshot-all "$output/all2" --compare "$output/all"
 expect 0 "two sizes in two themes" "looks.Phone-Light.png looks.Phone-Dark.png looks.300x200-Light.png looks.300x200-Dark.png" \
   "$app" --snapshot "$output/looks.png" --size Phone,300x200 --theme Light,Dark

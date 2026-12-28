@@ -201,6 +201,24 @@ public sealed class SnapshotRunnerTests
         Assert.False(File.Exists(Path.Combine(output, "Views", "Hello.diff.png")));
     }
 
+    // The render error is worse than the missing saved pictures of the other files.
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotAllWithABrokenFileAndADifference_GivesRenderFailedAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Broken.axaml", "<TextBlock");
+        _ = dir.Write("Views/Hello.axaml", $"""<TextBlock {AvaloniaXmlns} Text="Hello" />""");
+        string output = Path.Combine(dir.Path, "out");
+
+        ExitReason reason = await Runner(dir).RunAsync(
+            Options(dir, file) with { SnapshotAllDirectory = output, ComparePath = Path.Combine(dir.Path, "none") });
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        string summary = await File.ReadAllTextAsync(Path.Combine(output, "summary.txt"));
+        Assert.Contains("diff\tViews/Hello.axaml", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("diff\tViews/Broken.axaml", summary, StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public async Task RunAsync_ADifferenceInOneVariant_GivesComparisonFailedAsync()
     {

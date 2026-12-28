@@ -131,6 +131,9 @@ internal sealed class SnapshotWindow : Window
         }
     }
 
+    /// <summary>Gets a value that tells if <see cref="AdvanceAnimations"/> works in this Avalonia version.</summary>
+    public bool HasSnapshotClock => clock is not null;
+
     /// <summary>Moves the animations of the preview to their time in the snapshot.</summary>
     public void AdvanceAnimations() => clock?.Advance();
 

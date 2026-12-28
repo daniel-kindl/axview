@@ -15,6 +15,10 @@ namespace AxView.Tests.Host;
 
 public sealed class SnapshotComparisonTests
 {
+    // 4x2 white pixels.
+    private const string GrayWhitePicture =
+        "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAAAAABawyK/AAAAEklEQVQI12P8z8DAwMTAwMAAAAkVAQP3PVBhAAAAAElFTkSuQmCC";
+
     private const int White = unchecked((int)0xFFFFFFFF);
     private const int Black = unchecked((int)0xFF000000);
     private const int Red = unchecked((int)0xFFFF0000);
@@ -98,6 +102,32 @@ public sealed class SnapshotComparisonTests
         string png = Save(dir, "main.png", new PixelSize(2, 2), White);
 
         Assert.Contains("is not a picture", SnapshotComparison.Compare(saved, png)?.Message, StringComparison.Ordinal);
+    }
+
+    // Tools that make PNG files smaller save a gray picture with one byte for each pixel.
+    [AvaloniaFact]
+    public void Compare_SavedPictureInGrayFormat_ComparesTheColors()
+    {
+        using TempDir dir = new();
+        string saved = Path.Combine(dir.Path, "saved.png");
+        File.WriteAllBytes(saved, Convert.FromBase64String(GrayWhitePicture));
+        string same = Save(dir, "same.png", new PixelSize(4, 2), White);
+        string changed = Save(dir, "changed.png", new PixelSize(4, 2), White, (3, 1, Black));
+
+        Assert.Null(SnapshotComparison.Compare(saved, same));
+        Assert.Equal("1 of 8 pixels are different, in 3,1 1x1.", SnapshotComparison.Compare(saved, changed)?.Message);
+    }
+
+    // Another program can lock the file. One such file must not stop a run of all files.
+    [AvaloniaFact]
+    public void Compare_SavedPictureThatCannotBeRead_TellsIt()
+    {
+        using TempDir dir = new();
+        string png = Save(dir, "main.png", new PixelSize(2, 2), White);
+        string saved = Save(dir, "saved.png", new PixelSize(2, 2), White);
+        using FileStream locked = new(saved, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.Contains("cannot be read", SnapshotComparison.Compare(saved, png)?.Message, StringComparison.Ordinal);
     }
 
     private static string Save(TempDir dir, string name, PixelSize size, int color, params (int Column, int Row, int Color)[] others)

@@ -82,6 +82,8 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     // The size of the last window without others. All windows of a variant ask for the same size.
     private Size? singleSize;
 
+    private bool hasClockWarning;
+
     /// <summary>Runs the snapshot mode of the options.</summary>
     /// <param name="options">The options of the host. Their mode is <see cref="HostMode.Snapshot"/> or <see cref="HostMode.SnapshotAll"/>.</param>
     /// <returns><see cref="ExitReason.Ok"/> when all snapshots are good.</returns>
@@ -392,6 +394,12 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     {
         await Task.Delay(settleDelay);
         await WaitUntilIdleAsync();
+        if (!hasClockWarning && windows.Any(window => !window.HasSnapshotClock))
+        {
+            hasClockWarning = true;
+            await Console.Error.WriteLineAsync("axview: AxView cannot set the animation time in this Avalonia version. An animation can be different in each run.");
+        }
+
         for (int i = 0; i < AnimationRounds; i++)
         {
             foreach (SnapshotWindow window in windows)

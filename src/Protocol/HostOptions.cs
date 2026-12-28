@@ -372,7 +372,7 @@ internal sealed record HostOptions(
         return SnapshotAllDirectory is null ? variant.PathOf(ComparePath) : Path.Combine(ComparePath, variant.Name);
     }
 
-    private static string NormalPathOf(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    private static string NormalPathOf(string path) => PhysicalFolder.Resolve(Path.TrimEndingDirectorySeparator(path));
 
     private static bool ParseSwitch(string key, string text) =>
         bool.TryParse(text, out bool value)

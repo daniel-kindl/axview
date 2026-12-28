@@ -47,9 +47,15 @@ public sealed class ControlGalleryTests
         Control gallery = ControlGallery.Create(GallerySections.All);
 
         DateTime day = new(2026, 1, 15, 0, 0, 0, DateTimeKind.Unspecified);
-        Assert.All(gallery.GetLogicalDescendants().OfType<CalendarDatePicker>(), picker => Assert.Equal(day, picker.SelectedDate?.Date));
-        Assert.All(gallery.GetLogicalDescendants().OfType<DatePicker>(), picker => Assert.Equal(day, picker.SelectedDate?.Date));
-        Assert.All(gallery.GetLogicalDescendants().OfType<TimePicker>(), picker => Assert.Equal(new TimeSpan(9, 30, 0), picker.SelectedTime));
+        CalendarDatePicker[] calendarPickers = [.. gallery.GetLogicalDescendants().OfType<CalendarDatePicker>()];
+        DatePicker[] datePickers = [.. gallery.GetLogicalDescendants().OfType<DatePicker>()];
+        TimePicker[] timePickers = [.. gallery.GetLogicalDescendants().OfType<TimePicker>()];
+        Assert.NotEmpty(calendarPickers);
+        Assert.NotEmpty(datePickers);
+        Assert.NotEmpty(timePickers);
+        Assert.All(calendarPickers, picker => Assert.Equal(day, picker.SelectedDate?.Date));
+        Assert.All(datePickers, picker => Assert.Equal(day, picker.SelectedDate?.Date));
+        Assert.All(timePickers, picker => Assert.Equal(new TimeSpan(9, 30, 0), picker.SelectedTime));
     }
 
     [AvaloniaFact]

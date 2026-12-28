@@ -289,6 +289,7 @@ axview Views/MainView.axaml --snapshot-all shots --compare saved
 
 - `Views/Main.diff.png` in the `shots` folder shows the changed pixels in red.
 - `--snapshot` compares one PNG, for example `--snapshot main.png --compare saved/main.png`. It writes the difference to the standard error, and to `Difference` of the `--report` file.
+- A color channel can differ by 2 of 255, because a graphics card can round a color. Each larger change counts.
 - To accept the changes, save the pictures again with the first command.
 - With more than one size, theme, or culture, each variant has its own saved pictures. Use the same options for both commands.
 - Save the pictures on the operating system that compares them, with the same fonts. A text looks different on another system.

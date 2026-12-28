@@ -24,27 +24,30 @@ internal sealed class PixelBuffer(PixelSize size, byte[] bytes)
     public PixelSize Size { get; } = size;
 
     /// <summary>Reads the pixels of a file.</summary>
-    /// <exception cref="InvalidDataException">The file is not a picture that Avalonia can read.</exception>
+    /// <remarks>A tool that makes PNG files smaller can save a gray picture with one byte for each pixel.</remarks>
+    /// <exception cref="InvalidDataException">The file is not a picture that Avalonia can read, or the user cannot read it.</exception>
     public static PixelBuffer Load(string path)
     {
-        using FileStream stream = File.OpenRead(path);
         try
         {
+            using FileStream stream = File.OpenRead(path);
             using WriteableBitmap bitmap = WriteableBitmap.Decode(stream);
             using ILockedFramebuffer frame = bitmap.Lock();
-            int rowLength = frame.Size.Width * BytesPerPixel;
+            int rowLength = frame.RowBytes;
             byte[] bytes = new byte[rowLength * frame.Size.Height];
-            for (int row = 0; row < frame.Size.Height; row++)
+            Marshal.Copy(frame.Address, bytes, 0, bytes.Length);
+            return (rowLength / frame.Size.Width) switch
             {
-                Marshal.Copy(IntPtr.Add(frame.Address, row * frame.RowBytes), bytes, row * rowLength, rowLength);
-            }
-
-            return new PixelBuffer(frame.Size, bytes);
+                BytesPerPixel => new PixelBuffer(frame.Size, bytes),
+                1 => new PixelBuffer(frame.Size, [.. bytes.SelectMany(gray => new[] { gray, gray, gray, byte.MaxValue })]),
+                _ => throw new InvalidDataException($"The picture '{path}' has a color format that AxView cannot compare."),
+            };
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NullReferenceException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NullReferenceException or IOException or UnauthorizedAccessException)
         {
             // Skia has no error of its own for a bad file. The type of the exception depends on the Avalonia version.
-            throw new InvalidDataException($"The file '{path}' is not a picture.", ex);
+            string reason = ex is IOException or UnauthorizedAccessException ? "cannot be read" : "is not a picture";
+            throw new InvalidDataException($"The file '{path}' {reason}.", ex);
         }
     }
 
