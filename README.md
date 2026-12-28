@@ -13,7 +13,7 @@ When you save the file, AxView loads it again.
 ![The AxView preview window. The file list is at the left, the toolbar is at the top, and a dashboard view is in the preview area.](docs/images/preview.png)
 
 - The preview runs on the runtime and the Avalonia version of your app (Avalonia 11 or 12).
-- A change of a C# file of the project starts a build of the app. Then the preview starts again.
+- A change of a C# or `.resx` file of the project starts a build of the app. Then the preview starts again.
 - A change of App.axaml or of a `StyleInclude` or `ResourceInclude` file updates the preview.
 - An error in the file shows an error panel. The last good preview stays.
 - The "Control gallery" entry of the file list shows the common controls in each state, with the app styles.
@@ -86,7 +86,7 @@ axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-mod
 
 | Option | Meaning |
 |---|---|
-| `--output <app-bin-dir>` | Use this app output. Without it, AxView finds the output: a Debug output wins, then the most recent build. When a C# file is newer than the found output, AxView builds the app first. |
+| `--output <app-bin-dir>` | Use this app output. Without it, AxView finds the output: a Debug output wins, then the most recent build. When a C# or `.resx` file is newer than the found output, AxView builds the app first. |
 | `--snapshot <file.png>` | Write a PNG of the file, then exit. |
 | `--view-model <type>` | Set the DataContext of a `--snapshot` to a new instance of this ViewModel type (full name). |
 | `--tree <file.json>` | With `--snapshot`, also write the visual tree of the view to a JSON file. |

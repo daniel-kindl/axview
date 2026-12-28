@@ -4,8 +4,10 @@ namespace AxView.Protocol;
 /// <remarks>Build output and hidden folders are not source.</remarks>
 internal static class ProjectSources
 {
-    private const string CodeExtension = ".cs";
     private const string AxamlExtension = ".axaml";
+
+    // The compiler puts these files in the assemblies. AxView cannot load them again without a build.
+    private static readonly string[] codeExtensions = [".cs", ".resx"];
 
     private static readonly HashSet<string> skippedFolders = new(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "node_modules" };
 
@@ -13,10 +15,11 @@ internal static class ProjectSources
     /// <param name="name">The name of the folder, not its path.</param>
     public static bool IsSourceFolder(string name) => !name.StartsWith('.') && !skippedFolders.Contains(name);
 
-    /// <summary>Tells if the file is a C# file of the project, and not in build output.</summary>
+    /// <summary>Tells if the file is a code file of the project, C# or .resx, and not in build output.</summary>
     /// <param name="projectDirectory">The folder of the project.</param>
     /// <param name="path">The full path of the file.</param>
-    public static bool IsCodeFile(string projectDirectory, string path) => IsSourceFile(projectDirectory, path, CodeExtension);
+    public static bool IsCodeFile(string projectDirectory, string path) =>
+        codeExtensions.Any(extension => IsSourceFile(projectDirectory, path, extension));
 
     /// <summary>Tells if the file is an AXAML file of the project, and not in build output.</summary>
     /// <param name="projectDirectory">The folder of the project.</param>
@@ -36,11 +39,15 @@ internal static class ProjectSources
         return files.Concat(childFiles);
     }
 
-    /// <summary>Gives the last write time of the newest C# file of the project, in UTC.</summary>
+    /// <summary>Gives the last write time of the newest code file of the project, C# or .resx, in UTC.</summary>
     /// <param name="projectDirectory">The folder of the project.</param>
-    /// <returns><see cref="DateTime.MinValue"/> when the project has no C# file.</returns>
+    /// <returns><see cref="DateTime.MinValue"/> when the project has no code file.</returns>
     public static DateTime GetLastCodeWriteTime(string projectDirectory) =>
-        EnumerateFiles(projectDirectory, "*" + CodeExtension).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+        codeExtensions
+            .SelectMany(extension => EnumerateFiles(projectDirectory, "*" + extension))
+            .Select(File.GetLastWriteTimeUtc)
+            .DefaultIfEmpty(DateTime.MinValue)
+            .Max();
 
     private static bool IsSourceFile(string projectDirectory, string path, string extension)
     {

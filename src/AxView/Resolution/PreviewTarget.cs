@@ -21,11 +21,16 @@ internal sealed record PreviewTarget(
     IReadOnlyList<string> ReferencedProjectDirectories,
     string? ChromeThemePath = null)
 {
-    /// <summary>Tells if a C# file of the view project, the app project, or a referenced project is newer than the app output.</summary>
-    /// <remarks>The newest assembly of the output gives the time of the last build.</remarks>
+    /// <summary>Tells if a code file of the view project, the app project, or a referenced project is newer than the app output.</summary>
+    /// <remarks>
+    /// The newest assembly of the output gives the time of the last build. A build after a change of only a translation writes only a
+    /// resource assembly, in the folder of its culture.
+    /// </remarks>
     public bool IsOutputOlderThanCode()
     {
-        DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll").Max(File.GetLastWriteTimeUtc);
+        DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll")
+            .Concat(Directory.EnumerateDirectories(Output.Directory).SelectMany(folder => Directory.EnumerateFiles(folder, "*.resources.dll")))
+            .Max(File.GetLastWriteTimeUtc);
         IEnumerable<string> projectDirectories = [ProjectDirectory, .. ReferencedProjectDirectories];
         if (AppProjectDirectory is not null)
         {
