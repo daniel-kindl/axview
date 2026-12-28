@@ -51,6 +51,7 @@ namespace AxView.Host.UI;
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
 /// Each PNG has the size, the theme, and the culture of the options, if they are set. The control gallery ignores the size.
 /// With <see cref="HostOptions.FitsContent"/>, each PNG has the size of the view content, in the limits of the size.
+/// The animations of each PNG are at a fixed time. See <see cref="SnapshotClock"/>.
 /// Each PNG waits for the settle time after the window shows. In <see cref="HostMode.SnapshotAll"/>, some windows are open together,
 /// and share one wait. Each of them still gets the full time. A view that takes the focus gets its own window and wait. The errors go to the standard error stream.
 /// </remarks>
@@ -62,6 +63,9 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
 {
     // The windows of one batch are in memory together.
     private const int BatchSize = 8;
+
+    // The end of one animation can start the next one.
+    private const int AnimationRounds = 2;
 
     // A view that posts jobs without an end must not stop the run.
     private static readonly TimeSpan idleLimit = TimeSpan.FromSeconds(2);
@@ -324,7 +328,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
                 window.Show();
             }
 
-            await SettleAsync();
+            await SettleAsync(windows);
             for (int i = 0; i < files.Length; i++)
             {
                 SaveAndCheck(windows[i], pngs[i], options);
@@ -384,9 +388,23 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
     }
 
     // The jobs of the open windows can take longer than the delay. Thus also wait until the dispatcher did them.
-    private async Task SettleAsync()
+    private async Task SettleAsync(IReadOnlyList<SnapshotWindow> windows)
     {
         await Task.Delay(settleDelay);
+        await WaitUntilIdleAsync();
+        for (int i = 0; i < AnimationRounds; i++)
+        {
+            foreach (SnapshotWindow window in windows)
+            {
+                window.AdvanceAnimations();
+            }
+
+            await WaitUntilIdleAsync();
+        }
+    }
+
+    private static async Task WaitUntilIdleAsync()
+    {
         Task idle = Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background).GetTask();
         _ = await Task.WhenAny(idle, Task.Delay(idleLimit));
     }
@@ -399,7 +417,7 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             // A theme change runs the code of the view.
             Prepare(window, png, options);
             window.Show();
-            await SettleAsync();
+            await SettleAsync([window]);
             SaveAndCheck(window, png, options);
             if (treePath is not null && window.View is Control view)
             {

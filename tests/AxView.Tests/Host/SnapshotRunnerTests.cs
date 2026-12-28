@@ -105,6 +105,36 @@ public sealed class SnapshotRunnerTests
         Assert.Equal(ExitReason.Ok, reason);
     }
 
+    // The settle time changes from run to run, for example on a slow computer.
+    [AvaloniaFact]
+    public async Task RunAsync_ViewWithAnEndlessAnimation_LooksTheSameAfterEachSettleTimeAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Busy.axaml", AnimatedView("INFINITE", "Width", "10", "300"));
+        string saved = Path.Combine(dir.Path, "saved.png");
+        _ = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotPath = saved });
+
+        ExitReason reason = await Runner(dir, TimeSpan.FromMilliseconds(300))
+            .RunAsync(Options(dir, file) with { SnapshotPath = Path.Combine(dir.Path, "new.png"), ComparePath = saved });
+
+        Assert.Equal(ExitReason.Ok, reason);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_ViewWithAnEntranceAnimation_ShowsItsEndAsync()
+    {
+        using TempDir dir = new();
+        string plain = dir.Write("Views/Plain.axaml", $"""<Border {AvaloniaXmlns} Background="Black" />""");
+        string entrance = dir.Write("Views/Entrance.axaml", AnimatedView("1", "Opacity", "0", "1"));
+        string saved = Path.Combine(dir.Path, "saved.png");
+        _ = await Runner(dir).RunAsync(Options(dir, plain) with { SnapshotPath = saved });
+
+        ExitReason reason = await Runner(dir).RunAsync(
+            Options(dir, entrance) with { SnapshotPath = Path.Combine(dir.Path, "new.png"), ComparePath = saved });
+
+        Assert.Equal(ExitReason.Ok, reason);
+    }
+
     // The exit code tells the difference, not the layout problem. The report has both.
     [AvaloniaFact]
     public async Task RunAsync_SnapshotThatChanged_GivesComparisonFailedAndReportsTheDifferenceAsync()
@@ -841,8 +871,24 @@ public sealed class SnapshotRunnerTests
         return document.RootElement.Clone();
     }
 
-    private static SnapshotRunner Runner(TempDir dir) =>
-        new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => AppStylesCopy.None, TimeSpan.Zero);
+    private static string AnimatedView(string iterations, string property, string from, string to) =>
+        $"""
+        <Border {AvaloniaXmlns} Background="Black">
+          <Border.Styles>
+            <Style Selector="Border">
+              <Style.Animations>
+                <Animation Duration="0:0:3" IterationCount="{iterations}">
+                  <KeyFrame Cue="0%"><Setter Property="{property}" Value="{from}" /></KeyFrame>
+                  <KeyFrame Cue="100%"><Setter Property="{property}" Value="{to}" /></KeyFrame>
+                </Animation>
+              </Style.Animations>
+            </Style>
+          </Border.Styles>
+        </Border>
+        """;
+
+    private static SnapshotRunner Runner(TempDir dir, TimeSpan settleDelay = default) =>
+        new(ProjectSet.Load(Options(dir, string.Empty)), DesignServices.None, () => AppStylesCopy.None, settleDelay);
 
     private static HostOptions Options(TempDir dir, string file) =>
         new(file, dir.Path, "AxView.Tests", null, "Loader.dll", null, null);

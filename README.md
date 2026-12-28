@@ -162,6 +162,9 @@ FAIL    (one of Views/A.axaml, Views/B.axaml)    The error text, on one line
 
 AxView skips the app file, and each style or resource file without a `Design.PreviewWith` control. A skipped file does not change the exit code.
 
+A snapshot shows the end of an entrance animation. An endless animation, for example of a progress bar, always stops at the same place.
+The text caret does not show, because it blinks.
+
 `--tree` writes the visual tree of the `--snapshot` view, for agents and scripts.
 The file is one line of JSON, with one object for each visual:
 
@@ -289,7 +292,7 @@ axview Views/MainView.axaml --snapshot-all shots --compare saved
 - To accept the changes, save the pictures again with the first command.
 - With more than one size, theme, or culture, each variant has its own saved pictures. Use the same options for both commands.
 - Save the pictures on the operating system that compares them, with the same fonts. A text looks different on another system.
-- A view that shows the time, random data, or an animation is different in each run.
+- A view that shows the time or random data is different in each run.
 
 ### Control gallery
 

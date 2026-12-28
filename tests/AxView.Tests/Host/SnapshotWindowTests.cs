@@ -2,7 +2,9 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 
@@ -78,6 +80,21 @@ public sealed class SnapshotWindowTests
         window.Close();
     }
 
+    // The caret blinks. Without this rule, a view with the focus in a text box is different in each run.
+    [AvaloniaFact]
+    public void Save_TextWithACaret_DoesNotShowTheCaret()
+    {
+        using TempDir dir = new();
+        string plainPng = Path.Combine(dir.Path, "plain.png");
+        string caretPng = Path.Combine(dir.Path, "caret.png");
+        TextPresenter withCaret = new() { Text = "Hello", CaretBrush = Brushes.Black };
+
+        SaveControl(new TextPresenter { Text = "Hello", CaretBrush = Brushes.Black }, plainPng, () => { });
+        SaveControl(withCaret, caretPng, withCaret.ShowCaret);
+
+        Assert.Null(SnapshotComparison.Compare(plainPng, caretPng));
+    }
+
     [AvaloniaFact]
     public void Save_WithFit_WritesAPngOfTheDefaultWindowSize()
     {
@@ -145,6 +162,15 @@ public sealed class SnapshotWindowTests
         window.Show();
 
         Assert.Equal(ThemeVariant.Dark, Assert.IsType<PreviewScope>(window.Content).ActualThemeVariant);
+        window.Close();
+    }
+
+    private static void SaveControl(Control control, string png, Action prepare)
+    {
+        SnapshotWindow window = new(control, AppStylesCopy.None);
+        window.Show();
+        prepare();
+        window.Save(png);
         window.Close();
     }
 

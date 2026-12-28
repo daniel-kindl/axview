@@ -109,7 +109,7 @@ public sealed class SnapshotComparisonTests
         }
 
         string path = Path.Combine(dir.Path, name);
-        new PixelBuffer(size, MemoryMarshal.AsBytes<int>(pixels).ToArray()).Save(path);
+        new PixelBuffer(size, MemoryMarshal.AsBytes(pixels.AsSpan()).ToArray()).Save(path);
         return path;
     }
 
