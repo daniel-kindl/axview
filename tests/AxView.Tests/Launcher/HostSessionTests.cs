@@ -504,6 +504,39 @@ public sealed class HostSessionTests
         Assert.All(hosts.Runs, options => Assert.Equal(ShellApps.AppName, options.AppAssemblyName));
     }
 
+    // The second build is the rebuild. A change during it needs one build more, also when the output is newer than the code.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public async Task RunAsync_WhenTheCodeChangesDuringTheRebuildOfAShellApp_BuildsOneMoreTimeAsync(bool isChanged, int builds)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("repo/Repo.sln");
+        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
+        string old = dir.Write("repo/src/Ui/Old.cs", "// old");
+        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, view);
+        hosts.Enqueue(ExitReason.Ok);
+        int count = 0;
+        FakeOutputBuilder builder = new(built: output =>
+        {
+            count++;
+            if (isChanged && count == 2)
+            {
+                File.Delete(old);
+            }
+
+            _ = AppFixture.WriteAppOutput(dir, Path.GetRelativePath(dir.Path, output.Directory), output.AppName, "Ui");
+        });
+        HostSession session = Session(
+            hosts, builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
+
+        _ = await session.RunAsync(view, null, _ => { });
+
+        Assert.Equal(builds, builder.Builds.Count);
+    }
+
     [Fact]
     public async Task RunAsync_RebuildOfAShellAppFails_StartsAgainOnTheOldOutputWithTheErrorAsync()
     {

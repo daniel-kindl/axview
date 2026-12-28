@@ -39,13 +39,14 @@ public sealed class WindowHandOverTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task RunAsync_WhenTheUserWorksInAnotherWindow_TheNextWindowDoesNotTakeTheFocusAsync(bool isInactive)
+    [InlineData(nameof(ExitReason.Rebuild), true, true)]
+    [InlineData(nameof(ExitReason.Rebuild), false, false)]
+    [InlineData(nameof(ExitReason.SwitchProject), true, false)]
+    public async Task RunAsync_WhenTheUserWorksInAnotherWindow_TheWindowAfterARebuildDoesNotTakeTheFocusAsync(string reason, bool isInactive, bool showsInactive)
     {
         using FakeWindowHosts hosts = new();
         WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
-        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, Enum.Parse<ExitReason>(reason));
 
         _ = handOver.RunAsync(target, options);
         _ = await first.ReadAsync();
@@ -56,7 +57,7 @@ public sealed class WindowHandOverTests
 
         first.Send(HostMessageKind.Ready);
 
-        Assert.Equal(isInactive, (await hosts.NextAsync()).Options.ShowsInactive);
+        Assert.Equal(showsInactive, (await hosts.NextAsync()).Options.ShowsInactive);
     }
 
     [Fact]

@@ -417,7 +417,7 @@ internal sealed record HostOptions(
                 return PhysicalFolder.Resolve(current);
             }
 
-            current = Path.GetFullPath(target, directory);
+            current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target, directory));
         }
 
         throw new ArgumentException($"The path '{path}' is a link that leads to itself.");

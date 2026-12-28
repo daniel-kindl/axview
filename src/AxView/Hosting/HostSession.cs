@@ -123,11 +123,16 @@ internal sealed class HostSession(
                         }
 
                         // The project files can have changed too. Thus the shell app must be made again before the build.
+                        IReadOnlySet<(string Path, DateTime Time)> code = target.FindCode();
                         target = await OpenAsync(handOff.NextFile, outputDir, opened, mustBuildShell: isShell);
 
-                        // The search can find a desktop app that the user built after the start of this session.
-                        if (isShell && target.IsOutputOlderThanCode())
+                        if (isShell && ShellApps.IsShell(target.Output))
                         {
+                            await BuildChangesAsync(target, code);
+                        }
+                        else if (isShell && target.IsOutputOlderThanCode())
+                        {
+                            // The search can find a desktop app that the user built after the start of this session.
                             await BuildTargetAsync(target);
                         }
                     }
@@ -159,11 +164,16 @@ internal sealed class HostSession(
         await outputBuilder.BuildAsync(output, progress, progress.Cancellation);
     }
 
-    // No host watches the code during a build. One more build has the changes of that time. A build that writes code files must not repeat for ever.
     private async Task BuildTargetAsync(PreviewTarget target)
     {
         IReadOnlySet<(string Path, DateTime Time)> code = target.FindCode();
         await BuildOnceAsync(target);
+        await BuildChangesAsync(target, code);
+    }
+
+    // No host watches the code during a build. One more build has the changes of that time. A build that writes code files must not repeat for ever.
+    private async Task BuildChangesAsync(PreviewTarget target, IReadOnlySet<(string Path, DateTime Time)> code)
+    {
         if (!target.FindCode().SetEquals(code))
         {
             await BuildOnceAsync(target);
