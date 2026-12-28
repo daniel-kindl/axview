@@ -54,8 +54,8 @@ The build checks the rules that an analyzer can check.
 
 - Specifications: `docs/specs`.
 - ADRs: [docs/adr](docs/adr).
-- Users: [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md).
-- Developers: [README.md](README.md), [GLOSSARY.md](GLOSSARY.md) and [docs/agents/CODING.md](docs/agents/CODING.md).
+- Users: [README.md](README.md) is the short start page. The reference is in `docs/`: [preview window](docs/preview-window.md), [snapshots](docs/snapshots.md), [MCP server](docs/mcp.md) and [how AxView works](docs/how-it-works.md). [CHANGELOG.md](CHANGELOG.md) has the changes.
+- Developers: [CONTRIBUTING.md](CONTRIBUTING.md), [GLOSSARY.md](GLOSSARY.md) and [docs/agents/CODING.md](docs/agents/CODING.md).
 - Look of the preview window and the logo: [DESIGN.md](DESIGN.md).
 - Website: `website/`, with its own [design](website/DESIGN.md) and [guide](docs/website.md). It is not part of the full check.
 - Releases: [docs/RELEASE.md](docs/RELEASE.md). AxView is a local tool. It has no operator docs.
