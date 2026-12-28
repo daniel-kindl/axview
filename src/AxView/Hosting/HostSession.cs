@@ -36,12 +36,18 @@ internal sealed class HostSession(
     /// <summary>Makes a session that runs the installed host and takes the XAML loader and the chrome theme from NuGet.</summary>
     /// <param name="settingsFile">The settings file that keeps the window, the theme, and the preview size of each preview host.</param>
     /// <param name="buildDisplay">Shows the progress of each build.</param>
-    public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay)
+    public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay) =>
+        Create(DotnetHostProcess.ForInstalledHost(), settingsFile, buildDisplay);
+
+    /// <summary>Makes a session that takes the XAML loader and the chrome theme from NuGet.</summary>
+    /// <param name="hostProcess">Runs each host.</param>
+    /// <param name="settingsFile">The settings file that keeps the window, the theme, and the preview size of each preview host.</param>
+    /// <param name="buildDisplay">Shows the progress of each build.</param>
+    public static HostSession Create(IHostProcess hostProcess, string settingsFile, IBuildDisplay buildDisplay)
     {
         PreviewTargetResolver resolver = new(new NuGetPackageSource());
         ShellApps shellApps = new(ShellApps.DefaultRoot, new DotnetProjectFactsReader(), Console.Error);
-        return new HostSession(
-            resolver, DotnetHostProcess.ForInstalledHost(), new DotnetOutputBuilder(), shellApps, buildDisplay, Console.Error, settingsFile);
+        return new HostSession(resolver, hostProcess, new DotnetOutputBuilder(), shellApps, buildDisplay, Console.Error, settingsFile);
     }
 
     /// <param name="axamlPath">The first file to show.</param>
@@ -88,6 +94,7 @@ internal sealed class HostSession(
                     Variants = snapshot.Variants,
                     Culture = snapshot.Culture,
                     ComparePath = snapshot.ComparePath,
+                    State = snapshot.State,
                 };
 
                 // A snapshot must not depend on the last window of the user.

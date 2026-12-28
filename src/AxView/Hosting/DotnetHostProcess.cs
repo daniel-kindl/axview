@@ -22,6 +22,19 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
     private const string Avalonia12Folder = "host12";
     private const int Avalonia12Major = 12;
 
+    /// <summary>Gets the receiver of each output line of the host, or null to let the host write to the console of the launcher.</summary>
+    /// <remarks>
+    /// The app code in the host can write to the standard output. A launcher that writes a protocol there must thus set a receiver.
+    /// See <see cref="ChildProcess"/>.
+    /// </remarks>
+    public Action<string>? OutputReceived { get; init; }
+
+    /// <summary>Gets the token that stops a running host.</summary>
+    public CancellationToken Cancellation { get; init; }
+
+    /// <summary>Gets the longest time that a host can run. A view with an endless loop does not end by itself.</summary>
+    public TimeSpan Timeout { get; init; } = System.Threading.Timeout.InfiniteTimeSpan;
+
     /// <summary>Makes the host process for the host builds that the launcher ships next to it.</summary>
     public static DotnetHostProcess ForInstalledHost() => new(AppContext.BaseDirectory, OutputShadow.DefaultRoot);
 
@@ -63,8 +76,8 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
         string hostPath = HostPath(toolDirectory, target.Output.ReadAvaloniaVersion());
         using OutputShadow shadow = OutputShadow.Create(target.Output, shadowRoot);
         ProcessStartInfo info = new(DotnetHost.Path(), Arguments(hostPath, shadow.Output, options)) { UseShellExecute = false };
-        using Process host = Process.Start(info) ?? throw new PreviewSetupException("Cannot start the preview host.");
-        await host.WaitForExitAsync();
-        return host.ExitCode;
+
+        // The lock of the shadow folder stays until the host is gone.
+        return await ChildProcess.RunAsync(info, OutputReceived, Timeout, Cancellation);
     }
 }

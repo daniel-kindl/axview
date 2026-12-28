@@ -58,5 +58,8 @@ jobs:
           code=0
           "$RUNNER_TEMP/tool/axview" --unknown || code=$?
           test "$code" -eq 2
+          # The MCP server answers the first message of a client. That needs no display.
+          initialize='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          (echo "$initialize"; sleep 5) | "$RUNNER_TEMP/tool/axview" --mcp | grep '"name":"axview"'
       - name: Check formatting
         run: dotnet format --verify-no-changes --severity info

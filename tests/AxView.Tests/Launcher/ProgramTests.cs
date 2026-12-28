@@ -20,6 +20,14 @@ public sealed class ProgramTests
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
     }
 
+    [Fact]
+    public void Main_RejectsTheMcpModeWithAFile()
+    {
+        int exitCode = Program.Main(["Main.axaml", "--mcp"]);
+
+        Assert.Equal((int)ExitReason.BadArguments, exitCode);
+    }
+
     [Theory]
     [InlineData("--size", "Phone")]
     [InlineData("--theme", "Dark")]

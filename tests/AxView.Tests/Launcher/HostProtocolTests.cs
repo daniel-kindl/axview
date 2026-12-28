@@ -41,6 +41,22 @@ public sealed class HostProtocolTests
     }
 
     [Fact]
+    public void Parse_ReadsTheStateThatToArgumentsWrites()
+    {
+        HostOptions options = full with { State = new StateRequest(ElementState.PointerOver, "Save: all") };
+
+        Assert.Equal(options, HostOptions.Parse(options.ToArguments()));
+    }
+
+    [Fact]
+    public void Parse_RejectsAStateWithoutASnapshot()
+    {
+        HostOptions options = fullPreview with { State = new StateRequest(ElementState.Pressed, "btnSave") };
+
+        _ = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+    }
+
+    [Fact]
     public void Parse_ReadsTheArgumentsWithoutTheOptionalValues()
     {
         HostOptions options = full with
