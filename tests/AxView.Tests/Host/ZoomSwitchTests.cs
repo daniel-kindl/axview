@@ -66,6 +66,22 @@ public sealed class ZoomSwitchTests
         Assert.Equal(StageWidth / 2, shown.Center.X, precision: 0);
     }
 
+    [AvaloniaFact]
+    public void Zoom_BackToTheRealSize_ShowsThePictureInTheLayoutSize()
+    {
+        Border preview = new();
+        PreviewStage stage = new(preview) { Size = new PreviewSize(PreviewSizePreset.Custom, 200, 100) };
+        ZoomSwitch zoom = new(stage) { Percent = 200 };
+        Window window = Show(stage);
+
+        zoom.Percent = 100;
+        Dispatcher.UIThread.RunJobs();
+        Rect shown = ShownBounds(preview, stage);
+        window.Close();
+
+        Assert.Equal(new Size(200, 100), shown.Size);
+    }
+
     [AvaloniaTheory]
     [InlineData(200)]
     [InlineData(50)]

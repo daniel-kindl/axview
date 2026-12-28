@@ -189,13 +189,14 @@ internal sealed class PreviewWindow : Window
     }
 
     // The preview and the controls of the window get the keys first. Thus a shortcut of the view keeps its effect.
-    protected override void OnKeyDown(KeyEventArgs e)
+    // An error of a command goes to the dispatcher, as an error of a button click does.
+    protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (!e.Handled && PreviewShortcuts.Find(e.Key, e.KeyModifiers, CommandKey.Modifiers) is PreviewCommand command)
         {
             e.Handled = true;
-            Run(command);
+            await RunAsync(command);
         }
     }
 
@@ -349,7 +350,7 @@ internal sealed class PreviewWindow : Window
                 IsSidebarCollapsed = isSidebarCollapsed,
             };
 
-    private void Run(PreviewCommand command)
+    private async Task RunAsync(PreviewCommand command)
     {
         switch (command)
         {
@@ -357,7 +358,7 @@ internal sealed class PreviewWindow : Window
                 model.Reload();
                 break;
             case PreviewCommand.Open:
-                _ = OpenAsync();
+                await OpenAsync();
                 break;
             case PreviewCommand.Filter:
                 SetSidebarCollapsed(false);

@@ -130,7 +130,7 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+B | Collapse or expand the sidebar. |
 | Ctrl+T | Keep the window on top, or stop that. |
 
-When the view in the preview uses the same keys, the view gets them. The mouse wheel with Ctrl always changes the zoom.
+When the view in the preview uses the same keys, the view gets them. Over the preview, the mouse wheel with Ctrl always changes the zoom.
 
 ### DataContext of a preview
 
