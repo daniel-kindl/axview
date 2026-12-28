@@ -29,7 +29,7 @@ internal sealed record PreviewTarget(
     public bool IsOutputOlderThanCode()
     {
         DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll")
-            .Concat(Directory.EnumerateFiles(Output.Directory, "*.resources.dll", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateDirectories(Output.Directory).SelectMany(folder => Directory.EnumerateFiles(folder, "*.resources.dll")))
             .Max(File.GetLastWriteTimeUtc);
         IEnumerable<string> projectDirectories = [ProjectDirectory, .. ReferencedProjectDirectories];
         if (AppProjectDirectory is not null)

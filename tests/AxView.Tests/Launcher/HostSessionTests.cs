@@ -354,6 +354,24 @@ public sealed class HostSessionTests
         Assert.Empty(builder.Builds);
     }
 
+    // The output of another runtime is in a folder of this output. Its build does not write this output.
+    [Fact]
+    public async Task RunAsync_BuildsTheAppWhenOnlyAResourceAssemblyOfANestedOutputIsNewerThanTheCodeAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/Texts.cs.resx"), DateTime.UtcNow.AddHours(1));
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/bin/Debug/net9.0/linux-x64/cs/Ui.resources.dll"), DateTime.UtcNow.AddHours(2));
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new();
+
+        _ = await Session(hosts, builder).RunAsync(view, outputDir: null, _ => { });
+
+        _ = Assert.Single(builder.Builds);
+    }
+
     [Fact]
     public async Task RunAsync_StartsTheFirstHostWithoutABuildWhenTheOutputIsGivenAsync()
     {
