@@ -18,6 +18,7 @@ namespace AxView.Protocol;
 ///   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
 ///   "IsSidebarCollapsed": true,
 ///   "IsStayOnTop": true,
+///   "IsSettingsOpen": true,
 ///   "RunAppStartup": true,
 ///   "SetDesignMode": true
 /// }
@@ -71,19 +72,22 @@ internal sealed record Settings
     /// <summary>True when the preview window stays above the other windows.</summary>
     public bool IsStayOnTop { get; init; }
 
+    /// <summary>True when the settings were open at a restart of the host. The next window opens them again.</summary>
+    public bool IsSettingsOpen { get; init; }
+
     /// <summary>True to call OnFrameworkInitializationCompleted of the target app. Its ApplicationLifetime is null.</summary>
-    /// <remarks>The user sets this value in the file. The default is false.</remarks>
+    /// <remarks>The default is false.</remarks>
     public bool RunAppStartup { get; init; }
 
     /// <summary>True to set <c>Design.IsDesignMode</c> in the preview. App code that checks the flag then runs its design path.</summary>
     /// <remarks>
-    /// The user sets this value in the file. The default is false, because some controls draw nothing in design mode.
+    /// The default is false, because some controls draw nothing in design mode.
     /// For example, LiveCharts draws no chart.
     /// </remarks>
     public bool SetDesignMode { get; init; }
 
     /// <summary>Reads the settings file.</summary>
-    /// <returns>The settings, or <see cref="Default"/> when the file is missing or not valid.</returns>
+    /// <returns>The settings, or <see cref="Default"/> when the file is missing or not JSON. A value that is not valid gets its default.</returns>
     public static Settings Load(string path)
     {
         if (!File.Exists(path))
@@ -93,7 +97,7 @@ internal sealed record Settings
 
         try
         {
-            Settings? settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), jsonOptions);
+            Settings? settings = Parse(File.ReadAllText(path));
 
             // JSON can set a value to null. The settings must not stop the app.
             return settings is null
@@ -110,6 +114,42 @@ internal sealed record Settings
         {
             // A corrupt file only loses the settings. It must not stop the app.
             return Default;
+        }
+    }
+
+    private static Settings? Parse(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Settings>(text, jsonOptions);
+        }
+        catch (JsonException)
+        {
+            // The user can edit the file. One wrong value must not lose the other values.
+            using JsonDocument document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            // The text of a property is its name and its value. A name can be in the file two times. The last value then wins.
+            IEnumerable<string> valid = document.RootElement.EnumerateObject().Select(property => property.ToString()).Where(IsValid);
+            return JsonSerializer.Deserialize<Settings>(CreateObject(string.Join(',', valid)), jsonOptions);
+        }
+    }
+
+    private static string CreateObject(string properties) => $"{{{properties}}}";
+
+    private static bool IsValid(string property)
+    {
+        try
+        {
+            _ = JsonSerializer.Deserialize<Settings>(CreateObject(property), jsonOptions);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

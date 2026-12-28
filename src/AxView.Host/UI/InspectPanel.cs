@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -11,8 +12,12 @@ namespace AxView.Host.UI;
 /// <summary>Shows the type, the line and the values of the selected element.</summary>
 internal sealed class InspectPanel : Border
 {
+    /// <summary>The name of the square that shows the color of a value.</summary>
+    public const string SwatchName = "swatch";
+
     private const double PanelWidth = 240;
     private const double HeaderHeight = 40;
+    private const double SwatchSize = 16;
 
     private readonly TextBlock title = new()
     {
@@ -104,6 +109,42 @@ internal sealed class InspectPanel : Border
         ChromeStyle.SetBrush(name, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         SelectableTextBlock value = new() { Text = detail.Value, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Right };
         DockPanel.SetDock(name, Dock.Left);
-        return new DockPanel { Children = { name, value } };
+        DockPanel.SetDock(value, Dock.Right);
+        DockPanel row = new() { LastChildFill = false, Children = { name, value } };
+
+        // The square is at the left of the value. Thus the values of all rows end at the same place.
+        if (detail.Brush is IBrush brush)
+        {
+            Border swatch = CreateSwatch(brush);
+            DockPanel.SetDock(swatch, Dock.Right);
+            row.Children.Add(swatch);
+        }
+
+        return row;
+    }
+
+    // The squares below the brush show how transparent it is.
+    private static Border CreateSwatch(IBrush brush)
+    {
+        UniformGrid squares = new() { Rows = 2, Columns = 2 };
+        foreach (IBrush color in new[] { Brushes.White, Brushes.Silver, Brushes.Silver, Brushes.White })
+        {
+            squares.Children.Add(new Border { Background = color });
+        }
+
+        Border swatch = new()
+        {
+            Name = SwatchName,
+            Width = SwatchSize,
+            Height = SwatchSize,
+            Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(ChromeStyle.CornerRadius - 1),
+            ClipToBounds = true,
+            Child = new Panel { Children = { squares, new Border { Background = brush } } },
+        };
+        ChromeStyle.SetBrush(swatch, BorderBrushProperty, ChromeStyle.MutedTextBrushKey);
+        return swatch;
     }
 }

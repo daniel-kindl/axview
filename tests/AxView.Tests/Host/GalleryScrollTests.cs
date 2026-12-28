@@ -27,6 +27,20 @@ public sealed class GalleryScrollTests
     }
 
     [AvaloniaFact]
+    public void Gallery_WiderThanTheStage_ScrollsToTheLastState()
+    {
+        double hidden = WithStage((preview, viewer) =>
+        {
+            viewer.Offset = new Vector(viewer.Extent.Width, 0);
+            Dispatcher.UIThread.RunJobs();
+            return preview.GetVisualDescendants().OfType<GalleryCell>().Max(cell => cell.TranslatePoint(new Point(cell.Bounds.Width, 0), viewer)!.Value.X)
+                - viewer.Viewport.Width;
+        });
+
+        Assert.True(hidden <= 0, $"The last state is {hidden} outside the stage.");
+    }
+
+    [AvaloniaFact]
     public void Gallery_MadeAgain_KeepsTheScrollPosition()
     {
         double offset = WithStage((preview, viewer) =>

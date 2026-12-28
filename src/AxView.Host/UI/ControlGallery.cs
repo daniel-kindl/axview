@@ -32,7 +32,7 @@ internal static class ControlGallery
     /// <param name="sections">The sections to show.</param>
     public static Control Create(IReadOnlyList<GallerySection> sections)
     {
-        StackPanel page = new() { Margin = pageMargin, Spacing = SectionSpacing };
+        GalleryPage page = new() { Margin = pageMargin, Spacing = SectionSpacing };
         foreach (GallerySection section in sections)
         {
             page.Children.Add(CreateSection(section));

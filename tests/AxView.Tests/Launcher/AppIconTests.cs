@@ -57,15 +57,13 @@ public sealed class AppIconTests
     }
 
     [AvaloniaFact]
-    public void LauncherWindow_AndAboutDialog_HaveTheIcon()
+    public void LauncherWindow_HasTheIcon()
     {
         using TempDir dir = new();
 
         LauncherWindow picker = new(new RecentFiles(Path.Combine(dir.Path, "settings.json")));
-        AboutDialog about = new(new AboutInfo("1.0.0", new DateOnly(2026, 10, 2), "11.3.22"));
 
         Assert.Same(AppIcon.Get(), picker.Icon);
-        Assert.Same(AppIcon.Get(), about.Icon);
     }
 
     private static List<ShapePath> ShapesOf(Border face) =>

@@ -84,7 +84,8 @@ public sealed class LauncherWindowTests
         LauncherWindow window = Create(dir);
 
         Assert.True(VisibleText(window, "AxView"));
-        _ = Assert.Single(window.GetLogicalDescendants().OfType<Control>(), control => control.Classes.Contains(AppIcon.FaceClass));
+        StartPage page = window.GetLogicalDescendants().OfType<StartPage>().Single();
+        _ = Assert.Single(page.GetLogicalDescendants().OfType<Control>(), control => control.Classes.Contains(AppIcon.FaceClass));
         Button open = window.GetLogicalDescendants().OfType<Button>().Single(button => button.Content is "Open a file…");
         Assert.Contains("accent", open.Classes);
     }

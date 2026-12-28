@@ -44,6 +44,9 @@ internal sealed class RunningHost
     /// <summary>Gets the task that ends with the exit reason when the host wrote a <see cref="HandOff"/> and keeps its window open.</summary>
     public Task<int> HandedOff => handedOff.Task;
 
+    /// <summary>Gets a value that tells if the user works in another window. <see cref="PrepareAsync"/> gets it from the host.</summary>
+    public bool IsInactive { get; private set; }
+
     /// <summary>Gets the token that ends the work for the next host, because this host is gone.</summary>
     public CancellationToken Closed => closed.Token;
 
@@ -126,6 +129,9 @@ internal sealed class RunningHost
                     break;
                 case HostMessageKind.HandOff:
                     _ = handedOff.TrySetResult(int.Parse(message.Text, CultureInfo.InvariantCulture));
+                    break;
+                case HostMessageKind.Inactive:
+                    IsInactive = true;
                     break;
                 case HostMessageKind.Ready:
                     _ = ready.TrySetResult(message.Text);

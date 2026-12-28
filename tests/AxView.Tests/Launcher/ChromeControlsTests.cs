@@ -14,12 +14,12 @@ public sealed class ChromeControlsTests
     [AvaloniaFact]
     public void CreateIconButton_ShowsTheIconAndTheTip()
     {
-        Button button = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
+        Button button = ChromeControls.CreateIconButton(ChromeIcon.Settings, "Settings");
 
         PathIcon icon = Assert.IsType<PathIcon>(button.Content);
         Assert.NotNull(icon.Data);
-        Assert.Equal("About AxView", ToolTip.GetTip(button));
-        Assert.Equal("About AxView", AutomationProperties.GetName(button));
+        Assert.Equal("Settings", ToolTip.GetTip(button));
+        Assert.Equal("Settings", AutomationProperties.GetName(button));
     }
 
     [AvaloniaFact]

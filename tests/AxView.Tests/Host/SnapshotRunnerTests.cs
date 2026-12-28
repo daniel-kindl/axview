@@ -149,6 +149,26 @@ public sealed class SnapshotRunnerTests
         Assert.Contains(":pointerover", await File.ReadAllTextAsync(tree), StringComparison.Ordinal);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ElementSearch_ByTheTextInAButton_GivesTheButton(bool isFocusable)
+    {
+        Button button = new() { Focusable = isFocusable, Content = new StackPanel { Children = { new TextBlock { Text = "Save" } } } };
+        TextBlock title = new() { Text = "Title" };
+        Window window = new() { Content = new StackPanel { Children = { title, button } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Control? save = ElementSearch.Find(window, "Save");
+        Control? plain = ElementSearch.Find(window, "Title");
+        window.Close();
+
+        Assert.Same(button, save);
+        Assert.Same(button, ElementSearch.Find(button, "Save"));
+        Assert.Same(title, plain);
+    }
+
     [AvaloniaFact]
     public async Task RunAsync_SnapshotWithAStateOfAnUnknownElement_GivesTheNamesOfTheViewAndNoPngAsync()
     {

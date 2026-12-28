@@ -29,7 +29,7 @@ Put `v` before the version. Use an annotated tag.
 | No tag in the history | `0.0.0-alpha.0.<commit count>` |
 | No git work tree, for example the source archive | `0.0.0-source` |
 
-The About dialog and the names of the binary archive and of the tool package show this version.
+The settings panel and the names of the binary archive and of the tool package show this version.
 
 ## Make a release
 
