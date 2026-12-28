@@ -542,6 +542,37 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Inspect_AfterASaveOfTheElement_AndASaveOfItsSibling_KeepsTheElement()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: Xaml(margin: 4, siblingWidth: 50));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        InspectPanel panel = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
+
+        Press(window, Key.I, RawInputModifiers.Control);
+        Click(window, window.GetLogicalDescendants().OfType<Border>().Single(border => border.Width is 100));
+        bool[] isShown = [panel.IsVisible, IsShownAfter(Xaml(margin: 9, siblingWidth: 50)), IsShownAfter(Xaml(margin: 9, siblingWidth: 60))];
+        window.Close();
+
+        Assert.Equal([true, true, true], isShown);
+
+        bool IsShownAfter(string xaml)
+        {
+            _ = view.Write("Views/Main.axaml", xaml);
+            Press(window, Key.F5, RawInputModifiers.None);
+            return panel.IsVisible;
+        }
+
+        static string Xaml(int margin, int siblingWidth) => $"""
+            <Canvas xmlns="https://github.com/avaloniaui">
+              <Border Width="100" Height="40" Margin="{margin}" Background="Red" />
+              <Border Width="{siblingWidth}" Height="40" Canvas.Left="200" Background="Blue" />
+            </Canvas>
+            """;
+    }
+
+    [AvaloniaFact]
     public void Inspect_Off_AClickGoesToTheView()
     {
         using TempDir view = new();

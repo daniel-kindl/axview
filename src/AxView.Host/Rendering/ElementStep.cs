@@ -30,7 +30,7 @@ internal sealed record ElementStep(int Index, IReadOnlyList<string> Marks)
     private bool IsSame(IReadOnlyList<string> marks)
     {
         int[] others = [.. Enumerable.Range(0, marks.Count).Where(index => index != Index)];
-        return others.All(index => marks[index] != marks[Index])
+        return others.All(index => marks[index] != marks[Index] && Marks[index] != Marks[Index])
             && (marks[Index] == Marks[Index] || others.All(index => marks[index] == Marks[index]));
     }
 }

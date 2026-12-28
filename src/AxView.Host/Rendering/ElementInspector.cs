@@ -165,7 +165,8 @@ internal static class ElementInspector
     private static bool IsPainted(Shape shape, Point point) =>
         shape.RenderedGeometry is Geometry geometry
         && ((IsPainted(shape.Fill) && geometry.FillContains(point))
-            || (IsPainted(shape.Stroke) && geometry.StrokeContains(new Pen(shape.Stroke, Math.Max(shape.StrokeThickness, MinStroke)), point)));
+            || (IsPainted(shape.Stroke) && shape.StrokeThickness > 0
+                && geometry.StrokeContains(new Pen(shape.Stroke, Math.Max(shape.StrokeThickness, MinStroke)), point)));
 
     private static bool IsPainted(IBrush? brush) =>
         brush is not null && brush.Opacity > 0 && brush is not ISolidColorBrush { Color.A: 0 };

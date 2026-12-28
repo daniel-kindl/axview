@@ -94,7 +94,9 @@ internal sealed class PreviewInspector
         {
             root = view;
             selected = path.FindIn(view);
-            path = selected is null ? null : path;
+
+            // The next load compares with this view, not with the view of the click.
+            path = selected is null ? null : ElementPath.Of(view, selected);
         }
 
         outline.Show(selected);

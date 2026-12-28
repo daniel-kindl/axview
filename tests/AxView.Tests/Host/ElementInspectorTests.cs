@@ -181,6 +181,32 @@ public sealed class ElementInspectorTests
     }
 
     [AvaloniaFact]
+    public void ElementPath_WithAnEqualSiblingBeforeTheSave_FindsNothing()
+    {
+        StackPanel first = new() { Children = { Item("One"), Item("One") } };
+        StackPanel firstRemoved = new() { Children = { Item("One"), Item("Two") } };
+
+        Assert.Null(ElementPath.Of(first, first.Children[0])?.FindIn(firstRemoved));
+
+        static Button Item(string text) => new() { Content = text };
+    }
+
+    [AvaloniaFact]
+    public void Find_AtAStrokeWithoutAThickness_GivesTheElementBelow()
+    {
+        Border below = new() { Background = Brushes.Red };
+        Rectangle frame = new() { Stroke = Brushes.Blue, StrokeThickness = 0 };
+
+        Assert.Same(below, FindIn(new Panel { Width = 100, Height = 100, Children = { below, frame } }, new Point(1, 50)));
+    }
+
+    [Theory]
+    [InlineData("file:///App/Main%20View.axaml", "Main View.axaml")]
+    [InlineData("Views/Main.axaml", "Main.axaml")]
+    public void SourceFileName_IsTheLastPart(string source, string expected) =>
+        Assert.Equal(expected, SourceLines.FileName(new Uri(source, UriKind.RelativeOrAbsolute)));
+
+    [AvaloniaFact]
     public void ElementPath_WithTwoPictures_ThatLookTheSameInTheMark_FindsNothing()
     {
         StackPanel first = new() { Children = { Icon("M0,0 L9,9"), Icon("M0,9 L9,0") } };

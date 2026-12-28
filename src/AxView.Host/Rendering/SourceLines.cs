@@ -40,9 +40,14 @@ internal static class SourceLines
             return null;
         }
 
-        string? file = Read(info, "SourceUri") is Uri source ? Uri.UnescapeDataString(source.Segments[^1]) : null;
+        string? file = Read(info, "SourceUri") is Uri source ? FileName(source) : null;
         return Read(info, "LineNumber") is int line and > 0 ? new SourceLine(file, line) : null;
     }
+
+    /// <summary>Gives the file name of a document. A relative address has no segments.</summary>
+    /// <param name="source">The address that Avalonia keeps.</param>
+    public static string FileName(Uri source) =>
+        Uri.UnescapeDataString(source.IsAbsoluteUri ? source.Segments[^1] : Path.GetFileName(source.OriginalString));
 
     private static object? Read(object info, string name) => infoType?.GetProperty(name)?.GetValue(info);
 }
