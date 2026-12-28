@@ -17,7 +17,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
-- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius. A light frame shows the element below the pointer.
+- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius. A color shows next to its value. A light frame shows the element below the pointer.
 - A gear button opens the settings at the right of the window. They have the theme of the AxView window, `RunAppStartup`, and `SetDesignMode`. Before, you changed the last two only in `settings.json`.
 - A button selects a light or a dark AxView window. The preview does not change.
 - The file list marks the files that did not load.

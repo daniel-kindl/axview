@@ -8,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -233,6 +234,7 @@ public sealed class ChromeShotTests
     {
         window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
         TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        box.Background = new SolidColorBrush(Colors.Teal, 0.4);
         window.MouseDown(box.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }

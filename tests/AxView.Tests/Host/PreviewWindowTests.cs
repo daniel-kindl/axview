@@ -543,6 +543,26 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Inspect_ShowsTheColorOfABrushNextToItsValue()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Press(window, Key.I, RawInputModifiers.Control);
+        Click(window, ElementIn(window));
+        InspectPanel panel = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
+        Border swatch = panel.GetLogicalDescendants().OfType<Border>().Single(border => border.Name == InspectPanel.SwatchName);
+        bool hasColor = swatch.GetLogicalDescendants().OfType<Border>().Any(border => border.Background is ISolidColorBrush { Color: var color } && color == Colors.Red);
+        IReadOnlyList<string> texts = [.. swatch.Parent!.GetLogicalChildren().OfType<TextBlock>().Select(text => text.Text ?? string.Empty)];
+        window.Close();
+
+        Assert.True(hasColor);
+        Assert.Equal(["Background", "#FF0000"], texts);
+    }
+
+    [AvaloniaFact]
     public void Inspect_ShowsAFrameAroundTheElementBelowThePointer()
     {
         using TempDir view = new();
@@ -710,6 +730,27 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Settings_EachChoiceOfTheTheme_ChangesTheWindow()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Press(window, Key.OemComma, RawInputModifiers.Control);
+        RadioButton[] choices = [.. window.GetLogicalDescendants().OfType<SettingsPanel>().Single().GetLogicalDescendants().OfType<RadioButton>()];
+
+        List<string> shown = [];
+        foreach (string name in new[] { "Light", "Dark", "System", "Dark", "Light", "System" })
+        {
+            Click(window, choices.Single(choice => Equals(choice.Content, name)), new Point(2, 2));
+            shown.Add($"{window.RequestedThemeVariant} {string.Join(',', choices.Where(choice => choice.IsChecked == true).Select(choice => choice.Content))}");
+        }
+
+        window.Close();
+
+        Assert.Equal(["Light Light", "Dark Dark", "Default System", "Dark Dark", "Light Light", "Default System"], shown);
+    }
+
+    [AvaloniaFact]
     public void Settings_AndTheInspectedElement_HaveTheSamePlace()
     {
         using TempDir view = new();
@@ -742,9 +783,11 @@ public sealed class PreviewWindowTests
     private static IReadOnlyList<string> TextsOf(InspectPanel panel) =>
         [.. panel.GetLogicalDescendants().OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text ?? string.Empty)];
 
-    private static void Click(Window window, Control control)
+    private static void Click(Window window, Control control) => Click(window, control, new Point(10, 10));
+
+    private static void Click(Window window, Control control, Point place)
     {
-        Point point = control.TranslatePoint(new Point(10, 10), window) ?? throw new InvalidOperationException("The control is not in the window.");
+        Point point = control.TranslatePoint(place, window) ?? throw new InvalidOperationException("The control is not in the window.");
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();

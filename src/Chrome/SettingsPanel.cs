@@ -79,8 +79,7 @@ internal sealed class SettingsPanel : Border
     public event EventHandler? Changed;
 
     /// <summary>Gets the theme of the AxView window that the panel shows.</summary>
-    public PreviewTheme WindowTheme =>
-        lightTheme.IsChecked == true ? PreviewTheme.Light : darkTheme.IsChecked == true ? PreviewTheme.Dark : PreviewTheme.Default;
+    public PreviewTheme WindowTheme { get; private set; }
 
     /// <summary>Shows the values of the settings in the panel. This is not a change of the user.</summary>
     /// <param name="settings">The settings.</param>
@@ -105,10 +104,20 @@ internal sealed class SettingsPanel : Border
             SetDesignMode = setDesignMode.IsChecked == true,
         };
 
-    // A choice of another theme also clears the old one. That is one change, not two.
+    // A choice of another theme clears the old choice after this event. Thus only the new choice gives the theme.
     private void OnChanged(ToggleButton button)
     {
-        if (!isShowing && (button is not RadioButton || button.IsChecked == true))
+        if (button is RadioButton)
+        {
+            if (button.IsChecked != true)
+            {
+                return;
+            }
+
+            WindowTheme = button == lightTheme ? PreviewTheme.Light : button == darkTheme ? PreviewTheme.Dark : PreviewTheme.Default;
+        }
+
+        if (!isShowing)
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }

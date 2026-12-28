@@ -52,7 +52,8 @@ internal static class ElementInspector
         {
             if (AvaloniaPropertyRegistry.Instance.FindRegistered(element, name) is AvaloniaProperty property)
             {
-                details.Add(new ElementDetail(label, Text(element.GetValue(property))));
+                object? value = element.GetValue(property);
+                details.Add(new ElementDetail(label, Text(value), value as IBrush));
             }
         }
 
