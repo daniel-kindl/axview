@@ -154,17 +154,22 @@ public sealed class HostProtocolTests
     }
 
     // For example, /home is a link to /var/home on some systems.
-    [Fact]
-    public void Parse_RejectsAComparisonWithALinkToTheOutput()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Parse_RejectsAComparisonWithALinkToTheOutput(bool isFileLink)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
         using TempDir dir = new();
         string shots = Path.GetDirectoryName(dir.Write("shots/main.png"))!;
-        string link = Path.Combine(dir.Path, "link");
-        _ = Directory.CreateSymbolicLink(link, shots);
-        HostOptions options = fullPreview with { SnapshotPath = Path.Combine(shots, "main.png"), ComparePath = Path.Combine(link, "main.png") };
+        string link = Path.Combine(dir.Path, isFileLink ? "saved.png" : "link");
+        string output = Path.Combine(shots, "main.png");
+        _ = isFileLink ? File.CreateSymbolicLink(link, output) : Directory.CreateSymbolicLink(link, shots);
+        HostOptions options = fullPreview with { SnapshotPath = output, ComparePath = isFileLink ? link : Path.Combine(link, "main.png") };
 
-        _ = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+
+        Assert.Contains("--compare", ex.Message, StringComparison.Ordinal);
     }
 
     // The run would write over the saved pictures, and find no difference.

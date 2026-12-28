@@ -36,10 +36,11 @@ internal sealed class PixelBuffer(PixelSize size, byte[] bytes)
             int rowLength = frame.RowBytes;
             byte[] bytes = new byte[rowLength * frame.Size.Height];
             Marshal.Copy(frame.Address, bytes, 0, bytes.Length);
-            return (rowLength / frame.Size.Width) switch
+            int width = frame.Size.Width;
+            return rowLength switch
             {
-                BytesPerPixel => new PixelBuffer(frame.Size, bytes),
-                1 => new PixelBuffer(frame.Size, [.. bytes.SelectMany(gray => new[] { gray, gray, gray, byte.MaxValue })]),
+                _ when rowLength == width * BytesPerPixel => new PixelBuffer(frame.Size, bytes),
+                _ when rowLength == width => new PixelBuffer(frame.Size, [.. bytes.SelectMany(gray => new[] { gray, gray, gray, byte.MaxValue })]),
                 _ => throw new InvalidDataException($"The picture '{path}' has a color format that AxView cannot compare."),
             };
         }
