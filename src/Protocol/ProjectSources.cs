@@ -50,6 +50,11 @@ internal static class ProjectSources
     public static IEnumerable<string> EnumerateCodeFiles(string projectDirectory) =>
         codeExtensions.SelectMany(extension => EnumerateFiles(projectDirectory, "*" + extension));
 
+    /// <summary>Finds each code file of the projects with its last write time. A new, changed, or deleted file gives another set.</summary>
+    /// <param name="projectDirectories">The folders of the projects.</param>
+    public static IReadOnlySet<(string Path, DateTime Time)> FindCode(IEnumerable<string> projectDirectories) =>
+        projectDirectories.SelectMany(EnumerateCodeFiles).Select(path => (path, File.GetLastWriteTimeUtc(path))).ToHashSet();
+
     private static bool IsSourceFile(string projectDirectory, string path, string extension)
     {
         if (!path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))

@@ -21,7 +21,8 @@ internal sealed record PreviewTarget(
     IReadOnlyList<string> ReferencedProjectDirectories,
     string? ChromeThemePath = null)
 {
-    private IEnumerable<string> ProjectDirectories =>
+    /// <summary>Gets the folders of the view project, the referenced projects, and the app project.</summary>
+    public IReadOnlyList<string> ProjectDirectories =>
         AppProjectDirectory is null
             ? [ProjectDirectory, .. ReferencedProjectDirectories]
             : [ProjectDirectory, .. ReferencedProjectDirectories, AppProjectDirectory];
@@ -38,10 +39,6 @@ internal sealed record PreviewTarget(
             .Max(File.GetLastWriteTimeUtc);
         return ProjectDirectories.Any(directory => ProjectSources.GetLastCodeWriteTime(directory) > buildTime);
     }
-
-    /// <summary>Finds each code file of the target with its last write time. A new, changed, or deleted file gives another set.</summary>
-    public IReadOnlySet<(string Path, DateTime Time)> FindCode() =>
-        ProjectDirectories.SelectMany(ProjectSources.EnumerateCodeFiles).Select(path => (path, File.GetLastWriteTimeUtc(path))).ToHashSet();
 
     /// <summary>Makes the options that tell the host to show this target.</summary>
     /// <param name="snapshotPath">If set, the host saves one PNG to this path and exits.</param>

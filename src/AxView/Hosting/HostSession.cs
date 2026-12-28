@@ -123,14 +123,9 @@ internal sealed class HostSession(
                         }
 
                         // The project files can have changed too. Thus the shell app must be made again before the build.
-                        IReadOnlySet<(string Path, DateTime Time)> code = target.FindCode();
                         target = await OpenAsync(handOff.NextFile, outputDir, opened, mustBuildShell: isShell);
 
-                        if (isShell && ShellApps.IsShell(target.Output))
-                        {
-                            await BuildChangesAsync(target, code);
-                        }
-                        else if (isShell && target.IsOutputOlderThanCode())
+                        if (isShell && !ShellApps.IsShell(target.Output) && target.IsOutputOlderThanCode())
                         {
                             // The search can find a desktop app that the user built after the start of this session.
                             await BuildTargetAsync(target);
@@ -164,25 +159,21 @@ internal sealed class HostSession(
         await outputBuilder.BuildAsync(output, progress, progress.Cancellation);
     }
 
-    private async Task BuildTargetAsync(PreviewTarget target)
-    {
-        IReadOnlySet<(string Path, DateTime Time)> code = target.FindCode();
-        await BuildOnceAsync(target);
-        await BuildChangesAsync(target, code);
-    }
+    // Another session can use the same shell app. Thus its build needs the lock.
+    private Task BuildTargetAsync(PreviewTarget target) => BuildWithChangesAsync(
+        target.ProjectDirectories,
+        () => ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync, buildDisplay.Closed) : BuildAsync(target.Output));
 
     // No host watches the code during a build. One more build has the changes of that time. A build that writes code files must not repeat for ever.
-    private async Task BuildChangesAsync(PreviewTarget target, IReadOnlySet<(string Path, DateTime Time)> code)
+    private static async Task BuildWithChangesAsync(IReadOnlyList<string> projectDirectories, Func<Task> build)
     {
-        if (!target.FindCode().SetEquals(code))
+        IReadOnlySet<(string Path, DateTime Time)> code = ProjectSources.FindCode(projectDirectories);
+        await build();
+        if (!ProjectSources.FindCode(projectDirectories).SetEquals(code))
         {
-            await BuildOnceAsync(target);
+            await build();
         }
     }
-
-    // Another session can use the same shell app. Thus its build needs the lock.
-    private Task BuildOnceAsync(PreviewTarget target) =>
-        ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync, buildDisplay.Closed) : BuildAsync(target.Output);
 
     // On a build error, the host starts on the old output and shows the error.
     private async Task<string?> TryBuildAsync(PreviewTarget target)
@@ -225,7 +216,9 @@ internal sealed class HostSession(
     private async Task<PreviewTarget> OpenInShellAsync(string axamlPath, string projectPath, bool mustBuild)
     {
         await log.WriteLineAsync($"axview: no built desktop app uses '{projectPath}'. AxView uses its own shell app.");
-        AppOutput output = await shellApps.OpenAsync(projectPath, mustBuild, BuildAsync, buildDisplay.Closed);
+        IReadOnlyList<string> directories = [Path.GetDirectoryName(projectPath)!, .. ProjectReferences.FindDirectories([projectPath])];
+        AppOutput output = await shellApps.OpenAsync(
+            projectPath, mustBuild, app => BuildWithChangesAsync(directories, () => BuildAsync(app)), buildDisplay.Closed);
         return resolver.Resolve(axamlPath, output.Directory);
     }
 }
