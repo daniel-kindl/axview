@@ -2,7 +2,6 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
@@ -55,22 +54,30 @@ public sealed class PreviewStageTests
         window.Close();
     }
 
-    [AvaloniaFact]
-    public void Fit_ViewWithALargerWidthOfItsOwn_Scrolls()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Fit_ViewWithALargerWidthOfItsOwn_ScrollsToItsRightEdge(bool isMinimum)
     {
         const double WideWidth = StageWidth + 300;
-        ContentControl preview = new() { Content = new Border { Width = WideWidth } };
+        const double Inset = 20;
+        Border wide = isMinimum ? new Border { MinWidth = WideWidth } : new Border { Width = WideWidth };
+        wide.Margin = new Thickness(Inset);
+        ContentControl preview = new() { Content = new Border { Padding = new Thickness(Inset), BorderThickness = new Thickness(Inset), Child = wide } };
         PreviewStage stage = new(preview);
 
         Window window = Show(stage);
-        double width = preview.Bounds.Width;
-        ScrollBarVisibility scrollBar = ScrollerOf(stage).HorizontalScrollBarVisibility;
+        ScrollViewer scroller = ScrollerOf(stage);
+        double extent = scroller.Extent.Width;
+        scroller.Offset = new Vector(extent, 0);
+        Dispatcher.UIThread.RunJobs();
+        double right = wide.TranslatePoint(new Point(wide.Bounds.Width, 0), stage)?.X ?? throw new InvalidOperationException("The view is not in the stage.");
         preview.Content = new Border { MinWidth = 100 };
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(WideWidth, width);
-        Assert.Equal(ScrollBarVisibility.Auto, scrollBar);
-        Assert.Equal(ScrollBarVisibility.Disabled, ScrollerOf(stage).HorizontalScrollBarVisibility);
+        Assert.Equal(WideWidth + (6 * Inset), extent);
+        Assert.Equal(StageWidth - (3 * Inset), right);
+        Assert.Equal(StageWidth, scroller.Extent.Width);
         Assert.Equal(StageWidth, preview.Bounds.Width);
         window.Close();
     }
