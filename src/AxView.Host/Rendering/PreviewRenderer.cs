@@ -84,6 +84,7 @@ internal sealed class PreviewRenderer(Assembly localAssembly, string projectDire
         string axamlPath, string xaml, object? rootInstance = null, IEnumerable<RuntimeXamlLoaderDocument>? includes = null)
     {
         RuntimeXamlLoaderConfiguration configuration = new() { LocalAssembly = localAssembly, DesignMode = true };
+        SourceLines.Enable(configuration);
         IReadOnlyList<object?> roots = AvaloniaRuntimeXamlLoader.LoadGroup(
             [Prepare(axamlPath, xaml, rootInstance), .. includes ?? []], configuration);
         return roots[0] ?? throw new NotSupportedException($"The XAML of '{axamlPath}' gives no root object.");
@@ -99,7 +100,9 @@ internal sealed class PreviewRenderer(Assembly localAssembly, string projectDire
         string withClass = CodeBehindClass.RemoveIfNotCreatable(xaml, localAssembly);
         string creatable = DesignDataContext.PrepareForLoader(withClass, FindType);
         string qualified = XmlnsQualifier.Qualify(creatable, namespaces.FindOwner);
-        return new RuntimeXamlLoaderDocument(baseUri, rootInstance, qualified);
+        RuntimeXamlLoaderDocument document = new(baseUri, rootInstance, qualified);
+        SourceLines.SetFile(document, axamlPath);
+        return document;
     }
 
     private static Control WithStyle<TStyle>(TStyle style)

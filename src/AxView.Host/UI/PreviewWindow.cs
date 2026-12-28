@@ -66,6 +66,10 @@ internal sealed class PreviewWindow : Window
     private readonly ZoomSwitch zoomSwitch;
     private readonly ThemeVariantScope systemTheme;
     private readonly ToggleButton stayOnTopButton = ChromeControls.CreateIconToggle(ChromeIcon.Pin, "Stay on top");
+    private readonly ToggleButton inspectButton = ChromeControls.CreateIconToggle(ChromeIcon.Inspect, "Inspect");
+    private readonly InspectOutline inspectOutline = new();
+    private readonly InspectPanel inspectPanel;
+    private readonly PreviewInspector inspector;
     private readonly ViewModelSwitch viewModelSwitch;
     private readonly StackPanel expandSidebarGroup;
     private readonly Control sidebar;
@@ -95,6 +99,9 @@ internal sealed class PreviewWindow : Window
         systemTheme = new ThemeVariantScope { Child = scope };
         host.Content = systemTheme;
         stage = new PreviewStage(host);
+        inspectPanel = new InspectPanel(() => inspector!.Clear());
+        inspector = new PreviewInspector(stage, scope, inspectOutline, inspectPanel);
+        inspectButton.IsCheckedChanged += (_, _) => inspector.IsOn = inspectButton.IsChecked == true;
 
         Icon = AppIcon.Get();
         Width = 1280;
@@ -186,13 +193,15 @@ internal sealed class PreviewWindow : Window
 
         Grid body = new()
         {
-            ColumnDefinitions = { sidebarColumn, new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnDefinitions = { sidebarColumn, new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
         };
         body.Children.Add(sidebar);
         Grid.SetColumn(splitter, 1);
         body.Children.Add(splitter);
         Grid.SetColumn(previewArea, 2);
         body.Children.Add(previewArea);
+        Grid.SetColumn(inspectPanel, 3);
+        body.Children.Add(inspectPanel);
 
         Content = new DockPanel { Children = { statusBar, body } };
         SetSidebarCollapsed(settings.IsSidebarCollapsed);
@@ -217,6 +226,12 @@ internal sealed class PreviewWindow : Window
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (!e.Handled && e.Key == Key.Escape && inspector.HasSelection)
+        {
+            e.Handled = true;
+            inspector.Clear();
+        }
+
         if (!e.Handled && PreviewShortcuts.Find(e.Key, e.KeyModifiers, CommandKey.Modifiers) is PreviewCommand command)
         {
             e.Handled = true;
@@ -402,7 +417,7 @@ internal sealed class PreviewWindow : Window
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingExtraSmall,
             VerticalAlignment = VerticalAlignment.Top,
-            Children = { stayOnTopButton, themeButton, aboutButton },
+            Children = { inspectButton, stayOnTopButton, themeButton, aboutButton },
         };
         DockPanel.SetDock(windowButtons, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
@@ -438,7 +453,7 @@ internal sealed class PreviewWindow : Window
         ChromeStyle.SetBrush(toolbar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(errorPanel, Dock.Bottom);
-        return new DockPanel { Children = { toolbar, errorPanel, new Panel { Children = { stage, buildBar } } } };
+        return new DockPanel { Children = { toolbar, errorPanel, new Panel { Children = { stage, inspectOutline, buildBar } } } };
     }
 
     // The variant of the system needs no choice of its own. Thus a second click makes the window follow the system again.
@@ -499,6 +514,9 @@ internal sealed class PreviewWindow : Window
                 break;
             case PreviewCommand.ToggleStayOnTop:
                 stayOnTopButton.IsChecked = !Topmost;
+                break;
+            case PreviewCommand.ToggleInspect:
+                inspectButton.IsChecked = !inspector.IsOn;
                 break;
             case PreviewCommand.ZoomIn:
                 zoomSwitch.Step(1);
@@ -571,6 +589,7 @@ internal sealed class PreviewWindow : Window
         status.Text = model.IsBuilding ? "Building" : model.Status;
         ChromeStyle.SetBrush(
             status, TextBlock.ForegroundProperty, model.Error is null || model.IsBuilding ? ChromeStyle.TextBrushKey : ChromeStyle.ErrorBrushKey);
+        inspector.ShowFile(Path.GetFileName(model.Location), isOtherItem: model.Location != location.Text);
         location.Text = model.Location;
         viewModelSwitch.IsEnabled = model.CanSelectViewModel;
         viewModelSwitch.SelectedTypeName = model.ViewModelName;

@@ -61,6 +61,7 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 - The file list is at the left, the toolbar at the top, the errors below the preview, and the status bar at the bottom.
 - The files are in groups, one for each folder. A row has one line.
 - Controls are flat and `size.control` high. An icon in front of a list says what the list selects.
+- The inspect panel is at the right. It shows only when an element is selected. A frame in the accent color marks the element.
 - A build of the app does not close the window. It shows a thin moving bar over the preview, and "Building" with a cancel button in the status bar.
 - The window has its own light or dark variant. The preview does not follow it.
 

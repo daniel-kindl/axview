@@ -45,6 +45,9 @@ internal enum ChromeIcon
     /// <summary>A sun, for the button that changes the look of the AxView window.</summary>
     Look,
 
+    /// <summary>An arrow over a frame, for the button that inspects the preview.</summary>
+    Inspect,
+
     /// <summary>A cross, for a button that closes or cancels something.</summary>
     Close,
 

@@ -28,6 +28,12 @@ public sealed class PreviewWindowTests
 {
     private const string TextBlockXaml = """<TextBlock xmlns="https://github.com/avaloniaui" Text="Hello" />""";
 
+    private const string InspectedXaml = """
+        <Canvas xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Border x:Name="save" Width="100" Height="40" Margin="MARGIN" Background="Red" />
+        </Canvas>
+        """;
+
     [AvaloniaFact]
     public void Show_ShowsTheStateOfTheModel()
     {
@@ -504,6 +510,87 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Inspect_ShowsTheClickedElement_AndKeepsItAfterASave()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        InspectPanel panel = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
+        InspectOutline outline = window.GetLogicalDescendants().OfType<InspectOutline>().Single();
+        List<string> events = [];
+        WatchPointer(ElementIn(window), events);
+
+        Press(window, Key.I, RawInputModifiers.Control);
+        Click(window, ElementIn(window));
+        Click(window, ElementIn(window));
+        IReadOnlyList<string> shown = TextsOf(panel);
+        Rect? frame = outline.Frame;
+        _ = view.Write("Views/Main.axaml", InspectedXaml.Replace("MARGIN", "9", StringComparison.Ordinal));
+        Press(window, Key.F5, RawInputModifiers.None);
+        IReadOnlyList<string> shownAfterSave = TextsOf(panel);
+        Press(window, Key.Escape, RawInputModifiers.None);
+        bool isShownAfterEscape = panel.IsVisible;
+        window.Close();
+
+        Assert.Empty(events);
+        Assert.Contains("Border #save", shown);
+        Assert.Contains("4", shown);
+        _ = Assert.NotNull(frame);
+        Assert.Contains("9", shownAfterSave);
+        Assert.False(isShownAfterEscape);
+    }
+
+    [AvaloniaFact]
+    public void Inspect_AfterASaveOfTheElement_AndASaveOfItsSibling_KeepsTheElement()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: Xaml(margin: 4, siblingWidth: 50));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        InspectPanel panel = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
+
+        Press(window, Key.I, RawInputModifiers.Control);
+        Click(window, window.GetLogicalDescendants().OfType<Border>().Single(border => border.Width is 100));
+        bool[] isShown = [panel.IsVisible, IsShownAfter(Xaml(margin: 9, siblingWidth: 50)), IsShownAfter(Xaml(margin: 9, siblingWidth: 60))];
+        window.Close();
+
+        Assert.Equal([true, true, true], isShown);
+
+        bool IsShownAfter(string xaml)
+        {
+            _ = view.Write("Views/Main.axaml", xaml);
+            Press(window, Key.F5, RawInputModifiers.None);
+            return panel.IsVisible;
+        }
+
+        static string Xaml(int margin, int siblingWidth) => $"""
+            <Canvas xmlns="https://github.com/avaloniaui">
+              <Border Width="100" Height="40" Margin="{margin}" Background="Red" />
+              <Border Width="{siblingWidth}" Height="40" Canvas.Left="200" Background="Blue" />
+            </Canvas>
+            """;
+    }
+
+    [AvaloniaFact]
+    public void Inspect_Off_AClickGoesToTheView()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        List<string> events = [];
+        WatchPointer(ElementIn(window), events);
+
+        Click(window, ElementIn(window));
+        bool isPanelShown = window.GetLogicalDescendants().OfType<InspectPanel>().Single().IsVisible;
+        window.Close();
+
+        Assert.Equal(["Pressed", "Released", "Tapped"], events);
+        Assert.False(isPanelShown);
+    }
+
+    [AvaloniaFact]
     public void Build_ShowsInTheStatusBar_AndTheUserCanCancelIt()
     {
         using TempDir view = new();
@@ -528,12 +615,33 @@ public sealed class PreviewWindowTests
         Assert.Equal(HostMessageKind.CancelBuild, launcher.Sent[^1].Kind);
     }
 
+    private static void WatchPointer(Control control, List<string> events)
+    {
+        control.AddHandler(InputElement.PointerPressedEvent, (_, _) => events.Add("Pressed"), RoutingStrategies.Bubble, handledEventsToo: false);
+        control.AddHandler(InputElement.PointerReleasedEvent, (_, _) => events.Add("Released"), RoutingStrategies.Bubble, handledEventsToo: false);
+        control.Tapped += (_, _) => events.Add("Tapped");
+        control.DoubleTapped += (_, _) => events.Add("DoubleTapped");
+    }
+
+    private static Border ElementIn(Window window) => window.GetLogicalDescendants().OfType<Border>().Single(border => border.Name == "save");
+
+    private static IReadOnlyList<string> TextsOf(InspectPanel panel) =>
+        [.. panel.GetLogicalDescendants().OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text ?? string.Empty)];
+
+    private static void Click(Window window, Control control)
+    {
+        Point point = control.TranslatePoint(new Point(10, 10), window) ?? throw new InvalidOperationException("The control is not in the window.");
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static Color ColorOf(object? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
     private static PreviewWindow CreateWindow(
-        TempDir view, string? settingsFile = null, ILauncherLink? launcher = null)
+        TempDir view, string? settingsFile = null, string xaml = TextBlockXaml, ILauncherLink? launcher = null)
     {
-        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        string file = view.Write("Views/Main.axaml", xaml);
         HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null) { SettingsFile = settingsFile };
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
