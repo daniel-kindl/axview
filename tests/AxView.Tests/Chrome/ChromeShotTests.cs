@@ -2,10 +2,13 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using AxView.Building;
 using AxView.Picker;
@@ -113,6 +116,11 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithASelectedElement(ChromeLook look) =>
+        SavePreview("preview-inspect", ViewXaml, look, prepare: SelectAnElement);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
     public void PreviewWindow_DuringABuild(ChromeLook look)
     {
         FakeLauncherLink launcher = new();
@@ -179,6 +187,14 @@ public sealed class ChromeShotTests
         build.Report("  Core -> /work/Core/bin/Debug/net8.0/Core.dll");
         build.Report("  Desktop -> /work/Desktop/bin/Debug/net8.0/Desktop.dll");
         build.Dispose();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void SelectAnElement(Window window)
+    {
+        window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
+        TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        window.MouseDown(box.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
 

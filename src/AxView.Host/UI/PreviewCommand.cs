@@ -18,6 +18,9 @@ internal enum PreviewCommand
     /// <summary>Keeps the window above the other windows, or stops that.</summary>
     ToggleStayOnTop,
 
+    /// <summary>Starts or stops the inspection of the preview.</summary>
+    ToggleInspect,
+
     /// <summary>Selects the next larger zoom.</summary>
     ZoomIn,
 
