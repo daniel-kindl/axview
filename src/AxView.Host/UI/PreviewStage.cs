@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 using AxView.Chrome;
 using AxView.Protocol;
@@ -13,7 +14,8 @@ namespace AxView.Host.UI;
 
 /// <summary>Shows the preview in the size that the user selects.</summary>
 /// <remarks>
-/// Fit fills the stage with the preview.
+/// Fit fills the stage with the preview. The view gets the width of the stage, as in a window of the app. Thus long texts wrap.
+/// A view with a larger width or minimum width of its own scrolls.
 /// A size shows the preview as a centered card on a neutral backdrop, with the size below it.
 /// A card that is larger than the stage scrolls.
 /// The zoom scales the preview after its layout. The size label shows the size without the zoom.
@@ -26,6 +28,7 @@ internal sealed class PreviewStage : Panel
     private readonly LayoutTransformControl zoomed;
     private readonly TextBlock sizeLabel;
     private readonly DockPanel layout;
+    private readonly ScrollViewer scroller;
 
     /// <summary>Puts the preview on the stage. Fit is the first size.</summary>
     /// <param name="preview">The preview. The stage sets its width and height.</param>
@@ -50,13 +53,12 @@ internal sealed class PreviewStage : Panel
         // A preview with no background of its own shows the window background in Fit.
         ChromeStyle.SetBrush(backdrop, Border.BackgroundProperty, ChromeStyle.StageBrushKey);
         Children.Add(backdrop);
-        Children.Add(new ScrollViewer
-        {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = layout,
-        });
+        scroller = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = layout };
+        Children.Add(scroller);
         Apply();
+
+        // A reload of the file can change the width that the view needs.
+        LayoutUpdated += (_, _) => ApplyWidth();
     }
 
     /// <summary>Gets or sets the size of the preview.</summary>
@@ -78,6 +80,7 @@ internal sealed class PreviewStage : Panel
         {
             field = value;
             zoomed.LayoutTransform = value == 1 ? null : new ScaleTransform(value, value);
+            ApplyWidth();
         }
     } = 1;
 
@@ -103,5 +106,36 @@ internal sealed class PreviewStage : Panel
         layout.Margin = isFit ? default : new Thickness(ChromeStyle.SpacingExtraLarge);
         layout.HorizontalAlignment = isFit ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         layout.VerticalAlignment = isFit ? VerticalAlignment.Stretch : VerticalAlignment.Center;
+        ApplyWidth();
+    }
+
+    // A scroll viewer that can scroll to the side gives its content an endless width. Then no text wraps.
+    private void ApplyWidth()
+    {
+        double needed = Size.Preset == PreviewSizePreset.Fit ? FindNeededWidth() : 0;
+        bool isTooWide = needed * Zoom > Bounds.Width;
+        card.Width = isTooWide ? needed : double.NaN;
+        scroller.HorizontalScrollBarVisibility =
+            isTooWide || (Size.Preset != PreviewSizePreset.Fit) ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+    }
+
+    // The root elements of the view are the only child of their parent. The first element with more children ends the search.
+    private double FindNeededWidth()
+    {
+        double width = 0;
+        Visual? current = preview;
+        while (current is not null)
+        {
+            if (current is Layoutable element)
+            {
+                double own = double.IsNaN(element.Width) ? element.MinWidth : Math.Max(element.Width, element.MinWidth);
+                width = Math.Max(width, own + element.Margin.Left + element.Margin.Right);
+            }
+
+            Visual[] children = [.. current.GetVisualChildren()];
+            current = children.Length == 1 ? children[0] : null;
+        }
+
+        return width;
     }
 }
