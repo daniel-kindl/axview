@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Documents;
@@ -11,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 using AxView.Chrome;
 using AxView.Host.Rendering;
@@ -248,20 +250,23 @@ internal sealed class PreviewWindow : Window
     }
 
     // The icon tells what the control changes. The margin is the space between two rows of groups.
-    private static StackPanel ToolbarGroup(ChromeIcon icon, string tip, Control control) =>
-        new()
+    private static StackPanel ToolbarGroup(ChromeIcon icon, string tip, Control control)
+    {
+        AutomationProperties.SetName(control, tip);
+        return new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingExtraSmall,
             Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0),
             Children = { ToolbarIcon(icon, tip), control },
         };
+    }
 
-    private static Control CreateRow(object? row)
+    private Control CreateRow(object? row)
     {
         if (row is FileListEntry entry)
         {
-            return new FileRow(entry);
+            return new FileRow(entry) { HasError = model.HasFailed(entry) };
         }
 
         TextBlock folder = new()
@@ -373,7 +378,7 @@ internal sealed class PreviewWindow : Window
         Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
         aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowDialog(this);
         Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
-        themeButton.Click += (_, _) => ShowWindowTheme(ActualThemeVariant == ThemeVariant.Dark ? PreviewTheme.Light : PreviewTheme.Dark);
+        themeButton.Click += (_, _) => ChangeWindowTheme();
         StackPanel windowButtons = new()
         {
             Orientation = Orientation.Horizontal,
@@ -416,6 +421,14 @@ internal sealed class PreviewWindow : Window
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(errorPanel, Dock.Bottom);
         return new DockPanel { Children = { toolbar, errorPanel, stage } };
+    }
+
+    // The variant of the system needs no choice of its own. Thus a second click makes the window follow the system again.
+    private void ChangeWindowTheme()
+    {
+        bool isDark = ActualThemeVariant != ThemeVariant.Dark;
+        bool isSystemDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+        ShowWindowTheme(isDark == isSystemDark ? PreviewTheme.Default : isDark ? PreviewTheme.Dark : PreviewTheme.Light);
     }
 
     private void OnSystemThemeChanged(object? sender, EventArgs e) => ShowWindowTheme(windowTheme);
@@ -526,6 +539,11 @@ internal sealed class PreviewWindow : Window
         }
 
         fileList.SelectedItem = model.SelectedEntry;
+        foreach (FileRow row in fileList.GetVisualDescendants().OfType<FileRow>())
+        {
+            row.HasError = model.HasFailed(row.Entry);
+        }
+
         scope.Content = model.Content;
         noDataContextBadge.IsVisible = model.IsDataContextMissing;
         errorPanel.Show(model.Error, model.IsLastGoodRenderShown);

@@ -5,8 +5,7 @@ namespace AxView.Host.UI;
 /// <param name="Folder">The folder of the file with <c>/</c> as separator. Empty for the project folder and for the gallery.</param>
 /// <param name="RelativePath">The path of the file in the project. Null for the control gallery.</param>
 /// <param name="Kind">The kind of the entry.</param>
-/// <param name="HasError">True when the last load of the file failed.</param>
-internal sealed record FileListEntry(string Title, string Folder, string? RelativePath, FileKind Kind, bool HasError = false)
+internal sealed record FileListEntry(string Title, string Folder, string? RelativePath, FileKind Kind)
 {
     /// <summary>Gets a value that tells if the entry is the control gallery.</summary>
     public bool IsGallery => RelativePath is null;

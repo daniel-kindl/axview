@@ -16,10 +16,18 @@ internal sealed class FileRow : DockPanel
     private const double SelectionBarWidth = 3;
     private const string ErrorMark = "Error";
 
+    private readonly TextBlock error = new()
+    {
+        Text = ErrorMark,
+        FontSize = ChromeStyle.FontSizeSmall,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
     /// <summary>Shows the entry.</summary>
     /// <param name="entry">The entry of the file list.</param>
     public FileRow(FileListEntry entry)
     {
+        Entry = entry;
         MinHeight = ChromeControlStyles.ControlHeight;
         Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0);
 
@@ -43,18 +51,39 @@ internal sealed class FileRow : DockPanel
         };
         Children.Add(selectionBar);
         Children.Add(icon);
-        if (entry.HasError)
-        {
-            TextBlock error = new() { Text = ErrorMark, FontSize = ChromeStyle.FontSizeSmall, VerticalAlignment = VerticalAlignment.Center };
-            ChromeStyle.SetBrush(error, TextBlock.ForegroundProperty, ChromeStyle.ErrorBrushKey);
-            SetDock(error, Dock.Right);
-            Children.Add(error);
-        }
-
+        ChromeStyle.SetBrush(error, TextBlock.ForegroundProperty, ChromeStyle.ErrorBrushKey);
+        SetDock(error, Dock.Right);
         Children.Add(title);
         if (entry.RelativePath is not null)
         {
             ToolTip.SetTip(this, entry.RelativePath);
+        }
+    }
+
+    /// <summary>Gets the entry of the row.</summary>
+    public FileListEntry Entry { get; }
+
+    /// <summary>Gets or sets whether the row shows the mark of a file that did not load.</summary>
+    /// <remarks>The row changes in place. A new row would lose the keyboard focus.</remarks>
+    public bool HasError
+    {
+        get => Children.Contains(error);
+        set
+        {
+            if (value == HasError)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                // The title is the last child. It fills the space that the other children leave.
+                Children.Insert(Children.Count - 1, error);
+            }
+            else
+            {
+                _ = Children.Remove(error);
+            }
         }
     }
 

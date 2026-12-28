@@ -3,7 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Styling;
+
+using AxView.Chrome;
 
 namespace AxView.Host.UI;
 
@@ -34,6 +37,14 @@ internal sealed class PreviewFrame : ContentControl
         foreach (SetterBase setter in windowTheme is null ? [] : FrameSetters(windowTheme))
         {
             theme.Setters.Add(setter);
+        }
+
+        // Without colors of its own, the preview would show the colors of the AxView window. They can be dark while the preview is light.
+        // The frame finds the resources for its own theme variant. A snapshot window does not have them, and stays without a background.
+        if (windowTheme is null)
+        {
+            theme.Setters.Add(new Setter(BackgroundProperty, new DynamicResourceExtension(ChromeStyle.WindowBrushKey)));
+            theme.Setters.Add(new Setter(ForegroundProperty, new DynamicResourceExtension(ChromeStyle.TextBrushKey)));
         }
 
         Theme = theme;

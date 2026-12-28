@@ -128,7 +128,7 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - **Open...** opens a file of any project. A file of another project starts the host again.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
 - The pin button keeps the window above the other windows.
-- The sun button selects a light or a dark AxView window. The preview does not change.
+- The sun button changes the AxView window between light and dark. The preview does not change. A second click makes the window follow the system again.
 - An error shows below the preview, with a button that copies it. The last good view stays visible, but pale.
 - The status bar shows the render time, the file, and the Avalonia version. The tooltip of the version shows the folder of the app output.
 

@@ -70,6 +70,7 @@ public sealed class PreviewWindowTests
     [AvaloniaTheory]
     [InlineData(520, "Fit", true)]
     [InlineData(520, "Phone", true)]
+    [InlineData(520, "Custom", true)]
     [InlineData(640, "Phone", true)]
     [InlineData(800, "Desktop", false)]
     public void Toolbar_InANarrowWindow_ShowsEachControlWithoutAnOverlap(double width, string preset, bool isSidebarCollapsed)
@@ -78,7 +79,7 @@ public sealed class PreviewWindowTests
 
         ToolbarBounds toolbar = MeasureToolbar(view, width, preset, isSidebarCollapsed);
 
-        Assert.All(toolbar.Switches, bounds => Assert.InRange(bounds.Right, 0, toolbar.About.Left));
+        Assert.All(toolbar.Switches, bounds => Assert.InRange(bounds.Right, 0, toolbar.StayOnTop.Left));
         Assert.All(toolbar.Switches, bounds => Assert.Single(toolbar.Switches, other => other.Intersects(bounds)));
         Assert.All(toolbar.Switches, bounds => Assert.InRange(bounds.Bottom, 0, toolbar.PreviewTop));
     }
@@ -199,30 +200,122 @@ public sealed class PreviewWindowTests
     public void Filter_Empty_ShowsAHintInTheMutedTextColor()
     {
         using TempDir view = new();
-        Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
-        FluentTheme theme = [];
-        app.Styles.Add(theme);
-        try
+        double opacity = 0;
+        Color color = default;
+        Color muted = default;
+        WithTheme(() =>
         {
             PreviewWindow window = CreateWindow(view);
             window.RequestedThemeVariant = ThemeVariant.Light;
             window.Show();
             Dispatcher.UIThread.RunJobs();
             TextBox filter = window.GetLogicalDescendants().OfType<TextBox>().First(box => box.InnerLeftContent is PathIcon);
-
             TextBlock hint = filter.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Filter" && text.IsEffectivelyVisible);
-            double opacity = hint.Opacity;
-            ISolidColorBrush brush = Assert.IsType<ISolidColorBrush>(hint.Foreground, exactMatch: false);
-            Assert.True(filter.TryFindResource(ChromeStyle.MutedTextBrushKey, ThemeVariant.Light, out object? muted));
+            opacity = hint.Opacity;
+            color = ColorOf(hint.Foreground);
+            muted = ColorOf(filter.FindResource(ThemeVariant.Light, ChromeStyle.MutedTextBrushKey));
+            window.Close();
+        });
+
+        Assert.Equal(muted, color);
+        Assert.Equal(1.0, opacity);
+    }
+
+    [AvaloniaFact]
+    public void WindowTheme_AnAppWithoutAWindowTheme_KeepsTheColorsOfThePreview()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        PreviewFrame frame = window.GetLogicalDescendants().OfType<PreviewFrame>().Single();
+        (Color Background, Color Foreground) before = (ColorOf(frame.Background), ColorOf(frame.Foreground));
+        Color windowBefore = ColorOf(window.Background);
+
+        ButtonOf(window, "Light or dark window").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        (Color Background, Color Foreground) after = (ColorOf(frame.Background), ColorOf(frame.Foreground));
+        Color windowAfter = ColorOf(window.Background);
+        window.Close();
+
+        Assert.NotEqual(windowBefore, windowAfter);
+        Assert.Equal(before, after);
+        Assert.NotEqual(before.Background, before.Foreground);
+    }
+
+    [AvaloniaFact]
+    public void WindowTheme_FollowsTheSystemAgain_AfterASecondClick()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
+        ThemeVariant? variant = app.RequestedThemeVariant;
+        Button button = ButtonOf(window, "Light or dark window");
+        window.Show();
+        try
+        {
+            app.RequestedThemeVariant = ThemeVariant.Light;
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ThemeVariant chosen = window.ActualThemeVariant;
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ThemeVariant system = window.ActualThemeVariant;
+            app.RequestedThemeVariant = ThemeVariant.Dark;
+            ThemeVariant changedSystem = window.ActualThemeVariant;
             window.Close();
 
-            Assert.Equal(Assert.IsType<ISolidColorBrush>(muted, exactMatch: false).Color, brush.Color);
-            Assert.Equal(1.0, opacity);
+            Assert.Equal([ThemeVariant.Dark, ThemeVariant.Light, ThemeVariant.Dark], [chosen, system, changedSystem]);
         }
         finally
         {
-            _ = app.Styles.Remove(theme);
+            app.RequestedThemeVariant = variant;
         }
+    }
+
+    [AvaloniaFact]
+    public void Preview_IsPaleOnlyWhileItShowsTheLastGoodRender()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        ContentControl preview = window.GetLogicalDescendants().OfType<PreviewScope>().Single().GetLogicalAncestors().OfType<ContentControl>().First();
+        double good = preview.Opacity;
+        _ = view.Write("Views/Main.axaml", "<Broken");
+        Press(window, Key.F5, RawInputModifiers.None);
+        double broken = preview.Opacity;
+        _ = view.Write("Views/Main.axaml", TextBlockXaml);
+        Press(window, Key.F5, RawInputModifiers.None);
+        double repaired = preview.Opacity;
+        window.Close();
+
+        Assert.Equal((1.0, 1.0), (good, repaired));
+        Assert.InRange(broken, 0.1, 0.5);
+    }
+
+    [AvaloniaFact]
+    public void FileList_KeyDown_ContinuesAfterAFileThatDoesNotLoad()
+    {
+        using TempDir view = new();
+        _ = view.Write("Views/Next.axaml", "<Broken");
+        _ = view.Write("Views/Second.axaml", TextBlockXaml);
+        object? selected = null;
+        bool isMarked = false;
+        WithTheme(() =>
+        {
+            PreviewWindow window = CreateWindow(view);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox list = window.GetLogicalDescendants().OfType<ListBox>().Single();
+            _ = list.ContainerFromIndex(list.SelectedIndex)!.Focus();
+            Press(window, Key.Down, RawInputModifiers.None);
+            isMarked = list.GetVisualDescendants().OfType<FileRow>().Single(row => row.Entry.Title == "Next").HasError;
+            Press(window, Key.Down, RawInputModifiers.None);
+            selected = list.SelectedItem;
+            window.Close();
+        });
+
+        Assert.True(isMarked);
+        Assert.Equal("Second", NameOf(selected));
     }
 
     [AvaloniaFact]
@@ -409,6 +502,8 @@ public sealed class PreviewWindowTests
             _ = app.Styles.Remove(theme);
         }
     }
+
+    private static Color ColorOf(object? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
     private static PreviewWindow CreateWindow(TempDir view, string? settingsFile = null)
     {
