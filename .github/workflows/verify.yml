@@ -47,5 +47,16 @@ jobs:
             "$command" --unknown || code=$?
             test "$code" -eq 2
           done
+      - name: Check the .NET tool package
+        shell: bash
+        run: |
+          pwsh ./pack.ps1 tool
+          packages=(artifacts/axview.*.nupkg)
+          version="${packages[0]#artifacts/axview.}"
+          dotnet tool install axview --version "${version%.nupkg}" --tool-path "$RUNNER_TEMP/tool" --source "$PWD/artifacts"
+          # AxView rejects an unknown option with exit code 2.
+          code=0
+          "$RUNNER_TEMP/tool/axview" --unknown || code=$?
+          test "$code" -eq 2
       - name: Check formatting
         run: dotnet format --verify-no-changes --severity info

@@ -31,6 +31,18 @@ public sealed class SettingsLocationTests
     }
 
     [Fact]
+    public void Find_UsesTheUserFolderForADotnetTool()
+    {
+        using TempDir dir = new();
+        string app = Path.GetDirectoryName(dir.Write("app/DotnetToolSettings.xml", "<DotNetCliTool />"))!;
+        string user = Path.Combine(dir.Path, "user");
+
+        string file = SettingsLocation.Find(app, user);
+
+        Assert.Equal(Path.Combine(user, SettingsLocation.FileName), file);
+    }
+
+    [Fact]
     public void ImportRecentFiles_CopiesTheOldListIntoANewSettingsFile()
     {
         using TempDir dir = new();

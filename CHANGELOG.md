@@ -12,6 +12,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--culture` gives the app a culture in a snapshot, for example `--culture en,cs,ar`. A culture that writes from right to left also changes the direction of the view.
 - `--compare` compares the snapshots with saved pictures, and marks the changed pixels in a `.diff.png` file. The exit code is 7 for a difference.
 - The preview keeps the selected tab and the scroll position when you save the file.
+- You can install AxView as a .NET tool. `./pack.ps1 tool` writes the package. It is not on NuGet yet.
 - The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
@@ -21,6 +22,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
 - A snapshot shows each animation at a fixed time, and no text caret. Before, two snapshots of the same view could be different.
 - The control gallery shows a fixed date and time in its pickers, not the current ones.
+- The binary archive is much smaller. It no longer has the debug symbols of the Windows graphics libraries.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 
