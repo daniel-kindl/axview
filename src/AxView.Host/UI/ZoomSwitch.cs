@@ -1,10 +1,12 @@
 using System.Globalization;
 
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
+using AxView.Chrome;
 using AxView.Protocol;
 
 namespace AxView.Host.UI;
@@ -36,6 +38,7 @@ internal sealed class ZoomSwitch : ComboBox
             Text = string.Format(CultureInfo.InvariantCulture, "{0} %", level),
         });
         ToolTip.SetTip(this, "Preview zoom");
+        AutomationProperties.SetName(this, "Preview zoom");
         Percent = Settings.DefaultZoom;
         SelectionChanged += (_, _) => Apply();
 

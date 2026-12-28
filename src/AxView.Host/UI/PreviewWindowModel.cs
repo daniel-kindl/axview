@@ -143,6 +143,12 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Gets a value that tells if the launcher builds the app. The view is then older than the code.</summary>
     public bool IsBuilding { get; private set; }
 
+    /// <summary>Gets a value that tells if the next host starts. It read the settings. Thus a later change has no effect on it.</summary>
+    public bool IsReplaced { get; private set; }
+
+    /// <summary>Gets or sets a value that tells if the user works in another window. The window of the next host then does not take the focus.</summary>
+    public bool IsInactive { get; set; }
+
     /// <summary>Tells whether the last load of the file of an entry failed.</summary>
     /// <param name="entry">The entry.</param>
     public bool HasFailed(FileListEntry entry) => entry.RelativePath is not null && failedFiles.Contains(entry.RelativePath);
@@ -225,7 +231,8 @@ internal sealed class PreviewWindowModel : IDisposable
 
     /// <summary>Saves the state of the window and the ViewModel of each file in the settings file of the options.</summary>
     /// <remarks>The settings file must not stop the host. A failed write only loses the changed values.</remarks>
-    public void SaveSettings()
+    /// <param name="change">Changes other values, or null.</param>
+    public void SaveSettings(Func<Settings, Settings>? change = null)
     {
         if (options.SettingsFile is not string settingsFile)
         {
@@ -234,7 +241,8 @@ internal sealed class PreviewWindowModel : IDisposable
 
         try
         {
-            Settings changed = addWindowState(Settings.Load(settingsFile)) with
+            Settings saved = addWindowState(Settings.Load(settingsFile));
+            Settings changed = (change is null ? saved : change(saved)) with
             {
                 ViewModels = new Dictionary<string, string>(preview.ViewModels),
             };
@@ -243,6 +251,19 @@ internal sealed class PreviewWindowModel : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"axview: cannot save the settings: {ex.Message}");
+        }
+    }
+
+    /// <summary>Reads the settings as they are now. The user or the launcher can have changed them after the start.</summary>
+    public Settings LoadSettings() => options.LoadSettings();
+
+    /// <summary>Starts a new host when a value that the host reads only at its start is different now.</summary>
+    public void RestartForSettings()
+    {
+        Settings now = LoadSettings();
+        if (now.RunAppStartup != Settings.RunAppStartup || now.SetDesignMode != Settings.SetDesignMode)
+        {
+            preview.Restart();
         }
     }
 
@@ -355,11 +376,19 @@ internal sealed class PreviewWindowModel : IDisposable
         {
             case HostMessageKind.BuildStarted:
                 IsBuilding = true;
+                IsReplaced = false;
                 Changed?.Invoke(this, EventArgs.Empty);
                 break;
             case HostMessageKind.Prepare:
                 // The user can change the window and select another file during the build.
                 SaveSettings();
+                IsReplaced = true;
+                Changed?.Invoke(this, EventArgs.Empty);
+                if (IsInactive)
+                {
+                    launcher?.Send(new HostMessage(HostMessageKind.Inactive));
+                }
+
                 launcher?.Send(new HostMessage(HostMessageKind.Ready, isGalleryShown ? string.Empty : preview.FilePath));
                 break;
             case HostMessageKind.Close:

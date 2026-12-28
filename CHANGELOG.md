@@ -17,13 +17,15 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
-- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius.
+- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius. A color shows next to its value. A light frame shows the element below the pointer.
+- A gear button opens the settings at the right of the window. They have the theme of the AxView window, `RunAppStartup`, and `SetDesignMode`. Before, you changed the last two only in `settings.json`.
 - A button selects a light or a dark AxView window. The preview does not change.
 - The file list marks the files that did not load.
 
 ### Fixed
 
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
+- In the size `Fit`, the preview gets the width of the preview area, as in a window of the app. Before, a long text did not wrap, and a wide view got a scroll bar.
 - A snapshot shows each animation at a fixed time, and no text caret. Before, two snapshots of the same view could be different.
 - The mouse pointer does not change a snapshot. Before, a control below the pointer showed its hover look.
 - The control gallery shows a fixed date and time in its pickers, not the current ones.
@@ -31,6 +33,11 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 - When AxView restores a missing package, the output goes to the standard error stream. Before, it went to the standard output.
+- One wrong value in `settings.json` loses only that value. Before, it reset all settings.
+- A change of the code during a build gets into the preview. AxView builds one more time.
+- The preview window does not take the focus after a build, when you work in another window.
+- A screen reader reads the names of the lists and the fields in the toolbar and the sidebar.
+- A file link that points to itself gives a clear error.
 
 ### Changed
 
@@ -38,6 +45,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The preview window stays open during a build of the app and when you open a file of another project. The next view shows at the same place. A button in the status bar cancels the build.
 - The start and the build of the app show in one window. It has the place, the size, and the colors of the preview window. One click opens a recent file.
 - The recent files show the day that you opened them.
+- The settings show the version of AxView, and links to the website and to GitHub. The About window is gone.
 - A failed build shows each error with its file and line, and the number of errors.
 - The status bar shows the Avalonia version. The folder of the app output is in its tooltip.
 - The logo is symmetric and sharper, and it is easier to read at a small size.

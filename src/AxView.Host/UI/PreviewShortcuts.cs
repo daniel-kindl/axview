@@ -33,6 +33,7 @@ internal static class PreviewShortcuts
                 Key.B => PreviewCommand.ToggleSidebar,
                 Key.T => PreviewCommand.ToggleStayOnTop,
                 Key.I => PreviewCommand.ToggleInspect,
+                Key.OemComma => PreviewCommand.ShowSettings,
                 Key.OemPlus or Key.Add => PreviewCommand.ZoomIn,
                 Key.OemMinus or Key.Subtract => PreviewCommand.ZoomOut,
                 Key.D0 or Key.NumPad0 => PreviewCommand.ResetZoom,

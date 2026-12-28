@@ -139,7 +139,7 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - **Open...** opens a file of any project.
 - A change of the code builds the app. The window stays open and shows the old view until the new one is ready. The cancel button in the status bar stops the build.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
-- The inspect button lets you click an element of the preview. The panel at the right shows its type, its line in the AXAML file, its size, and its look. After a save, the panel shows the new values. The line needs a later Avalonia version than 11.0.
+- The inspect button lets you click an element of the preview. A light frame shows the element below the pointer. The panel at the right shows its type, its line in the AXAML file, its size, and its look. After a save, the panel shows the new values. The line needs a later Avalonia version than 11.0.
 - The pin button keeps the window above the other windows.
 - The sun button changes the AxView window between light and dark. The preview does not change. A second click makes the window follow the system again.
 - An error shows below the preview, with a button that copies it. The last good view stays visible, but pale.
@@ -162,8 +162,9 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+F | Filter the file list. |
 | Ctrl+B | Collapse or expand the sidebar. |
 | Ctrl+I | Start or stop the inspection. |
-| Escape | Clear the inspected element. |
+| Escape | Clear the inspected element, or close the settings. |
 | Ctrl+T | Keep the window on top, or stop that. |
+| Ctrl+Comma | Open or close the settings. |
 
 When the view in the preview uses the same keys, the view gets them. Over the preview, the mouse wheel with Ctrl always changes the zoom.
 
@@ -403,6 +404,9 @@ Both tools have these parameters. Only `file` is necessary.
 
 ## Settings
 
+The gear button opens the settings at the right. They have the theme of the AxView window, `RunAppStartup` ("Run startup code"), and `SetDesignMode` ("Design.IsDesignMode"). A change of the last two starts the preview again. The panel also shows the version of AxView.
+AxView saves the other values when you use the preview window.
+
 AxView keeps its settings in `settings.json` next to `axview.dll`.
 When that folder is not writable, or when you installed AxView as a .NET tool, the file is in the local application data folder, in `AxView`.
 Each value is optional:
@@ -419,6 +423,7 @@ Each value is optional:
   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
   "IsSidebarCollapsed": true,
   "IsStayOnTop": true,
+  "IsSettingsOpen": true,
   "RunAppStartup": true,
   "SetDesignMode": true
 }
@@ -436,12 +441,11 @@ Each value is optional:
 | `ViewModels` | The ViewModel type that you selected for each file. |
 | `IsSidebarCollapsed` | `true` when you collapsed the sidebar of the preview window. |
 | `IsStayOnTop` | `true` when the preview window stays above the other windows. |
-| `RunAppStartup` | `true` calls `OnFrameworkInitializationCompleted` of the app. Its `ApplicationLifetime` is null. The default is `false`. You set this value in the file. |
-| `SetDesignMode` | `true` sets `Design.IsDesignMode`, so that app code runs its design path. Some controls then draw nothing, for example LiveCharts. The default is `false`. You set this value in the file. |
+| `IsSettingsOpen` | `true` when the preview starts again with open settings. |
+| `RunAppStartup` | `true` calls `OnFrameworkInitializationCompleted` of the app. Its `ApplicationLifetime` is null. The default is `false`. |
+| `SetDesignMode` | `true` sets `Design.IsDesignMode`, so that app code runs its design path. Some controls then draw nothing, for example LiveCharts. The default is `false`. |
 
 A snapshot does not read the settings file. Thus `RunAppStartup` and `SetDesignMode` apply only to the preview window.
-
-AxView writes all values except `RunAppStartup` and `SetDesignMode`.
 
 ## Packages from NuGet
 

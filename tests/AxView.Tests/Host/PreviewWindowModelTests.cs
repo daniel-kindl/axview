@@ -429,6 +429,41 @@ public sealed class PreviewWindowModelTests
     }
 
     [AvaloniaFact]
+    public void Prepare_WhenTheUserWorksInAnotherWindow_TellsTheLauncher()
+    {
+        using TempDir view = new();
+        HostOptions options = Options(view, view.Write("Views/Main.axaml", TextBlockXaml));
+        FakeLauncherLink launcher = new();
+        using PreviewWindowModel model = Create(options, _ => { }, launcher);
+        model.IsInactive = true;
+
+        launcher.Receive(new HostMessage(HostMessageKind.Prepare));
+
+        Assert.Equal([HostMessageKind.Inactive, HostMessageKind.Ready], launcher.Sent.Select(message => message.Kind));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void RestartForSettings_AsksForANewHostOnlyAfterAChangeOfAStartupValue(bool runAppStartup, bool setDesignMode, bool isRestarted)
+    {
+        using TempDir view = new();
+        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        HostOptions options = Options(view, file);
+        int? exitCode = null;
+        using PreviewWindowModel model = Create(options, code => exitCode = code);
+
+        model.SaveSettings(settings => settings with { WindowTheme = PreviewTheme.Light, RunAppStartup = runAppStartup, SetDesignMode = setDesignMode });
+        model.RestartForSettings();
+
+        Assert.Equal(isRestarted ? (int)ExitReason.Rebuild : null, exitCode);
+        Assert.Equal(isRestarted ? Path.GetFullPath(file) : null, HandOff.Take(options.HandOffFile!, exitCode ?? 0)?.NextFile);
+        Settings saved = Settings.Load(options.SettingsFile!);
+        Assert.Equal((PreviewTheme.Light, runAppStartup, setDesignMode), (saved.WindowTheme, saved.RunAppStartup, saved.SetDesignMode));
+    }
+
+    [AvaloniaFact]
     public void EndOfTheLauncher_SavesTheSettings_AndStopsTheHost()
     {
         using TempDir view = new();

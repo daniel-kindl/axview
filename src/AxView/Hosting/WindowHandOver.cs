@@ -47,6 +47,9 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
                 return await previous.Exit;
             }
 
+            // The user asked for the other project of a project switch. The dialog of the file can still have the focus.
+            options = options with { ShowsInactive = isRebuild && previous.IsInactive };
+
             // The user can select another file of the same project during the build.
             if (isRebuild && shownFile is not null)
             {

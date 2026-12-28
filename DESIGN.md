@@ -65,9 +65,16 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 - The file list is at the left, the toolbar at the top, the errors below the preview, and the status bar at the bottom.
 - The files are in groups, one for each folder. A row has one line.
 - Controls are flat and `size.control` high. An icon in front of a list says what the list selects.
-- The inspect panel is at the right. It shows only when an element is selected. A frame in the accent color marks the element.
+- The inspect panel is at the right. It shows only when an element is selected. A frame in the accent color marks the element. A thin frame with a light fill marks the element below the pointer.
 - A build of the app does not close the window. It shows a thin moving bar over the preview, and "Building" with a cancel button in the status bar.
 - The window has its own light or dark variant. The preview does not follow it.
+
+## Settings
+
+- The settings are a panel at the right, at the place of the inspect panel. AxView has no dialog of its own.
+- The panel has only the values that have no control in the toolbar, the window theme, and the facts about AxView.
+- A row has its label at the left, its control at the right, and a line below it. A muted title starts each section.
+- A change applies at once.
 
 ## Start and build
 
@@ -79,6 +86,8 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 
 ## Decision log
 
+- 2026-12-28, approved: the settings and the facts about AxView in a panel at the right, and a light frame around the element below the pointer in inspect mode.
+- 2026-12-28, rejected: a settings dialog and an About dialog, and a settings page in place of the preview.
 - 2026-12-28, approved: one window for start, build, preview, and errors.
 - 2026-12-28, approved: the refined layout of version 1.3.0: files in folder groups, a flat toolbar with icons, the errors below the preview, and one-line rows.
 - 2026-12-28, rejected: three panes, a caption below the preview, a contact sheet, and a proof sheet.
