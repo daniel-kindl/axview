@@ -8,7 +8,7 @@ AxView uses the app output in the `bin` folder of the app project, so build the 
 | Part | What it does |
 |---|---|
 | File list | Shows the AXAML files of the project in folder groups. A click shows the file in the same window. A file that did not load has the mark "Error". |
-| **Open...** | Opens a file of any project. |
+| Folder button | Opens a file of any project. |
 | Theme, size, zoom, DataContext | The lists in the toolbar. The theme is Default, Light or Dark. The size is Fit, Phone, Tablet, Desktop or Custom. The zoom goes from 25 % to 400 %. |
 | Inspect button | Lets you click an element of the preview. See [Inspect an element](#inspect-an-element). |
 | Pin button | Keeps the window above the other windows. |
@@ -75,7 +75,7 @@ Register stub services, so that the preview makes no network calls.
 
 ## Control gallery
 
-The gallery shows the common controls with the styles of the app.
+Click "Control gallery" in the file list. The gallery shows the common controls with the styles of the app.
 Each section has one row for each variant and one column for each state.
 
 ![The control gallery. The Buttons section has rows for the style classes of the app, Button .primary and Button .quiet. Then the gallery scrolls through the other sections.](images/gallery.gif)
