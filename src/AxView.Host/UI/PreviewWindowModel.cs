@@ -338,12 +338,6 @@ internal sealed class PreviewWindowModel : IDisposable
     // The shutdown does not close the window. Thus save the settings first, so the next host opens at the same place.
     private void Stop(HandOff handOff)
     {
-        // The launcher already works on the first hand-off.
-        if (isHandedOff)
-        {
-            return;
-        }
-
         SaveSettings();
         if (launcher is null)
         {

@@ -27,6 +27,7 @@ internal sealed class ProjectPreview : IDisposable
     private readonly Dictionary<string, string> viewModels;
     private readonly List<FileChangeWatcher> watchers = [];
     private readonly ChangedIncludes viewIncludes;
+    private bool isStopRequested;
 
     /// <summary>Starts the watches of the code files and of the include files. Call <see cref="Show"/> to show a file.</summary>
     /// <param name="options">The options of the host.</param>
@@ -197,6 +198,13 @@ internal sealed class ProjectPreview : IDisposable
 
     private void Stop(string handOffFile, ExitReason reason, string nextFile)
     {
+        // The window can stay open after the first hand-off. The next host then uses the same file.
+        if (isStopRequested)
+        {
+            return;
+        }
+
+        isStopRequested = true;
         HandOff handOff = new(reason, Path.GetFullPath(nextFile));
         _ = handOff.Save(handOffFile);
         StopRequested?.Invoke(this, handOff);

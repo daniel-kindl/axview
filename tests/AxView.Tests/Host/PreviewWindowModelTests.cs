@@ -401,7 +401,9 @@ public sealed class PreviewWindowModelTests
         using PreviewWindowModel model = Create(options, exitCodes.Add, launcher);
 
         model.Open(otherFile);
+        File.Delete(options.HandOffFile!);
         model.Open(otherFile);
+        bool isHandOffWrittenAgain = File.Exists(options.HandOffFile);
         launcher.Receive(new HostMessage(HostMessageKind.BuildStarted));
         bool isBuilding = model.IsBuilding;
         model.Open(second);
@@ -413,6 +415,7 @@ public sealed class PreviewWindowModelTests
 
         Assert.Equal(
             [new HostMessage(HostMessageKind.HandOff, "3"), new HostMessage(HostMessageKind.Ready, second)], launcher.Sent);
+        Assert.False(isHandOffWrittenAgain);
         Assert.True(isBuilding);
         Assert.True(isSaved);
         Assert.Empty(exitCodesBefore);
