@@ -19,6 +19,7 @@ namespace AxView.Protocol;
 ///   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
 ///   "IsSidebarCollapsed": true,
 ///   "IsStayOnTop": true,
+///   "IsSettingsOpen": true,
 ///   "RunAppStartup": true,
 ///   "SetDesignMode": true
 /// }
@@ -71,6 +72,9 @@ internal sealed record Settings
 
     /// <summary>True when the preview window stays above the other windows.</summary>
     public bool IsStayOnTop { get; init; }
+
+    /// <summary>True when the settings were open at a restart of the host. The next window opens them again.</summary>
+    public bool IsSettingsOpen { get; init; }
 
     /// <summary>True to call OnFrameworkInitializationCompleted of the target app. Its ApplicationLifetime is null.</summary>
     /// <remarks>The default is false.</remarks>

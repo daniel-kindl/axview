@@ -16,10 +16,6 @@ internal static class ChromeIcons
 {
     private const string OpenData = "M1,3 L6,3 L7.5,4.5 L15,4.5 L15,13 L1,13 Z M2.5,6 L13.5,6 L13.5,11.5 L2.5,11.5 Z";
 
-    private const string AboutData =
-        "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z M8,2.5 A5.5,5.5 0 1 0 8,13.5 A5.5,5.5 0 1 0 8,2.5 Z "
-        + "M7.25,4.5 L8.75,4.5 L8.75,6 L7.25,6 Z M7.25,7 L8.75,7 L8.75,11.5 L7.25,11.5 Z";
-
     private const string ThemeData = "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z M8,2.5 A5.5,5.5 0 0 1 8,13.5 Z";
 
     private const string SizeData =
@@ -94,7 +90,6 @@ internal static class ChromeIcons
         string data = icon switch
         {
             ChromeIcon.Open => OpenData,
-            ChromeIcon.About => AboutData,
             ChromeIcon.Theme => ThemeData,
             ChromeIcon.Size => SizeData,
             ChromeIcon.Copy => CopyData,

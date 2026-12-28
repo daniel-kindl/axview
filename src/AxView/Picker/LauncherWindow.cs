@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -29,6 +30,8 @@ internal sealed class LauncherWindow : Window
 
     private readonly RecentFiles recent;
     private readonly StartPage startPage = new();
+    private readonly AboutInfo info = AboutInfo.Read(typeof(AboutInfo).Assembly);
+    private readonly SettingsPanel settingsPanel;
     private readonly ContentControl page = new()
     {
         HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -47,6 +50,7 @@ internal sealed class LauncherWindow : Window
     public LauncherWindow(RecentFiles recent)
     {
         this.recent = recent;
+        settingsPanel = new SettingsPanel(info);
         Title = StartTitle;
         Icon = AppIcon.Get();
         Width = DefaultWidth;
@@ -63,7 +67,8 @@ internal sealed class LauncherWindow : Window
         page.Content = startPage;
         Border statusBar = CreateStatusBar();
         DockPanel.SetDock(statusBar, Dock.Bottom);
-        DockPanel content = new() { Children = { statusBar, page } };
+        DockPanel content = new() { Children = { statusBar, settingsPanel, page } };
+        DockPanel.SetDock(settingsPanel, Dock.Right);
         ChromeControlStyles.Apply(content);
         Content = content;
         Opened += (_, _) => startPage.FocusRecentFiles();
@@ -119,18 +124,23 @@ internal sealed class LauncherWindow : Window
 
     private Border CreateStatusBar()
     {
-        AboutInfo info = AboutInfo.Read(typeof(AboutInfo).Assembly);
         TextBlock version = new() { Text = $"AxView {info.Version}", VerticalAlignment = VerticalAlignment.Center };
-        Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
-        aboutButton.Click += async (_, _) => await new AboutDialog(info).ShowOver(this);
-        Button settingsButton = ChromeControls.CreateIconButton(ChromeIcon.Settings, "Settings");
-        settingsButton.Click += async (_, _) => await ShowSettingsAsync();
+        ToggleButton settingsButton = ChromeControls.CreateIconToggle(ChromeIcon.Settings, "Settings");
+        settingsButton.IsCheckedChanged += (_, _) => settingsPanel.IsVisible = settingsButton.IsChecked == true;
+        settingsPanel.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+            {
+                settingsButton.IsChecked = settingsPanel.IsVisible;
+            }
+        };
+        settingsPanel.Changed += (_, _) => SaveChangedSettings();
         foreach (TextBlock text in new[] { version, statusDetail })
         {
             ChromeStyle.SetBrush(text, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         }
 
-        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = ChromeStyle.SpacingSmall, Children = { version, settingsButton, aboutButton } };
+        StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = ChromeStyle.SpacingSmall, Children = { version, settingsButton } };
         DockPanel.SetDock(right, Dock.Right);
         statusDetail.Margin = new Thickness(ChromeStyle.SpacingLarge, 0);
         Border bar = new()
@@ -145,16 +155,11 @@ internal sealed class LauncherWindow : Window
         return bar;
     }
 
-    private async Task ShowSettingsAsync()
+    private void SaveChangedSettings()
     {
-        SettingsDialog dialog = new(Settings.Load(recent.SettingsFile));
-        dialog.Changed += (_, _) =>
-        {
-            Settings changed = dialog.AddTo(Settings.Load(recent.SettingsFile));
-            changed.Save(recent.SettingsFile);
-            RequestedThemeVariant = ChromeStyle.VariantOf(changed.WindowTheme);
-        };
-        await dialog.ShowOver(this);
+        Settings changed = settingsPanel.AddTo(Settings.Load(recent.SettingsFile));
+        changed.Save(recent.SettingsFile);
+        RequestedThemeVariant = ChromeStyle.VariantOf(changed.WindowTheme);
     }
 
     private async Task PickAsync()
@@ -243,6 +248,7 @@ internal sealed class LauncherWindow : Window
     {
         Settings settings = Settings.Load(recent.SettingsFile);
         RequestedThemeVariant = ChromeStyle.VariantOf(settings.WindowTheme);
+        settingsPanel.Show(settings);
         if (settings.Window is not null)
         {
             WindowPlacementTracker.Apply(this, settings.Window);

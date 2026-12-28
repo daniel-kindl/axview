@@ -57,15 +57,15 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
-    public void Toolbar_ShowsAboutAsAnIconButtonAtTheRightEdge()
+    public void Toolbar_ShowsTheSettingsButtonAtTheRightEdge()
     {
         using TempDir view = new();
         PreviewWindow window = CreateWindow(view);
 
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        Button about = window.GetLogicalDescendants().OfType<Button>().Single(button => ToolTip.GetTip(button) is "About AxView");
-        Point? rightEdge = about.TranslatePoint(new Point(about.Bounds.Width, 0), window);
+        Button settings = window.GetLogicalDescendants().OfType<Button>().Single(button => ToolTip.GetTip(button) is "Settings");
+        Point? rightEdge = settings.TranslatePoint(new Point(settings.Bounds.Width, 0), window);
         window.Close();
 
         Point edge = Assert.NotNull(rightEdge);
@@ -73,7 +73,7 @@ public sealed class PreviewWindowTests
         Assert.InRange(rightEdge.Value.X, window.ClientSize.Width - ChromeStyle.SpacingLarge, window.ClientSize.Width);
     }
 
-    // 520 with Fit and 640 with a preset covered the About button. 800 with the open sidebar has about the same toolbar width.
+    // 520 with Fit and 640 with a preset covered the last button. 800 with the open sidebar has about the same toolbar width.
     [AvaloniaTheory]
     [InlineData(520, "Fit", true)]
     [InlineData(520, "Phone", true)]
@@ -98,7 +98,7 @@ public sealed class PreviewWindowTests
 
         ToolbarBounds toolbar = MeasureToolbar(view, 1280, "Phone", isSidebarCollapsed: false);
 
-        Assert.All(toolbar.Switches, bounds => Assert.Equal(toolbar.About.Center.Y, bounds.Center.Y, 1.0));
+        Assert.All(toolbar.Switches, bounds => Assert.Equal(toolbar.Settings.Center.Y, bounds.Center.Y, 1.0));
     }
 
     [AvaloniaFact]
@@ -464,7 +464,7 @@ public sealed class PreviewWindowTests
     [AvaloniaTheory]
     [InlineData(720)]
     [InlineData(1280)]
-    public void Toolbar_ShowsTheZoomNextToTheSize_AndThePinNextToAbout(double width)
+    public void Toolbar_ShowsTheZoomNextToTheSize_AndThePinNextToTheSettings(double width)
     {
         using TempDir view = new();
 
@@ -472,7 +472,7 @@ public sealed class PreviewWindowTests
 
         Assert.InRange(toolbar.Zoom.Left, toolbar.Switches[1].Right, toolbar.StayOnTop.Left);
         Assert.InRange(toolbar.Zoom.Right, 0, toolbar.StayOnTop.Left);
-        Assert.InRange(toolbar.StayOnTop.Right, 0, toolbar.About.Left);
+        Assert.InRange(toolbar.StayOnTop.Right, 0, toolbar.Settings.Left);
     }
 
     [AvaloniaFact]
@@ -675,9 +675,8 @@ public sealed class PreviewWindowTests
         control.DoubleTapped += (_, _) => events.Add("DoubleTapped");
     }
 
-    // The startup value starts a new host after the dialog closes. The look changes at once.
     [AvaloniaFact]
-    public void Settings_ChangesTheWindowAtOnce_AndStartsANewHostAfterTheDialog()
+    public void Settings_ChangesTheWindowAtOnce_AndAStartupValueStartsANewHost()
     {
         using TempDir view = new();
         FakeLauncherLink launcher = new();
@@ -685,25 +684,57 @@ public sealed class PreviewWindowTests
         PreviewWindow window = CreateWindow(view, settingsFile, launcher: launcher, handOffFile: Path.Combine(view.Path, "hand-off.json"));
         window.Show();
         Dispatcher.UIThread.RunJobs();
+        SettingsPanel panel = window.GetLogicalDescendants().OfType<SettingsPanel>().Single();
 
         Press(window, Key.OemComma, RawInputModifiers.Control);
-        SettingsDialog dialog = Assert.IsType<SettingsDialog>(Assert.Single(window.OwnedWindows));
-        dialog.GetLogicalDescendants().OfType<ComboBox>().Single().SelectedItem = "Dark";
-        dialog.GetLogicalDescendants().OfType<CheckBox>().First().IsChecked = true;
+        bool isShown = panel.IsVisible;
+        panel.GetLogicalDescendants().OfType<RadioButton>().Single(choice => choice.Content is "Dark").IsChecked = true;
         ThemeVariant? variant = window.RequestedThemeVariant;
-        Settings saved = Settings.Load(settingsFile);
-        bool isHandedOffBefore = IsHandedOff();
-        dialog.Close();
-        Dispatcher.UIThread.RunJobs();
-        bool isHandedOffAfter = IsHandedOff();
+        bool isHandedOffForTheTheme = IsHandedOff();
+        panel.GetLogicalDescendants().OfType<ToggleButton>().First(button => button is not RadioButton).IsChecked = true;
+        bool isHandedOffForTheStartup = IsHandedOff();
+        launcher.Receive(new HostMessage(HostMessageKind.Prepare));
+        Settings atTheRestart = Settings.Load(settingsFile);
+        bool isEnabledDuringTheStart = panel.IsEnabled;
         window.Close();
 
+        Assert.True(isShown);
         Assert.Equal(ThemeVariant.Dark, variant);
-        Assert.Equal((PreviewTheme.Dark, true), (saved.WindowTheme, saved.RunAppStartup));
-        Assert.False(isHandedOffBefore);
-        Assert.True(isHandedOffAfter);
+        Assert.False(isHandedOffForTheTheme);
+        Assert.True(isHandedOffForTheStartup);
+        Assert.Equal((PreviewTheme.Dark, true, true), (atTheRestart.WindowTheme, atTheRestart.RunAppStartup, atTheRestart.IsSettingsOpen));
+        Assert.False(isEnabledDuringTheStart);
+        Assert.False(Settings.Load(settingsFile).IsSettingsOpen);
 
         bool IsHandedOff() => launcher.Sent.Any(message => message.Kind == HostMessageKind.HandOff);
+    }
+
+    [AvaloniaFact]
+    public void Settings_AndTheInspectedElement_HaveTheSamePlace()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        SettingsPanel settings = window.GetLogicalDescendants().OfType<SettingsPanel>().Single();
+        InspectPanel inspect = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
+        ToggleButton button = Assert.IsType<ToggleButton>(ButtonOf(window, "Settings"));
+
+        Press(window, Key.I, RawInputModifiers.Control);
+        Press(window, Key.OemComma, RawInputModifiers.Control);
+        (bool, bool, bool?) opened = (settings.IsVisible, inspect.IsVisible, button.IsChecked);
+        Click(window, ElementIn(window));
+        (bool, bool, bool?) selected = (settings.IsVisible, inspect.IsVisible, button.IsChecked);
+        Press(window, Key.OemComma, RawInputModifiers.Control);
+        (bool, bool, bool?) openedAgain = (settings.IsVisible, inspect.IsVisible, button.IsChecked);
+        Press(window, Key.Escape, RawInputModifiers.None);
+        (bool, bool, bool?) escaped = (settings.IsVisible, inspect.IsVisible, button.IsChecked);
+        window.Close();
+
+        Assert.Equal((true, false, true), opened);
+        Assert.Equal((false, true, false), selected);
+        Assert.Equal((true, false, true), openedAgain);
+        Assert.Equal((false, false, false), escaped);
     }
 
     private static Border ElementIn(Window window) => window.GetLogicalDescendants().OfType<Border>().Single(border => border.Name == "save");
@@ -755,7 +786,7 @@ public sealed class PreviewWindowTests
             PreviewStage stage = window.GetLogicalDescendants().OfType<PreviewStage>().Single();
             ToolbarBounds bounds = new(
                 [.. switches.Select(control => BoundsIn(window, control))],
-                BoundsIn(window, ButtonOf(window, "About AxView")),
+                BoundsIn(window, ButtonOf(window, "Settings")),
                 BoundsIn(window, stage).Top,
                 BoundsIn(window, window.GetLogicalDescendants().OfType<ZoomSwitch>().Single()),
                 BoundsIn(window, ButtonOf(window, "Stay on top")));
@@ -791,5 +822,5 @@ public sealed class PreviewWindowTests
         return Assert.IsType<Panel>(control.Parent, exactMatch: false);
     }
 
-    private sealed record ToolbarBounds(IReadOnlyList<Rect> Switches, Rect About, double PreviewTop, Rect Zoom, Rect StayOnTop);
+    private sealed record ToolbarBounds(IReadOnlyList<Rect> Switches, Rect Settings, double PreviewTop, Rect Zoom, Rect StayOnTop);
 }

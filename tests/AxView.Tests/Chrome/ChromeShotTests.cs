@@ -2,10 +2,12 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -86,13 +88,21 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void AboutDialog_ShowsTheFacts(ChromeLook look) =>
-        AssertSaved(() => new AboutDialog(new AboutInfo("1.4.0", new DateOnly(2026, 12, 28), "12.0.0")), "about", look);
+    public void PreviewWindow_WithTheSettings(ChromeLook look) =>
+        SavePreview("preview-settings", ViewXaml, look, """{ "IsSettingsOpen": true, "SetDesignMode": true }""");
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
-    public void SettingsDialog_ShowsTheValues(ChromeLook look) =>
-        AssertSaved(() => new SettingsDialog(Settings.Default with { SetDesignMode = true }), "settings", look);
+    public void LauncherWindow_WithTheSettings(ChromeLook look)
+    {
+        using TempDir dir = new();
+        LauncherWindow window = null!;
+        AssertSaved(
+            () => window = new LauncherWindow(new RecentFiles(Path.Combine(dir.Path, "settings.json"))),
+            "start-settings",
+            look,
+            _ => OpenSettings(window));
+    }
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
@@ -202,6 +212,12 @@ public sealed class ChromeShotTests
         build.Report("  Core -> /work/Core/bin/Debug/net8.0/Core.dll");
         build.Report("  Desktop -> /work/Desktop/bin/Debug/net8.0/Desktop.dll");
         build.Dispose();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void OpenSettings(Window window)
+    {
+        window.GetLogicalDescendants().OfType<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Settings").IsChecked = true;
         Dispatcher.UIThread.RunJobs();
     }
 
