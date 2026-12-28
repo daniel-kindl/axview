@@ -3,10 +3,12 @@ extern alias host;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.Threading;
 
 using AxView.Tests.Fixtures;
 
@@ -32,6 +34,23 @@ public sealed class SnapshotWindowTests
 
         Assert.Equal("Hello", Assert.IsType<TextBlock>(Assert.IsType<PreviewScope>(window.Content).Content).Text);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void New_WithThePointerOverAControl_DoesNotShowTheControlInAnotherState()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Hello.axaml", $"""<Border {AvaloniaXmlns} Background="Red" />""");
+        SnapshotWindow window = new(Renderer(dir), file, AppStylesCopy.None);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        window.MouseMove(new Point(50, 50));
+        Dispatcher.UIThread.RunJobs();
+        bool isPointerOver = Assert.IsType<Border>(window.View).IsPointerOver;
+        window.Close();
+
+        Assert.False(isPointerOver);
     }
 
     [AvaloniaFact]
