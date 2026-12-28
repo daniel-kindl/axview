@@ -7,6 +7,7 @@ namespace AxView.Host.Rendering;
 /// <summary>Shows one AXAML file of the project. Loads it again each time the file changes on disk.</summary>
 /// <remarks>
 /// A failed load keeps the last good preview and gives the error.
+/// A good load of the same file keeps the selected tabs and the scroll offsets. See <see cref="ViewPosition"/>.
 /// An exception that escapes the dispatcher after a load, for example in layout or in a binding, also gives the error.
 /// Each change of <see cref="View"/> or <see cref="Error"/> raises <see cref="Changed"/> on the UI thread.
 /// </remarks>
@@ -17,6 +18,7 @@ internal sealed class LivePreview : IDisposable
     private readonly Action unsubscribeErrors;
     private FileChangeWatcher? watcher;
     private Type? viewModelType;
+    private ViewPosition? position;
 
     /// <summary>Starts to catch the dispatcher errors. Call <see cref="Show"/> to show a file.</summary>
     /// <param name="renderer">The renderer of the project.</param>
@@ -58,6 +60,7 @@ internal sealed class LivePreview : IDisposable
         watcher?.Dispose();
         watcher = FileChangeWatcher.ForFile(fullPath, () => Load(fullPath));
         View = null;
+        position = null;
         Load(fullPath);
     }
 
@@ -78,6 +81,8 @@ internal sealed class LivePreview : IDisposable
         try
         {
             RenderedView rendered = renderer.Render(path, viewModelType, includes);
+            position?.Save();
+            position = new ViewPosition(rendered.Control, position);
             View = rendered.Control;
             IsStylePreview = rendered.IsStylePreview;
             Error = null;
