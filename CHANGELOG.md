@@ -17,7 +17,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The preview window has a zoom from 25 % to 400 %, also with Ctrl and the mouse wheel.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
-- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius.
+- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius. A color shows next to its value. A light frame shows the element below the pointer.
+- A gear button opens the settings at the right of the window. They have the theme of the AxView window, `RunAppStartup`, and `SetDesignMode`. Before, you changed the last two only in `settings.json`.
 - A button selects a light or a dark AxView window. The preview does not change.
 - The file list marks the files that did not load.
 
@@ -44,6 +45,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The preview window stays open during a build of the app and when you open a file of another project. The next view shows at the same place. A button in the status bar cancels the build.
 - The start and the build of the app show in one window. It has the place, the size, and the colors of the preview window. One click opens a recent file.
 - The recent files show the day that you opened them.
+- The settings show the version of AxView, and links to the website and to GitHub. The About window is gone.
 - A failed build shows each error with its file and line, and the number of errors.
 - The status bar shows the Avalonia version. The folder of the app output is in its tooltip.
 - The logo is symmetric and sharper, and it is easier to read at a small size.

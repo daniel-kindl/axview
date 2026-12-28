@@ -16,10 +16,6 @@ internal static class ChromeIcons
 {
     private const string OpenData = "M1,3 L6,3 L7.5,4.5 L15,4.5 L15,13 L1,13 Z M2.5,6 L13.5,6 L13.5,11.5 L2.5,11.5 Z";
 
-    private const string AboutData =
-        "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z M8,2.5 A5.5,5.5 0 1 0 8,13.5 A5.5,5.5 0 1 0 8,2.5 Z "
-        + "M7.25,4.5 L8.75,4.5 L8.75,6 L7.25,6 Z M7.25,7 L8.75,7 L8.75,11.5 L7.25,11.5 Z";
-
     private const string ThemeData = "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z M8,2.5 A5.5,5.5 0 0 1 8,13.5 Z";
 
     private const string SizeData =
@@ -76,6 +72,12 @@ internal static class ChromeIcons
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
 
+    private const string SettingsData =
+        "M6.7,2.9 L6.9,1.1 L9.1,1.1 L9.3,2.9 L10.7,3.4 L12.1,2.3 L13.7,3.9 L12.6,5.3 L13.1,6.7 L14.9,6.9 L14.9,9.1 L13.1,9.3 "
+        + "L12.6,10.7 L13.7,12.1 L12.1,13.7 L10.7,12.6 L9.3,13.1 L9.1,14.9 L6.9,14.9 L6.7,13.1 L5.3,12.6 L3.9,13.7 L2.3,12.1 L3.4,10.7 "
+        + "L2.9,9.3 L1.1,9.1 L1.1,6.9 L2.9,6.7 L3.4,5.3 L2.3,3.9 L3.9,2.3 L5.3,3.4 Z "
+        + "M8,5.6 A2.4,2.4 0 1 0 8,10.4 A2.4,2.4 0 1 0 8,5.6 Z";
+
     /// <summary>The width and the height of the view box of each icon.</summary>
     public const double Size = 16;
 
@@ -88,7 +90,6 @@ internal static class ChromeIcons
         string data = icon switch
         {
             ChromeIcon.Open => OpenData,
-            ChromeIcon.About => AboutData,
             ChromeIcon.Theme => ThemeData,
             ChromeIcon.Size => SizeData,
             ChromeIcon.Copy => CopyData,
@@ -104,6 +105,7 @@ internal static class ChromeIcons
             ChromeIcon.Inspect => InspectData,
             ChromeIcon.Close => CloseData,
             ChromeIcon.Error => ErrorData,
+            ChromeIcon.Settings => SettingsData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };
         return Geometry.Parse(data);

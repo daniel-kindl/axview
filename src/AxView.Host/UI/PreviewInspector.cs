@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -22,6 +23,9 @@ internal sealed class PreviewInspector
     private ElementPath? path;
     private string? shownFile;
 
+    // The place of the pointer on the stage. Null when the pointer is not there.
+    private Point? pointer;
+
     /// <summary>Watches the clicks on the stage.</summary>
     /// <param name="stage">The stage of the preview.</param>
     /// <param name="scope">The scope that holds the view.</param>
@@ -34,6 +38,8 @@ internal sealed class PreviewInspector
         this.outline = outline;
         this.panel = panel;
         stage.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
+        stage.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
+        stage.PointerExited += (_, _) => ShowHover(null);
         stage.LayoutUpdated += (_, _) => Show();
     }
 
@@ -79,6 +85,19 @@ internal sealed class PreviewInspector
         Select(ElementInspector.Find(view, e.GetPosition(view)));
     }
 
+    private void OnPointerMoved(object? sender, PointerEventArgs e) => ShowHover(e.GetPosition(stage));
+
+    private void ShowHover(Point? point)
+    {
+        pointer = point;
+        Control? element = IsOn && point is Point place && scope.Content is Control view && stage.TranslatePoint(place, view) is Point inView
+            ? ElementInspector.Find(view, inView)
+            : null;
+
+        // The selected element has its own frame.
+        outline.ShowHover(element == selected ? null : element);
+    }
+
     private void Select(Control? element)
     {
         root = scope.Content as Control;
@@ -101,5 +120,8 @@ internal sealed class PreviewInspector
 
         outline.Show(selected);
         panel.Show(selected, shownFile);
+
+        // A layout or a scroll moves another element below the pointer.
+        ShowHover(pointer);
     }
 }

@@ -6,9 +6,6 @@ internal enum ChromeIcon
     /// <summary>A folder, for the Open button.</summary>
     Open,
 
-    /// <summary>A circle with the letter "i", for the About button.</summary>
-    About,
-
     /// <summary>A half filled circle, for the theme switch of the preview.</summary>
     Theme,
 
@@ -53,4 +50,7 @@ internal enum ChromeIcon
 
     /// <summary>A circle with a cross, for an error.</summary>
     Error,
+
+    /// <summary>A gear, for the Settings button.</summary>
+    Settings,
 }

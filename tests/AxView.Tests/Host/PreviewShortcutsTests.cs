@@ -22,6 +22,7 @@ public sealed class PreviewShortcutsTests
     [InlineData(Key.Subtract, KeyModifiers.Meta, nameof(PreviewCommand.ZoomOut))]
     [InlineData(Key.D0, KeyModifiers.Meta, nameof(PreviewCommand.ResetZoom))]
     [InlineData(Key.NumPad0, KeyModifiers.Meta, nameof(PreviewCommand.ResetZoom))]
+    [InlineData(Key.OemComma, KeyModifiers.Meta, nameof(PreviewCommand.ShowSettings))]
     [InlineData(Key.O, KeyModifiers.None, null)]
     [InlineData(Key.O, KeyModifiers.Control, null)]
     [InlineData(Key.O, KeyModifiers.Meta | KeyModifiers.Alt, null)]

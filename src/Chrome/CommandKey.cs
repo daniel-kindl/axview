@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Input;
 
-namespace AxView.Host.UI;
+namespace AxView.Chrome;
 
 /// <summary>The command key of the platform: Ctrl, or Cmd on macOS.</summary>
 internal static class CommandKey

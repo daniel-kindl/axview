@@ -4,7 +4,7 @@ using Avalonia;
 
 namespace AxView.Chrome;
 
-/// <summary>The facts that the About dialog shows.</summary>
+/// <summary>The facts about AxView that the settings panel shows.</summary>
 /// <param name="Version">The version of the AxView assembly, without the source revision.</param>
 /// <param name="BuildDate">The date that the AxView assembly was written.</param>
 /// <param name="AvaloniaVersion">The version of the Avalonia assembly that runs in this process.</param>

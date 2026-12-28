@@ -29,4 +29,7 @@ internal enum PreviewCommand
 
     /// <summary>Shows the preview in its real size.</summary>
     ResetZoom,
+
+    /// <summary>Shows the settings.</summary>
+    ShowSettings,
 }

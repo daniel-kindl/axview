@@ -69,6 +69,8 @@ internal sealed class PreviewWindow : Window
     private readonly ToggleButton inspectButton = ChromeControls.CreateIconToggle(ChromeIcon.Inspect, "Inspect");
     private readonly InspectOutline inspectOutline = new();
     private readonly InspectPanel inspectPanel;
+    private readonly SettingsPanel settingsPanel = new(AboutInfo.Read(typeof(AboutInfo).Assembly));
+    private readonly ToggleButton settingsButton = ChromeControls.CreateIconToggle(ChromeIcon.Settings, "Settings");
     private readonly PreviewInspector inspector;
     private readonly ViewModelSwitch viewModelSwitch;
     private readonly StackPanel expandSidebarGroup;
@@ -208,9 +210,12 @@ internal sealed class PreviewWindow : Window
         body.Children.Add(previewArea);
         Grid.SetColumn(inspectPanel, 3);
         body.Children.Add(inspectPanel);
+        Grid.SetColumn(settingsPanel, 3);
+        body.Children.Add(settingsPanel);
 
         Content = new DockPanel { Children = { statusBar, body } };
         SetSidebarCollapsed(settings.IsSidebarCollapsed);
+        settingsButton.IsChecked = settings.IsSettingsOpen;
 
         if (Application.Current is Application app)
         {
@@ -243,6 +248,12 @@ internal sealed class PreviewWindow : Window
             inspector.Clear();
         }
 
+        if (!e.Handled && e.Key == Key.Escape && settingsPanel.IsVisible)
+        {
+            e.Handled = true;
+            settingsPanel.IsVisible = false;
+        }
+
         if (!e.Handled && PreviewShortcuts.Find(e.Key, e.KeyModifiers, CommandKey.Modifiers) is PreviewCommand command)
         {
             e.Handled = true;
@@ -256,6 +267,8 @@ internal sealed class PreviewWindow : Window
         base.OnClosing(e);
         if (!e.Cancel)
         {
+            // Only a restart of the host opens the settings again.
+            settingsPanel.IsVisible = false;
             model.SaveSettings();
         }
     }
@@ -419,8 +432,22 @@ internal sealed class PreviewWindow : Window
 
     private DockPanel BuildPreviewArea()
     {
-        Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
-        aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowDialog(this);
+        settingsButton.IsCheckedChanged += (_, _) => ShowSettings(settingsButton.IsChecked == true);
+        settingsPanel.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+            {
+                settingsButton.IsChecked = settingsPanel.IsVisible;
+            }
+        };
+        inspectPanel.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && inspectPanel.IsVisible)
+            {
+                settingsPanel.IsVisible = false;
+            }
+        };
+        settingsPanel.Changed += (_, change) => OnSettingsChanged(change);
         Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
         themeButton.Click += (_, _) => ChangeWindowTheme();
         StackPanel windowButtons = new()
@@ -428,7 +455,7 @@ internal sealed class PreviewWindow : Window
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingExtraSmall,
             VerticalAlignment = VerticalAlignment.Top,
-            Children = { inspectButton, stayOnTopButton, themeButton, aboutButton },
+            Children = { inspectButton, stayOnTopButton, themeButton, settingsButton },
         };
         DockPanel.SetDock(windowButtons, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
@@ -473,6 +500,8 @@ internal sealed class PreviewWindow : Window
         bool isDark = ActualThemeVariant != ThemeVariant.Dark;
         bool isSystemDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
         ShowWindowTheme(isDark == isSystemDark ? PreviewTheme.Default : isDark ? PreviewTheme.Dark : PreviewTheme.Light);
+        settingsPanel.Show(model.LoadSettings() with { WindowTheme = windowTheme });
+        model.SaveSettings(settings => settings with { WindowTheme = windowTheme });
     }
 
     private void OnSystemThemeChanged(object? sender, EventArgs e) => ShowWindowTheme(windowTheme);
@@ -485,7 +514,27 @@ internal sealed class PreviewWindow : Window
         systemTheme.RequestedThemeVariant = theme == PreviewTheme.Default ? ThemeVariant.Default : Application.Current?.ActualThemeVariant;
     }
 
+    private void OnSettingsChanged(Func<Settings, Settings> change)
+    {
+        ShowWindowTheme(settingsPanel.WindowTheme);
+        model.SaveSettings(change);
+        model.RestartForSettings();
+    }
+
+    // The two panels have the same place.
+    private void ShowSettings(bool isShown)
+    {
+        if (isShown)
+        {
+            inspector.Clear();
+            settingsPanel.Show(model.LoadSettings() with { WindowTheme = windowTheme });
+        }
+
+        settingsPanel.IsVisible = isShown;
+    }
+
     // The model saves the settings. The window gives its placement and the state of its controls.
+    // The values of the settings panel are not here: only a change of the user saves them. Another window can have newer ones.
     private Settings AddWindowState(Settings settings) =>
         placementTracker is null
             ? settings
@@ -495,9 +544,9 @@ internal sealed class PreviewWindow : Window
                 Theme = themeSwitch.SelectedItem is PreviewTheme theme ? theme : PreviewTheme.Default,
                 Size = sizeSwitch.Size,
                 Zoom = zoomSwitch.Percent,
-                WindowTheme = windowTheme,
                 IsStayOnTop = Topmost,
                 IsSidebarCollapsed = isSidebarCollapsed,
+                IsSettingsOpen = settingsPanel.IsVisible,
             };
 
     private async Task RunAsync(PreviewCommand command)
@@ -532,6 +581,9 @@ internal sealed class PreviewWindow : Window
                 break;
             case PreviewCommand.ResetZoom:
                 zoomSwitch.Percent = Settings.DefaultZoom;
+                break;
+            case PreviewCommand.ShowSettings:
+                settingsButton.IsChecked = !settingsPanel.IsVisible;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command), command, "The command is not a defined value.");
@@ -586,6 +638,7 @@ internal sealed class PreviewWindow : Window
             row.HasError = model.HasFailed(row.Entry);
         }
 
+        settingsPanel.IsEnabled = !model.IsReplaced;
         scope.Content = model.Content;
         noDataContextBadge.IsVisible = model.IsDataContextMissing;
         errorPanel.Show(model.Error, model.IsLastGoodRenderShown);

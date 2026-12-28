@@ -2,10 +2,13 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -83,6 +86,29 @@ public sealed class ChromeShotTests
 
         AssertSaved(() => new LauncherWindow(recent), "start-recent", look);
     }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithTheSettings(ChromeLook look) =>
+        SavePreview("preview-settings", ViewXaml, look, """{ "IsSettingsOpen": true, "SetDesignMode": true }""");
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
+    public void LauncherWindow_WithTheSettings(ChromeLook look)
+    {
+        using TempDir dir = new();
+        LauncherWindow window = null!;
+        AssertSaved(
+            () => window = new LauncherWindow(new RecentFiles(Path.Combine(dir.Path, "settings.json"))),
+            "start-settings",
+            look,
+            _ => OpenSettings(window));
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithAnElementBelowThePointer(ChromeLook look) =>
+        SavePreview("preview-hover", ViewXaml, look, prepare: HoverAnElement);
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
@@ -190,10 +216,25 @@ public sealed class ChromeShotTests
         Dispatcher.UIThread.RunJobs();
     }
 
+    private static void OpenSettings(Window window)
+    {
+        window.GetLogicalDescendants().OfType<ToggleButton>().Single(button => ToolTip.GetTip(button) is "Settings").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void HoverAnElement(Window window)
+    {
+        window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
+        TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        window.MouseMove(box.TranslatePoint(new Point(5, 5), window)!.Value);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static void SelectAnElement(Window window)
     {
         window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
         TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        box.Background = new SolidColorBrush(Colors.Teal, 0.4);
         window.MouseDown(box.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }

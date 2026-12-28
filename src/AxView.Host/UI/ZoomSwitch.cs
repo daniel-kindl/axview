@@ -6,6 +6,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
+using AxView.Chrome;
 using AxView.Protocol;
 
 namespace AxView.Host.UI;
