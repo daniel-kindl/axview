@@ -21,10 +21,9 @@ namespace AxView.Host.UI;
 internal sealed class PreviewWindowModel : IDisposable
 {
     private const string GalleryTitle = "Control gallery";
-    private const string GalleryDetail = "The controls in each state, with the app styles";
     private const string TitlePrefix = "AxView - ";
 
-    private static readonly FileListEntry galleryEntry = new(GalleryTitle, GalleryDetail, null, FileKind.Gallery);
+    private static readonly FileListEntry galleryEntry = new(GalleryTitle, string.Empty, null, FileKind.Gallery);
 
     private readonly HostOptions options;
     private readonly ProjectPreview preview;
@@ -33,6 +32,7 @@ internal sealed class PreviewWindowModel : IDisposable
 
     // A filter change lists the entries again. The cache keeps the files from a read for each key press.
     private readonly Dictionary<string, FileKind> fileKinds = new(FilePaths.Comparer);
+    private readonly HashSet<string> failedFiles = new(FilePaths.Comparer);
     private string filter = string.Empty;
     private bool isGalleryShown;
 
@@ -109,8 +109,11 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Gets the folder of the app output that the preview uses.</summary>
     public string OutputDirectory { get; }
 
-    /// <summary>Gets the status line. It tells the time of the last load or error, and the shown item.</summary>
+    /// <summary>Gets the status text. It tells the time of the last load or error.</summary>
     public string Status { get; private set; } = string.Empty;
+
+    /// <summary>Gets the shown item for the status bar: the path of the file in the project, or the name of the gallery.</summary>
+    public string Location => isGalleryShown ? GalleryTitle : RelativePath(preview.FilePath);
 
     /// <summary>Gets a value that tells if the shown file is a control without a DataContext.</summary>
     public bool IsDataContextMissing { get; private set; }
@@ -224,14 +227,16 @@ internal sealed class PreviewWindowModel : IDisposable
     {
         string relativePath = RelativePath(path);
         string folder = Path.GetDirectoryName(relativePath)?.Replace(Path.DirectorySeparatorChar, '/') ?? string.Empty;
-        return new FileListEntry(Path.GetFileNameWithoutExtension(relativePath), folder.Length == 0 ? "/" : folder, relativePath, KindOf(path));
+        return new FileListEntry(Path.GetFileNameWithoutExtension(relativePath), folder, relativePath, KindOf(path), failedFiles.Contains(path));
     }
 
     private void UpdateEntries()
     {
         List<FileListEntry> entries = [.. preview.Catalog
             .Where(p => RelativePath(p).Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .Select(FileEntry)];
+            .Select(FileEntry)
+            .OrderBy(entry => entry.Folder, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Title, StringComparer.OrdinalIgnoreCase)];
         if (GalleryTitle.Contains(filter, StringComparison.OrdinalIgnoreCase))
         {
             entries.Insert(0, galleryEntry);
@@ -269,7 +274,7 @@ internal sealed class PreviewWindowModel : IDisposable
         IsDataContextMissing = false;
         Error = ExceptionText.Join(message, preview.StylesError);
         IsLastGoodRenderShown = false;
-        Status = Error is null ? GalleryTitle : $"Error {DateTime.Now:HH:mm:ss}   {GalleryTitle}";
+        Status = $"{(Error is null ? "Rendered" : "Error")} {DateTime.Now:HH:mm:ss}";
     }
 
     private void ShowFile()
@@ -279,16 +284,22 @@ internal sealed class PreviewWindowModel : IDisposable
         IsDataContextMissing = preview.View is { DataContext: null } && !preview.IsStylePreview;
         Error = ExceptionText.Join(message, preview.Error, preview.StylesError);
         IsLastGoodRenderShown = (Error is not null) && (preview.View is not null);
+        MarkFile(preview.FilePath, hasError: preview.Error is not null);
+        Status = $"{(Error is null ? "Rendered" : "Error")} {DateTime.Now:HH:mm:ss}";
         if (Error is null)
         {
-            Status = $"Rendered {DateTime.Now:HH:mm:ss}   {preview.FilePath}";
             Console.WriteLine($"axview: rendered {RelativePath(preview.FilePath)}");
-            return;
         }
+    }
 
-        Status = IsLastGoodRenderShown
-            ? $"Error {DateTime.Now:HH:mm:ss}. Showing the last good render.   {preview.FilePath}"
-            : $"Error {DateTime.Now:HH:mm:ss}   {preview.FilePath}";
+    // The file list keeps the mark while another file shows.
+    private void MarkFile(string path, bool hasError)
+    {
+        bool isChanged = hasError ? failedFiles.Add(path) : failedFiles.Remove(path);
+        if (isChanged)
+        {
+            UpdateEntries();
+        }
     }
 
     // The shutdown does not close the window. Thus save the settings first, so the next host opens at the same place.

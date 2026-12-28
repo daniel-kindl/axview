@@ -52,6 +52,19 @@ internal static class ChromeIcons
         "M4,1 L12,1 L12,2.5 L11,2.5 L11,6.5 L13,9 L13,10.5 L8.75,10.5 L8.75,15 L7.25,15 L7.25,10.5 L3,10.5 L3,9 L5,6.5 L5,2.5 L4,2.5 Z "
         + "M6.5,2.5 L9.5,2.5 L9.5,7 L11.1,9 L4.9,9 L6.5,7 Z";
 
+    private const string DataData =
+        "M6.5,1.5 L6.5,3 L5.75,3 L5.25,3.5 L5.25,6.75 L4,8 L5.25,9.25 L5.25,12.5 L5.75,13 L6.5,13 L6.5,14.5 "
+        + "L5,14.5 L3.75,13.25 L3.75,9.75 L2.5,8.75 L1.5,8.75 L1.5,7.25 L2.5,7.25 L3.75,6.25 L3.75,2.75 L5,1.5 Z "
+        + "M9.5,1.5 L9.5,3 L10.25,3 L10.75,3.5 L10.75,6.75 L12,8 L10.75,9.25 L10.75,12.5 L10.25,13 L9.5,13 L9.5,14.5 "
+        + "L11,14.5 L12.25,13.25 L12.25,9.75 L13.5,8.75 L14.5,8.75 L14.5,7.25 L13.5,7.25 L12.25,6.25 L12.25,2.75 L11,1.5 Z";
+
+    private const string LookData =
+        "M8,4.5 A3.5,3.5 0 1 1 8,11.5 A3.5,3.5 0 1 1 8,4.5 Z M8,6 A2,2 0 1 0 8,10 A2,2 0 1 0 8,6 Z "
+        + "M7.25,1 L8.75,1 L8.75,3 L7.25,3 Z M7.25,13 L8.75,13 L8.75,15 L7.25,15 Z "
+        + "M1,7.25 L3,7.25 L3,8.75 L1,8.75 Z M13,7.25 L15,7.25 L15,8.75 L13,8.75 Z "
+        + "M3.6,2.5 L5,3.9 L3.9,5 L2.5,3.6 Z M12.4,2.5 L13.5,3.6 L12.1,5 L11,3.9 Z "
+        + "M3.6,13.5 L2.5,12.4 L3.9,11 L5,12.1 Z M12.4,13.5 L11,12.1 L12.1,11 L13.5,12.4 Z";
+
     private const string ErrorData =
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
@@ -79,6 +92,8 @@ internal static class ChromeIcons
             ChromeIcon.Resources => ResourcesData,
             ChromeIcon.Gallery => GalleryData,
             ChromeIcon.Pin => PinData,
+            ChromeIcon.Data => DataData,
+            ChromeIcon.Look => LookData,
             ChromeIcon.Error => ErrorData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };

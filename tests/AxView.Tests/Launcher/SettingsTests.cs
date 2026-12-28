@@ -86,11 +86,12 @@ public sealed class SettingsTests
         using TempDir dir = new();
         string file = Path.Combine(dir.Path, "settings.json");
 
-        (Settings.Default with { Zoom = 150, IsStayOnTop = true }).Save(file);
+        (Settings.Default with { Zoom = 150, IsStayOnTop = true, WindowTheme = PreviewTheme.Dark }).Save(file);
         Settings loaded = Settings.Load(file);
 
         Assert.Equal(150, loaded.Zoom);
         Assert.True(loaded.IsStayOnTop);
+        Assert.Equal(PreviewTheme.Dark, loaded.WindowTheme);
     }
 
     [Fact]
@@ -102,6 +103,7 @@ public sealed class SettingsTests
 
         Assert.Equal(Settings.DefaultZoom, loaded.Zoom);
         Assert.False(loaded.IsStayOnTop);
+        Assert.Equal(PreviewTheme.Default, loaded.WindowTheme);
     }
 
     [Fact]

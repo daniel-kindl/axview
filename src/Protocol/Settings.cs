@@ -13,6 +13,7 @@ namespace AxView.Protocol;
 ///   "Theme": "Dark",
 ///   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
 ///   "Zoom": 150,
+///   "WindowTheme": "Dark",
 ///   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
 ///   "IsSidebarCollapsed": true,
 ///   "IsStayOnTop": true,
@@ -52,6 +53,9 @@ internal sealed record Settings
     /// <summary>The preview zoom that the user selected last, in percent.</summary>
     /// <remarks>The preview window selects the nearest zoom of its list.</remarks>
     public int Zoom { get; init; } = DefaultZoom;
+
+    /// <summary>The theme variant of the AxView window. Default is the variant of the system. The preview does not follow it.</summary>
+    public PreviewTheme WindowTheme { get; init; }
 
     /// <summary>The ViewModel type that the user selected for each AXAML file: full file path to full type name.</summary>
     /// <remarks>A file with no item uses the DataContext from its XAML.</remarks>

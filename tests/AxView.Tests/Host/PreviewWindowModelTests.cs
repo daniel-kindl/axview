@@ -31,9 +31,45 @@ public sealed class PreviewWindowModelTests
 
         Assert.Equal([GalleryTitle, "First", "Second"], model.Entries.Select(e => e.Title));
         Assert.True(model.Entries[0].IsGallery);
-        Assert.Equal("Views", model.Entries[1].Detail);
+        Assert.Equal("Views", model.Entries[1].Folder);
         Assert.Equal(model.Entries[1], model.SelectedEntry);
         Assert.Equal($"AxView - {Path.Combine("Views", "First.axaml")}", model.Title);
+    }
+
+    [AvaloniaFact]
+    public void Entries_HaveTheOrderOfTheirFolders_WithTheProjectFolderFirst()
+    {
+        using TempDir view = new();
+        string main = view.Write("Views/Main.axaml", TextBlockXaml);
+        _ = view.Write("Views/Pages/About.axaml", TextBlockXaml);
+        _ = view.Write("Views/Zoo.axaml", TextBlockXaml);
+        _ = view.Write("Styles/Buttons.axaml", StylesXaml);
+        _ = view.Write("Shell.axaml", TextBlockXaml);
+        using PreviewWindowModel model = Create(Options(view, main));
+
+        Assert.Equal(
+            ["/" + GalleryTitle, "/Shell", "Styles/Buttons", "Views/Main", "Views/Zoo", "Views/Pages/About"],
+            model.Entries.Select(entry => $"{entry.Folder}/{entry.Title}"));
+    }
+
+    [AvaloniaFact]
+    public void Entries_MarkAFileThatDoesNotLoad_AlsoWhileAnotherFileShows()
+    {
+        using TempDir view = new();
+        string broken = view.Write("Views/Broken.axaml", "<TextBlock");
+        _ = view.Write("Views/Main.axaml", TextBlockXaml);
+        using PreviewWindowModel model = Create(Options(view, broken));
+
+        model.Select(model.Entries.Single(entry => entry.Title == "Main"));
+        bool isMarked = model.Entries.Single(entry => entry.Title == "Broken").HasError;
+        bool isMainMarked = model.Entries.Single(entry => entry.Title == "Main").HasError;
+        model.Select(model.Entries.Single(entry => entry.Title == "Broken"));
+        _ = view.Write("Views/Broken.axaml", TextBlockXaml);
+        model.Reload();
+
+        Assert.True(isMarked);
+        Assert.False(isMainMarked);
+        Assert.False(model.Entries.Single(entry => entry.Title == "Broken").HasError);
     }
 
     [AvaloniaFact]
@@ -115,7 +151,7 @@ public sealed class PreviewWindowModelTests
         Assert.NotSame(fileView, model.Content);
         Assert.True(model.SelectedEntry?.IsGallery);
         Assert.Equal($"AxView - {GalleryTitle}", model.Title);
-        Assert.StartsWith(GalleryTitle, model.Status, StringComparison.Ordinal);
+        Assert.Equal(GalleryTitle, model.Location);
         Assert.False(model.CanSelectViewModel);
         Assert.False(model.IsDataContextMissing);
     }
@@ -151,7 +187,7 @@ public sealed class PreviewWindowModelTests
         Assert.NotNull(model.Content);
         Assert.NotSame(gallery, model.Content);
         Assert.Null(model.Error);
-        Assert.StartsWith(GalleryTitle, model.Status, StringComparison.Ordinal);
+        Assert.Equal(GalleryTitle, model.Location);
     }
 
     [AvaloniaFact]
@@ -231,7 +267,7 @@ public sealed class PreviewWindowModelTests
         Assert.True(WaitForChange(model));
         Assert.Same(good, model.Content);
         Assert.NotNull(model.Error);
-        Assert.Contains("Showing the last good render", model.Status, StringComparison.Ordinal);
+        Assert.StartsWith("Error", model.Status, StringComparison.Ordinal);
         Assert.True(model.IsLastGoodRenderShown);
     }
 

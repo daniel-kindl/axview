@@ -17,6 +17,9 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
 
+- A button selects a light or a dark AxView window. The preview does not change.
+- The file list marks the files that did not load.
+
 ### Fixed
 
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
@@ -28,6 +31,8 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ### Changed
 
+- The preview window has a new look: files in folder groups, a flat toolbar with icons, and errors below the preview.
+- The status bar shows the Avalonia version. The folder of the app output is in its tooltip.
 - The logo is symmetric and sharper, and it is easier to read at a small size.
 
 ## [1.3.0] - 2026-12-25

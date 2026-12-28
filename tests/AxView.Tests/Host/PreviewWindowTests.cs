@@ -8,9 +8,11 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using AxView.Tests.Fixtures;
 
@@ -92,23 +94,80 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
-    public void Toolbar_ShowsEachGroupWithAnIconOrALabel_AndSeparators()
+    public void Toolbar_ShowsEachGroupWithAnIcon()
     {
         using TempDir view = new();
         PreviewWindow window = CreateWindow(view);
 
         Panel themeGroup = GroupOf<ThemeSwitch>(window);
         Panel sizeGroup = GroupOf<PreviewSizeSwitch>(window);
+        Panel zoomGroup = GroupOf<ZoomSwitch>(window);
         Panel dataContextGroup = GroupOf<ViewModelSwitch>(window);
 
         Assert.Equal("Preview theme", ToolTip.GetTip(Assert.IsType<PathIcon>(themeGroup.Children[0])));
         Assert.Equal("Preview size", ToolTip.GetTip(Assert.IsType<PathIcon>(sizeGroup.Children[0])));
-        Assert.Equal("DataContext", Assert.IsType<TextBlock>(dataContextGroup.Children[0]).Text);
+        Assert.Equal("Preview zoom", ToolTip.GetTip(Assert.IsType<PathIcon>(zoomGroup.Children[0])));
+        Assert.Equal("DataContext", ToolTip.GetTip(Assert.IsType<PathIcon>(dataContextGroup.Children[0])));
         Panel groups = Assert.IsType<Panel>(themeGroup.Parent, exactMatch: false);
-        Assert.Equal([themeGroup, sizeGroup, dataContextGroup], groups.Children.Where(child => child is not Border));
-        Assert.Equal(2, groups.Children.OfType<Border>().Count());
-        _ = Assert.IsType<Border>(groups.Children[1]);
-        _ = Assert.IsType<Border>(groups.Children[3]);
+        Assert.Equal([themeGroup, sizeGroup, zoomGroup, dataContextGroup], groups.Children);
+    }
+
+    [AvaloniaFact]
+    public void FileList_ShowsTheNameOfEachFolder_ThatTheUserCannotSelect()
+    {
+        using TempDir view = new();
+        _ = view.Write("Styles/Buttons.axaml", """<Styles xmlns="https://github.com/avaloniaui" />""");
+        _ = view.Write("Shell.axaml", TextBlockXaml);
+        PreviewWindow window = CreateWindow(view);
+        ListBox list = window.GetLogicalDescendants().OfType<ListBox>().Single();
+
+        Assert.Equal(["Control gallery", "Shell", "[Styles]", "Buttons", "[Views]", "Main"], list.Items.Select(NameOf));
+        Assert.Equal("Main", NameOf(list.SelectedItem));
+    }
+
+    [AvaloniaFact]
+    public void FileList_KeyDown_GoesOverTheNameOfAFolder()
+    {
+        using TempDir view = new();
+        _ = view.Write("Zebra/Last.axaml", TextBlockXaml);
+        bool isFolderEnabled = true;
+        object? selected = null;
+        WithTheme(() =>
+        {
+            PreviewWindow window = CreateWindow(view);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox list = window.GetLogicalDescendants().OfType<ListBox>().Single();
+            isFolderEnabled = list.ContainerFromIndex(list.SelectedIndex + 1)!.IsEnabled;
+            _ = list.ContainerFromIndex(list.SelectedIndex)!.Focus();
+            Press(window, Key.Down, RawInputModifiers.None);
+            selected = list.SelectedItem;
+            window.Close();
+        });
+
+        Assert.False(isFolderEnabled);
+        Assert.Equal("Last", NameOf(selected));
+    }
+
+    [AvaloniaFact]
+    public void WindowTheme_ChangesTheWindow_StaysInTheNextWindow_AndKeepsThePreview()
+    {
+        using TempDir view = new();
+        string settingsFile = Path.Combine(view.Path, "settings.json");
+        PreviewWindow first = CreateWindow(view, settingsFile);
+        first.Show();
+        Dispatcher.UIThread.RunJobs();
+        ThemeVariant system = first.ActualThemeVariant;
+        ButtonOf(first, "Light or dark window").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ThemeVariant window = first.ActualThemeVariant;
+        ThemeVariant preview = first.GetLogicalDescendants().OfType<PreviewScope>().Single().ActualThemeVariant;
+        first.Close();
+
+        PreviewWindow next = CreateWindow(view, settingsFile);
+
+        Assert.NotEqual(system, window);
+        Assert.Equal(system, preview);
+        Assert.Equal(window, next.ActualThemeVariant);
     }
 
     [AvaloniaFact]
@@ -134,6 +193,36 @@ public sealed class PreviewWindowTests
         TextBox filter = window.GetLogicalDescendants().OfType<TextBox>().Single();
 
         _ = Assert.IsType<PathIcon>(filter.InnerLeftContent);
+    }
+
+    [AvaloniaFact]
+    public void Filter_Empty_ShowsAHintInTheMutedTextColor()
+    {
+        using TempDir view = new();
+        Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
+        FluentTheme theme = [];
+        app.Styles.Add(theme);
+        try
+        {
+            PreviewWindow window = CreateWindow(view);
+            window.RequestedThemeVariant = ThemeVariant.Light;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            TextBox filter = window.GetLogicalDescendants().OfType<TextBox>().First(box => box.InnerLeftContent is PathIcon);
+
+            TextBlock hint = filter.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Filter" && text.IsEffectivelyVisible);
+            double opacity = hint.Opacity;
+            ISolidColorBrush brush = Assert.IsType<ISolidColorBrush>(hint.Foreground, exactMatch: false);
+            Assert.True(filter.TryFindResource(ChromeStyle.MutedTextBrushKey, ThemeVariant.Light, out object? muted));
+            window.Close();
+
+            Assert.Equal(Assert.IsType<ISolidColorBrush>(muted, exactMatch: false).Color, brush.Color);
+            Assert.Equal(1.0, opacity);
+        }
+        finally
+        {
+            _ = app.Styles.Remove(theme);
+        }
     }
 
     [AvaloniaFact]
@@ -273,7 +362,7 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaTheory]
-    [InlineData(520)]
+    [InlineData(720)]
     [InlineData(1280)]
     public void Toolbar_ShowsTheZoomNextToTheSize_AndThePinNextToAbout(double width)
     {
@@ -287,21 +376,38 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
-    public void StatusBar_ShowsTheStatus_TheOutputFolder_AndTheBadge_WithSeparators()
+    public void StatusBar_ShowsTheStatus_TheFile_TheBadge_AndTheAvaloniaVersion()
     {
         using TempDir view = new();
         PreviewWindow window = CreateWindow(view);
 
         string outputDirectory = Path.GetDirectoryName(typeof(PreviewWindowTests).Assembly.Location)!;
-        TextBlock output = window.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Text == $"Output: {outputDirectory}");
-        Panel statusBar = Assert.IsType<Panel>(output.Parent, exactMatch: false);
+        TextBlock avalonia = window.GetLogicalDescendants().OfType<TextBlock>().Single(text => text.Text?.StartsWith("Avalonia ", StringComparison.Ordinal) == true);
+        Panel statusBar = Assert.IsType<Panel>(avalonia.Parent, exactMatch: false);
         Border badge = statusBar.Children.OfType<Border>().Single(border => border.Child is TextBlock { Text: "No DataContext" });
-        TextBlock status = statusBar.Children.OfType<TextBlock>().Single(text => text != output);
+        TextBlock[] texts = [.. statusBar.Children.OfType<TextBlock>().Where(text => text != avalonia)];
 
-        Assert.StartsWith("Rendered", status.Text, StringComparison.Ordinal);
-        Assert.Equal(outputDirectory, ToolTip.GetTip(output));
+        Assert.StartsWith("Rendered", texts[0].Text, StringComparison.Ordinal);
+        Assert.Equal(Path.Combine("Views", "Main.axaml"), texts[1].Text);
+        Assert.Equal($"Output: {outputDirectory}", ToolTip.GetTip(avalonia));
         Assert.Equal(ChromeStyle.PillCornerRadius, badge.CornerRadius.TopLeft);
-        Assert.Equal(2, statusBar.Children.OfType<Border>().Count(border => border.Width == 1));
+    }
+
+    private static string? NameOf(object? row) => row is FileListEntry entry ? entry.Title : $"[{row}]";
+
+    private static void WithTheme(Action action)
+    {
+        Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
+        FluentTheme theme = [];
+        app.Styles.Add(theme);
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _ = app.Styles.Remove(theme);
+        }
     }
 
     private static PreviewWindow CreateWindow(TempDir view, string? settingsFile = null)
@@ -332,6 +438,7 @@ public sealed class PreviewWindowTests
                 window.GetLogicalDescendants().OfType<ThemeSwitch>().Single(),
                 window.GetLogicalDescendants().OfType<PreviewSizeSwitch>().Single(),
                 window.GetLogicalDescendants().OfType<ViewModelSwitch>().Single(),
+                window.GetLogicalDescendants().OfType<ZoomSwitch>().Single(),
             ];
             PreviewStage stage = window.GetLogicalDescendants().OfType<PreviewStage>().Single();
             ToolbarBounds bounds = new(

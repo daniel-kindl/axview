@@ -3,12 +3,14 @@ using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 
 using AxView.Chrome;
 using AxView.Host.Rendering;
@@ -27,8 +29,12 @@ namespace AxView.Host.UI;
 [SuppressMessage("Design", "CA1001", Justification = "OnClosed disposes the model. A window has no Dispose.")]
 internal sealed class PreviewWindow : Window
 {
-    private const double SidebarWidth = 280;
-    private const double OutputMaximumWidth = 480;
+    private const double SidebarWidth = 240;
+    private const double BarHeight = 40;
+    private const double SplitterWidth = 7;
+
+    // The error is more important than the old picture.
+    private const double LastGoodRenderOpacity = 0.4;
 
     private readonly HostOptions options;
     private readonly PreviewWindowModel model;
@@ -37,21 +43,32 @@ internal sealed class PreviewWindow : Window
     private readonly PreviewStage stage;
     private readonly ErrorPanel errorPanel = new();
     private readonly TextBlock status;
+    private readonly TextBlock location;
     private readonly Border noDataContextBadge;
-    private readonly Border noDataContextSeparator = ChromeControls.CreateSeparator();
     private readonly TextBox filter;
     private readonly ListBox fileList;
     private readonly ThemeSwitch themeSwitch;
     private readonly PreviewSizeSwitch sizeSwitch;
     private readonly ZoomSwitch zoomSwitch;
+    private readonly ThemeVariantScope systemTheme;
     private readonly ToggleButton stayOnTopButton = ChromeControls.CreateIconToggle(ChromeIcon.Pin, "Stay on top");
     private readonly ViewModelSwitch viewModelSwitch;
     private readonly StackPanel expandSidebarGroup;
     private readonly Control sidebar;
-    private readonly GridSplitter splitter = new() { Width = 4, ResizeDirection = GridResizeDirection.Columns };
+    private readonly GridSplitter splitter = new()
+    {
+        // The splitter lies over the border of the sidebar. It needs no space of its own.
+        Width = SplitterWidth,
+        Margin = new Thickness(-(SplitterWidth - 1) / 2, 0),
+        ZIndex = 1,
+        Background = Brushes.Transparent,
+        ResizeDirection = GridResizeDirection.Columns,
+    };
     private readonly ColumnDefinition sidebarColumn = new(SidebarWidth, GridUnitType.Pixel);
     private GridLength expandedSidebarWidth = new(SidebarWidth);
     private bool isSidebarCollapsed;
+    private PreviewTheme windowTheme;
+    private IReadOnlyList<FileListEntry> shownEntries = [];
     private readonly WindowPlacementTracker? placementTracker;
 
     public PreviewWindow(HostOptions options, ProjectSet projects, IReadOnlyList<string> notes, DesignServices services, AppStyles appStyles)
@@ -59,14 +76,19 @@ internal sealed class PreviewWindow : Window
         this.options = options;
         model = new PreviewWindowModel(options, projects, services, appStyles, AddWindowState, Shutdown);
         scope = new PreviewScope(model.Styles);
-        host.Content = scope;
+
+        // The preview of an app without a theme variant follows the system, not the look of the AxView window.
+        systemTheme = new ThemeVariantScope { Child = scope };
+        host.Content = systemTheme;
         stage = new PreviewStage(host);
 
         Icon = AppIcon.Get();
         Width = 1280;
         Height = 800;
         Resources.MergedDictionaries.Add(ChromeStyle.CreateResources());
+        ChromeStyle.SetBrush(this, BackgroundProperty, ChromeStyle.WindowBrushKey);
         Settings settings = model.Settings;
+        ShowWindowTheme(settings.WindowTheme);
         if (settings.Window is not null)
         {
             WindowPlacementTracker.Apply(this, settings.Window);
@@ -82,19 +104,15 @@ internal sealed class PreviewWindow : Window
         viewModelSwitch = new ViewModelSwitch(model.ViewModelTypes);
         viewModelSwitch.SelectionChanged += (_, _) => model.SelectViewModel(viewModelSwitch.SelectedType);
 
-        status = new TextBlock
-        {
-            Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall),
-            FontSize = ChromeStyle.FontSizeNormal,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
+        status = new TextBlock { FontWeight = FontWeight.Medium };
         ToolTip.SetTip(status, string.Join(Environment.NewLine, notes));
+        location = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+        ChromeStyle.SetBrush(location, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         TextBlock noDataContextText = new() { Text = "No DataContext", FontSize = ChromeStyle.FontSizeSmall };
         ChromeStyle.SetBrush(noDataContextText, TextBlock.ForegroundProperty, ChromeStyle.StatusForegroundBrushKey);
         noDataContextBadge = new Border
         {
             IsVisible = false,
-            Margin = new Thickness(0, ChromeStyle.SpacingExtraSmall),
             Padding = new Thickness(ChromeStyle.SpacingMedium, 1),
             VerticalAlignment = VerticalAlignment.Center,
             CornerRadius = new CornerRadius(ChromeStyle.PillCornerRadius),
@@ -102,12 +120,16 @@ internal sealed class PreviewWindow : Window
         };
         ChromeStyle.SetBrush(noDataContextBadge, Border.BackgroundProperty, ChromeStyle.WarningBrushKey);
         ToolTip.SetTip(noDataContextBadge, "Select a ViewModel, set Design.DataContext, or make x:DataType creatable. See AxViewDesign.CreateServices.");
-        DockPanel.SetDock(noDataContextBadge, Dock.Right);
 
         PathIcon searchIcon = ChromeControls.CreateIcon(ChromeIcon.Search);
         searchIcon.Margin = new Thickness(ChromeStyle.SpacingMedium, 0, ChromeStyle.SpacingSmall, 0);
         ChromeStyle.SetBrush(searchIcon, PathIcon.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
-        filter = new TextBox { Watermark = "Filter", Margin = new Thickness(ChromeStyle.SpacingMedium), InnerLeftContent = searchIcon };
+        filter = new TextBox
+        {
+            Watermark = "Filter",
+            Margin = new Thickness(ChromeStyle.SpacingMedium, 0, ChromeStyle.SpacingMedium, ChromeStyle.SpacingMedium),
+            InnerLeftContent = searchIcon,
+        };
         filter.PropertyChanged += (_, e) =>
         {
             if (e.Property == TextBox.TextProperty)
@@ -118,10 +140,15 @@ internal sealed class PreviewWindow : Window
 
         fileList = new ListBox
         {
-            ItemTemplate = new FuncDataTemplate<FileListEntry>((entry, _) => entry is null ? new Panel() : new FileRow(entry)),
+            ItemTemplate = new FuncDataTemplate<object>((row, _) => CreateRow(row)),
+            BorderThickness = default,
             Styles = { FileRow.CreateSelectionStyles() },
         };
-        // A long folder trims. It does not scroll the list to the side.
+
+        // The keyboard and the pointer skip a disabled row. A folder is not an item to show.
+        fileList.ContainerPrepared += (_, e) => e.Container.IsEnabled = fileList.Items[e.Index] is FileListEntry;
+
+        // A long name trims. It does not scroll the list to the side.
         ScrollViewer.SetHorizontalScrollBarVisibility(fileList, ScrollBarVisibility.Disabled);
         fileList.SelectionChanged += (_, _) =>
         {
@@ -136,37 +163,11 @@ internal sealed class PreviewWindow : Window
         expandSidebarGroup = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Children = { expandSidebarButton, ChromeControls.CreateSeparator() },
+            Children = { expandSidebarButton },
         };
         sidebar = BuildSidebar();
         Control previewArea = BuildPreviewArea();
-        TextBlock output = new()
-        {
-            Text = $"Output: {model.OutputDirectory}",
-            MaxWidth = OutputMaximumWidth,
-            Margin = new Thickness(0, ChromeStyle.SpacingSmall),
-            FontSize = ChromeStyle.FontSizeNormal,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        ChromeStyle.SetBrush(output, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
-        ToolTip.SetTip(output, model.OutputDirectory);
-        Border outputSeparator = ChromeControls.CreateSeparator();
-        foreach (Control segment in new Control[] { noDataContextSeparator, output, outputSeparator })
-        {
-            DockPanel.SetDock(segment, Dock.Right);
-        }
-
-        Border statusBar = new()
-        {
-            // The first segment with a right dock is at the right edge.
-            Child = new DockPanel
-            {
-                Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0),
-                Children = { noDataContextBadge, noDataContextSeparator, output, outputSeparator, status },
-            },
-            BorderThickness = new Thickness(0, 1, 0, 0),
-        };
-        ChromeStyle.SetBrush(statusBar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
+        Border statusBar = BuildStatusBar();
         DockPanel.SetDock(statusBar, Dock.Bottom);
 
         Grid body = new()
@@ -181,6 +182,11 @@ internal sealed class PreviewWindow : Window
 
         Content = new DockPanel { Children = { statusBar, body } };
         SetSidebarCollapsed(settings.IsSidebarCollapsed);
+
+        if (Application.Current is Application app)
+        {
+            app.ActualThemeVariantChanged += OnSystemThemeChanged;
+        }
 
         // The user can add files while the window is open.
         Activated += (_, _) => model.RefreshCatalog();
@@ -212,6 +218,11 @@ internal sealed class PreviewWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        if (Application.Current is Application app)
+        {
+            app.ActualThemeVariantChanged -= OnSystemThemeChanged;
+        }
+
         model.Dispose();
         base.OnClosed(e);
     }
@@ -236,18 +247,51 @@ internal sealed class PreviewWindow : Window
         return button;
     }
 
-    // The label of a group is an icon or a text in front of its controls. The margin is the space between two rows of groups.
-    private static StackPanel ToolbarGroup(Control label, params Control[] controls)
-    {
-        StackPanel group = new()
+    // The icon tells what the control changes. The margin is the space between two rows of groups.
+    private static StackPanel ToolbarGroup(ChromeIcon icon, string tip, Control control) =>
+        new()
         {
             Orientation = Orientation.Horizontal,
-            Spacing = ChromeStyle.SpacingMedium,
-            Margin = new Thickness(0, ChromeStyle.SpacingExtraSmall),
-            Children = { label },
+            Spacing = ChromeStyle.SpacingExtraSmall,
+            Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0),
+            Children = { ToolbarIcon(icon, tip), control },
         };
-        group.Children.AddRange(controls);
-        return group;
+
+    private static Control CreateRow(object? row)
+    {
+        if (row is FileListEntry entry)
+        {
+            return new FileRow(entry);
+        }
+
+        TextBlock folder = new()
+        {
+            Text = row as string,
+            FontSize = ChromeStyle.FontSizeNormal,
+            Margin = new Thickness(ChromeStyle.SpacingLarge, ChromeStyle.SpacingLarge, ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        ChromeStyle.SetBrush(folder, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
+        return folder;
+    }
+
+    // The entries have the order of their folders. The name of a folder comes before its first entry.
+    private static List<object> RowsOf(IReadOnlyList<FileListEntry> entries)
+    {
+        List<object> rows = [];
+        string folder = string.Empty;
+        foreach (FileListEntry entry in entries)
+        {
+            if (entry.Folder != folder)
+            {
+                folder = entry.Folder;
+                rows.Add(folder);
+            }
+
+            rows.Add(entry);
+        }
+
+        return rows;
     }
 
     private static PathIcon ToolbarIcon(ChromeIcon icon, string tip)
@@ -259,7 +303,37 @@ internal sealed class PreviewWindow : Window
         return label;
     }
 
-    private DockPanel BuildSidebar()
+    private Border BuildStatusBar()
+    {
+        TextBlock avalonia = new() { Text = $"Avalonia {AboutInfo.Read(typeof(AboutInfo).Assembly).AvaloniaVersion}" };
+        ChromeStyle.SetBrush(avalonia, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
+        ToolTip.SetTip(avalonia, $"Output: {model.OutputDirectory}");
+        foreach (Control right in new Control[] { avalonia, noDataContextBadge })
+        {
+            DockPanel.SetDock(right, Dock.Right);
+            right.Margin = new Thickness(ChromeStyle.SpacingLarge, 0, 0, 0);
+        }
+
+        foreach (Control text in new Control[] { status, location, avalonia })
+        {
+            text.VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        location.Margin = new Thickness(ChromeStyle.SpacingLarge, 0, 0, 0);
+        Border statusBar = new()
+        {
+            Height = ChromeControlStyles.ControlHeight,
+            Padding = new Thickness(ChromeStyle.SpacingLarge, 0),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Child = new DockPanel { Children = { avalonia, noDataContextBadge, status, location } },
+        };
+        ChromeControlStyles.Apply(statusBar);
+        _ = statusBar.SetValue(TextElement.FontSizeProperty, ChromeStyle.FontSizeNormal);
+        ChromeStyle.SetBrush(statusBar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
+        return statusBar;
+    }
+
+    private Border BuildSidebar()
     {
         TextBlock projectName = new()
         {
@@ -277,63 +351,86 @@ internal sealed class PreviewWindow : Window
         DockPanel.SetDock(buttons, Dock.Right);
         DockPanel header = new()
         {
-            Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall, ChromeStyle.SpacingSmall, 0),
+            Height = BarHeight,
+            Margin = new Thickness(ChromeStyle.SpacingLarge, 0, ChromeStyle.SpacingSmall, 0),
             Children = { buttons, projectName },
         };
 
-        DockPanel sidebar = new();
         DockPanel.SetDock(header, Dock.Top);
         DockPanel.SetDock(filter, Dock.Top);
-        sidebar.Children.Add(header);
-        sidebar.Children.Add(filter);
-        sidebar.Children.Add(fileList);
-        return sidebar;
+        Border border = new()
+        {
+            Child = new DockPanel { Children = { header, filter, fileList } },
+            BorderThickness = new Thickness(0, 0, 1, 0),
+        };
+        ChromeControlStyles.Apply(border);
+        ChromeStyle.SetBrush(border, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
+        return border;
     }
 
     private DockPanel BuildPreviewArea()
     {
-        Grid preview = new();
-        preview.Children.Add(stage);
-        preview.Children.Add(errorPanel);
-
         Button aboutButton = ChromeControls.CreateIconButton(ChromeIcon.About, "About AxView");
         aboutButton.Click += async (_, _) => await new AboutDialog(AboutInfo.Read(typeof(AboutInfo).Assembly)).ShowDialog(this);
-        DockPanel.SetDock(aboutButton, Dock.Right);
-        DockPanel.SetDock(stayOnTopButton, Dock.Right);
+        Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
+        themeButton.Click += (_, _) => ShowWindowTheme(ActualThemeVariant == ThemeVariant.Dark ? PreviewTheme.Light : PreviewTheme.Dark);
+        StackPanel windowButtons = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ChromeStyle.SpacingExtraSmall,
+            VerticalAlignment = VerticalAlignment.Top,
+            Children = { stayOnTopButton, themeButton, aboutButton },
+        };
+        DockPanel.SetDock(windowButtons, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
+        expandSidebarGroup.VerticalAlignment = VerticalAlignment.Top;
 
-        TextBlock dataContextLabel = new() { Text = "DataContext", VerticalAlignment = VerticalAlignment.Center };
-        ChromeStyle.SetBrush(dataContextLabel, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         Border toolbar = new()
         {
+            MinHeight = BarHeight,
+            Padding = new Thickness(ChromeStyle.SpacingMedium, (BarHeight - ChromeControlStyles.ControlHeight - 1) / 2),
             Child = new DockPanel
             {
-                Margin = new Thickness(ChromeStyle.SpacingMedium, ChromeStyle.SpacingExtraSmall),
                 Children =
                 {
-                    aboutButton,
-                    stayOnTopButton,
+                    windowButtons,
                     expandSidebarGroup,
 
-                    // In a narrow window, a group goes to the next row. It does not go under the About button.
+                    // In a narrow window, a group goes to the next row. It does not go under the buttons.
                     new WrapPanel
                     {
                         Children =
                         {
-                            ToolbarGroup(ToolbarIcon(ChromeIcon.Theme, "Preview theme"), themeSwitch),
-                            ChromeControls.CreateSeparator(),
-                            ToolbarGroup(ToolbarIcon(ChromeIcon.Size, "Preview size"), sizeSwitch, zoomSwitch),
-                            ChromeControls.CreateSeparator(),
-                            ToolbarGroup(dataContextLabel, viewModelSwitch),
+                            ToolbarGroup(ChromeIcon.Theme, "Preview theme", themeSwitch),
+                            ToolbarGroup(ChromeIcon.Size, "Preview size", sizeSwitch),
+                            ToolbarGroup(ChromeIcon.Search, "Preview zoom", zoomSwitch),
+                            ToolbarGroup(ChromeIcon.Data, "DataContext", viewModelSwitch),
                         },
                     },
                 },
             },
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
+        ChromeControlStyles.Apply(toolbar);
         ChromeStyle.SetBrush(toolbar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
         DockPanel.SetDock(toolbar, Dock.Top);
-        return new DockPanel { Children = { toolbar, preview } };
+        DockPanel.SetDock(errorPanel, Dock.Bottom);
+        return new DockPanel { Children = { toolbar, errorPanel, stage } };
+    }
+
+    private void OnSystemThemeChanged(object? sender, EventArgs e) => ShowWindowTheme(windowTheme);
+
+    // Without a theme of its own, the window follows the system. The preview then needs no other variant.
+    private void ShowWindowTheme(PreviewTheme theme)
+    {
+        windowTheme = theme;
+        RequestedThemeVariant = theme switch
+        {
+            PreviewTheme.Light => ThemeVariant.Light,
+            PreviewTheme.Dark => ThemeVariant.Dark,
+            _ => null,
+        };
+        systemTheme.RequestedThemeVariant = theme == PreviewTheme.Default ? ThemeVariant.Default : Application.Current?.ActualThemeVariant;
     }
 
     // The model saves the settings. The window gives its placement and the state of its controls.
@@ -346,6 +443,7 @@ internal sealed class PreviewWindow : Window
                 Theme = themeSwitch.SelectedItem is PreviewTheme theme ? theme : PreviewTheme.Default,
                 Size = sizeSwitch.Size,
                 Zoom = zoomSwitch.Percent,
+                WindowTheme = windowTheme,
                 IsStayOnTop = Topmost,
                 IsSidebarCollapsed = isSidebarCollapsed,
             };
@@ -421,17 +519,20 @@ internal sealed class PreviewWindow : Window
     private void ShowModel()
     {
         Title = model.Title;
-        if (!ReferenceEquals(fileList.ItemsSource, model.Entries))
+        if (!ReferenceEquals(shownEntries, model.Entries))
         {
-            fileList.ItemsSource = model.Entries;
+            shownEntries = model.Entries;
+            fileList.ItemsSource = RowsOf(shownEntries);
         }
 
         fileList.SelectedItem = model.SelectedEntry;
         scope.Content = model.Content;
         noDataContextBadge.IsVisible = model.IsDataContextMissing;
-        noDataContextSeparator.IsVisible = model.IsDataContextMissing;
         errorPanel.Show(model.Error, model.IsLastGoodRenderShown);
+        host.Opacity = model.IsLastGoodRenderShown ? LastGoodRenderOpacity : 1;
         status.Text = model.Status;
+        ChromeStyle.SetBrush(status, TextBlock.ForegroundProperty, model.Error is null ? ChromeStyle.TextBrushKey : ChromeStyle.ErrorBrushKey);
+        location.Text = model.Location;
         viewModelSwitch.IsEnabled = model.CanSelectViewModel;
         viewModelSwitch.SelectedTypeName = model.ViewModelName;
     }

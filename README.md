@@ -120,12 +120,14 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 
 ### Preview window
 
-- The list at the left shows the AXAML files of the project. A click shows the file in the same window.
+- The list at the left shows the AXAML files of the project in folder groups. A click shows the file in the same window. A file that did not load has the mark "Error".
 - After a save, the preview keeps the selected tab and the scroll position. After a build of the app, it starts at the first tab.
 - **Open...** opens a file of any project. A file of another project starts the host again.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
 - The pin button keeps the window above the other windows.
-- The status bar shows the render time, the file, and the app output.
+- The sun button selects a light or a dark AxView window. The preview does not change.
+- An error shows below the preview, with a button that copies it. The last good view stays visible, but pale.
+- The status bar shows the render time, the file, and the Avalonia version. The tooltip of the version shows the folder of the app output.
 
 ![The preview size changes from Fit to Phone, Tablet, Desktop, and a custom width and height. The view changes its layout at each width.](docs/images/sizes.gif)
 
@@ -365,6 +367,7 @@ Each value is optional:
   "Theme": "Dark",
   "Size": { "Preset": "Custom", "Width": 500, "Height": 300 },
   "Zoom": 150,
+  "WindowTheme": "Dark",
   "ViewModels": { "/src/Ui/Views/Main.axaml": "Ui.ViewModels.MainViewModel" },
   "IsSidebarCollapsed": true,
   "IsStayOnTop": true,
@@ -380,6 +383,7 @@ Each value is optional:
 | `Theme` | The theme variant: `Default`, `Light`, or `Dark`. |
 | `Size` | The preview size: `Fit`, `Phone`, `Tablet`, `Desktop`, or `Custom` with a width and a height. |
 | `Zoom` | The preview zoom in percent. AxView uses the nearest zoom of its list. The default is 100. |
+| `WindowTheme` | The theme variant of the AxView window: `Default`, `Light`, or `Dark`. `Default` follows the system. |
 | `ViewModels` | The ViewModel type that you selected for each file. |
 | `IsSidebarCollapsed` | `true` when you collapsed the sidebar of the preview window. |
 | `IsStayOnTop` | `true` when the preview window stays above the other windows. |

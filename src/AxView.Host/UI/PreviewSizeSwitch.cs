@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
+using AxView.Chrome;
 using AxView.Protocol;
 
 namespace AxView.Host.UI;
@@ -20,7 +21,7 @@ internal sealed class PreviewSizeSwitch : StackPanel
     {
         this.target = target;
         Orientation = Orientation.Horizontal;
-        Spacing = 4;
+        Spacing = ChromeStyle.SpacingSmall;
 
         presets = new ComboBox { ItemsSource = Enum.GetValues<PreviewSizePreset>(), SelectedItem = PreviewSizePreset.Fit };
         presets.SelectionChanged += (_, _) => OnPresetSelected();
@@ -61,7 +62,8 @@ internal sealed class PreviewSizeSwitch : StackPanel
     {
         NumericUpDown box = new()
         {
-            Width = 64,
+            Width = 48,
+            MinWidth = 0,
             ShowButtonSpinner = false,
             Minimum = (decimal)PreviewSize.MinimumSide,
             Maximum = (decimal)PreviewSize.MaximumSide,

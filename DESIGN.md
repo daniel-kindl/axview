@@ -4,23 +4,36 @@ colors:
   brand-cyan: "#4CC9F0"
   brand-white: "#FFFFFF"
   light:
+    window: "#F7F7F8"
+    text: "#1B1C20"
+    field: "#FFFFFF"
+    hover: "#E9EAED"
+    selected-row: "#D8E6F8"
     accent: "#1D5FBF"
-    border: "#D6D6D6"
-    muted-text: "#616161"
+    border: "#D3D5DA"
+    muted-text: "#5C606B"
     warning: "#9D5D00"
-    error: "#C42B1C"
-    stage: "#E8E8E8"
+    error: "#A92A17"
+    error-panel: "#FCE6E2"
+    stage: "#E9EAED"
     card: "#FFFFFF"
   dark:
     accent: "#7CC4FF"
-    border: "#404040"
-    muted-text: "#A6A6A6"
-    warning: "#C77700"
-    error: "#E0493E"
-    stage: "#141414"
-    card: "#2B2B2B"
+    window: "#1E1F23"
+    text: "#E8E9EC"
+    field: "#141519"
+    hover: "#2B2D33"
+    selected-row: "#1B3F66"
+    border: "#36383F"
+    muted-text: "#A6A9B2"
+    warning: "#A86500"
+    error: "#FF9A8A"
+    error-panel: "#3A1F1D"
+    stage: "#141519"
+    card: "#2B2D33"
 spacing: { extra-small: 2px, small: 4px, medium: 8px, large: 12px, extra-large: 24px }
-font-size: { small: 11px, normal: 12px, heading: 18px, title: 28px }
+font-size: { small: 11px, normal: 12px, body: 13px, heading: 18px, title: 28px }
+size: { control: 28px }
 radius: { card: 4px, pill: 9px }
 ---
 
@@ -43,8 +56,17 @@ The brand colors are only for the app icon and the marks. They do not follow the
 The chrome uses the light and the dark colors of `src/Chrome/ChromeStyle.cs`.
 The accent marks the selection. The chrome stays neutral, so that it does not compete with the preview.
 
+## Preview window
+
+- The file list is at the left, the toolbar at the top, the errors below the preview, and the status bar at the bottom.
+- The files are in groups, one for each folder. A row has one line.
+- Controls are flat and `size.control` high. An icon in front of a list says what the list selects.
+- The window has its own light or dark variant. The preview does not follow it.
+
 ## Decision log
 
+- 2026-12-28, approved: the refined layout of version 1.3.0: files in folder groups, a flat toolbar with icons, the errors below the preview, and one-line rows.
+- 2026-12-28, rejected: three panes, a caption below the preview, a contact sheet, and a proof sheet.
 - 2026-12-28, approved: the cut axis monogram: symmetric, flat ends, no crossbar, and a gap around the second stroke.
 - 2026-12-23, approved: the axis monogram, with ink, cyan, and a blue accent. Its first drawing, with round ends and a crossbar, is superseded.
 - 2026-12-23, rejected: the bracket eye (`< >` with a pupil), in plum and coral.
