@@ -26,8 +26,9 @@ internal static class ChromeShots
     /// <param name="createWindow">Creates the window. The theme must exist before the window, so the controls get their templates.</param>
     /// <param name="name">The shot name, the first part of the file name.</param>
     /// <param name="look">The chrome theme and the theme variant.</param>
+    /// <param name="prepare">Changes the shown window before the PNG, or null.</param>
     /// <returns>The PNG and the client size of the window.</returns>
-    public static ChromeShot Save(Func<Window> createWindow, string name, ChromeLook look)
+    public static ChromeShot Save(Func<Window> createWindow, string name, ChromeLook look, Action<Window>? prepare = null)
     {
         Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
         bool isSimple = look is ChromeLook.SimpleLight or ChromeLook.SimpleDark;
@@ -39,6 +40,7 @@ internal static class ChromeShots
             Window window = createWindow();
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            prepare?.Invoke(window);
             string png = Path.Combine(Folder, $"{name}-{look}.png");
             Capture(window, png);
             Size clientSize = window.ClientSize;

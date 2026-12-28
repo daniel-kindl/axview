@@ -19,7 +19,7 @@ One run of the launcher for the user. A session can start more than one host, on
 _Avoid_: run, loop
 
 **Host protocol**:
-The contract between the launcher and the host: the host options, the exit reasons, and the hand-off.
+The contract between the launcher and the host: the host options, the exit reasons, the hand-off, and the messages between the two.
 _Avoid_: arguments, command line
 
 **Exit reason**:
@@ -27,7 +27,7 @@ The cause that a host or a launcher gives when it stops, as a named exit code.
 _Avoid_: exit code, status, return value
 
 **Hand-off**:
-The exit reason and the next file that a stopped host gives to the launcher. A project preview gives it when the host must stop.
+The exit reason and the next file that a host gives to the launcher when another host must take its place. The window of the old host stays open until the window of the next host shows.
 _Avoid_: switch file, message, stop request
 
 ## Target

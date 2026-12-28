@@ -10,4 +10,9 @@ internal interface IHostProcess
     /// <returns>The exit code of the host. See <see cref="ExitReason"/>.</returns>
     /// <exception cref="PreviewSetupException">The host cannot start.</exception>
     Task<int> RunAsync(PreviewTarget target, HostOptions options);
+
+    /// <summary>Closes the window that is still open after <see cref="RunAsync"/>. A host process without such a window does nothing.</summary>
+    void CloseWindow()
+    {
+    }
 }
