@@ -250,6 +250,9 @@ public sealed class PreviewWindowModelTests
             {code}(42,31): error CS1002: ; expected [{view.Path}/Ui.csproj::TargetFramework=net8.0]
             {code}(42,31): error CS1002: ; expected [{view.Path}/Ui.csproj::TargetFramework=net10.0]
             {other}(17,9): error CS0103: The name 'Tsk' does not exist [{view.Path}/Ui.csproj]
+            CSC : error CS0006: Metadata file 'Core.dll' could not be found [{view.Path}/Ui.csproj]
+            {Path.Combine(view.Path, "Ui.csproj")} : error NU1101: Unable to find package Core.
+            EXEC : error : The tool failed.
             """;
 
         using PreviewWindowModel model = Create(Options(view, file) with { SetupError = error });
@@ -257,10 +260,13 @@ public sealed class PreviewWindowModelTests
         string[] expected =
         [
             "; expected", $"{Path.Combine("Services", "Tasks.cs")}:42:31  CS1002", string.Empty,
-            "The name 'Tsk' does not exist", $"{other}:17:9  CS0103",
+            "The name 'Tsk' does not exist", $"{other}:17:9  CS0103", string.Empty,
+            "Metadata file 'Core.dll' could not be found", "CSC  CS0006", string.Empty,
+            "Unable to find package Core.", "Ui.csproj  NU1101", string.Empty,
+            "EXEC : error : The tool failed.",
         ];
         Assert.Equal(expected, model.Error?.Split(Environment.NewLine));
-        Assert.Equal("Build failed: 2 errors", model.Status);
+        Assert.Equal("Build failed: 5 errors", model.Status);
         Assert.True(model.IsLastGoodRenderShown);
         model.Reload();
         Assert.StartsWith("Rendered", model.Status, StringComparison.Ordinal);

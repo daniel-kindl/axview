@@ -27,7 +27,7 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
     private const string SdkFrameworkProperty = "BundledNETCoreAppTargetFrameworkVersion";
 
     /// <inheritdoc />
-    public async Task<ProjectFacts> ReadAsync(string projectPath)
+    public async Task<ProjectFacts> ReadAsync(string projectPath, CancellationToken cancellation)
     {
         string[] arguments =
         [
@@ -36,9 +36,9 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
             $"-getProperty:{SdkFrameworkProperty}",
         ];
 
-        string output = await RunAsync(projectPath, arguments, "restore");
+        string output = await RunAsync(projectPath, arguments, "restore", cancellation);
         ProjectFacts facts = Parse(projectPath, output, File.ReadAllText);
-        return facts with { ImportedFiles = await ReadImportsAsync(projectPath, facts.TargetFramework) };
+        return facts with { ImportedFiles = await ReadImportsAsync(projectPath, facts.TargetFramework, cancellation) };
     }
 
     /// <summary>Gives the files of a project that MSBuild wrote as one file with <c>-preprocess</c>.</summary>
@@ -113,7 +113,7 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
 
     // An evaluation takes about 0.6 s. Thus only a project with an import that AxView cannot follow gets one.
     // The restore ran before. Thus the search for the referenced projects can use its file.
-    private static async Task<IReadOnlyList<string>> ReadImportsAsync(string libraryProject, string framework)
+    private static async Task<IReadOnlyList<string>> ReadImportsAsync(string libraryProject, string framework, CancellationToken cancellation)
     {
         List<string> files = [];
         foreach (string project in ProjectReferences.FindProjects([libraryProject]).Prepend(libraryProject))
@@ -122,14 +122,16 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
             {
                 // Without a framework, MSBuild skips the imports of one framework in a project with more than one.
                 string[] selected = project == libraryProject ? [$"-p:TargetFramework={framework}"] : [];
-                files.AddRange(ParseImports(project, await RunAsync(project, ["msbuild", project, "-nologo", "-preprocess", .. selected], "evaluation")));
+                string text = await RunAsync(project, ["msbuild", project, "-nologo", "-preprocess", .. selected], "evaluation", cancellation);
+                files.AddRange(ParseImports(project, text));
             }
         }
 
         return [.. files.Distinct(FilePaths.Comparer)];
     }
 
-    private static async Task<string> RunAsync(string projectPath, IEnumerable<string> arguments, string step)
+    private static async Task<string> RunAsync(
+        string projectPath, IEnumerable<string> arguments, string step, CancellationToken cancellation)
     {
         // The folder of the project selects its global.json and its NuGet config.
         ProcessStartInfo info = new(DotnetHost.Path(), arguments)
@@ -145,9 +147,19 @@ internal sealed class DotnetProjectFactsReader : IProjectFactsReader
 
         // The command must not read the standard input of AxView. "axview --mcp" uses it for its protocol.
         process.StandardInput.Close();
-        Task<string> error = process.StandardError.ReadToEndAsync();
-        string output = await process.StandardOutput.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        string output;
+        try
+        {
+            output = await process.StandardOutput.ReadToEndAsync(cancellation);
+            await process.WaitForExitAsync(cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new PreviewSetupException($"The {step} of '{projectPath}' was canceled.");
+        }
+
         return process.ExitCode == 0
             ? output
             : throw new PreviewSetupException($"The {step} of '{projectPath}' failed.{Environment.NewLine}{output}{await error}".TrimEnd());

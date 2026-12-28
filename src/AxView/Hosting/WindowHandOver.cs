@@ -26,6 +26,9 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
     public TimeSpan CloseLimit { get; init; } = defaultCloseLimit;
 
     /// <inheritdoc />
+    public CancellationToken Closed => waiting is RunningHost host ? host.Closed : buildDisplay.Closed;
+
+    /// <inheritdoc />
     /// <remarks>The task ends when the host exits, or when it hands off and keeps its window open.</remarks>
     public async Task<int> RunAsync(PreviewTarget target, HostOptions options)
     {
@@ -57,8 +60,10 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
             return 0;
         }
 
+        // The user can close the window of the first build at any time. Without that window, a first host that hangs would stay out of sight.
+        TimeSpan showLimit = waiting is null ? Timeout.InfiniteTimeSpan : ShowLimit;
         RunningHost next = new((name, stop) => createHost(stop).RunAsync(target, options with { ChannelName = name }));
-        _ = await Task.WhenAny(next.Shown, next.Exit, Task.Delay(ShowLimit, buildDisplay.Closed));
+        _ = await Task.WhenAny(next.Shown, next.Exit, Task.Delay(showLimit, buildDisplay.Closed));
         if (buildDisplay.Closed.IsCancellationRequested)
         {
             // The user closed the window of the first build. The preview must not open after that.

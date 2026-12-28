@@ -183,6 +183,39 @@ public sealed class WindowHandOverTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenTheFirstWindowDoesNotReport_KeepsTheBuildWindowAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        FakeBuildDisplay display = new();
+        WindowHandOver handOver = new(hosts.Create, display) { ShowLimit = TimeSpan.FromMilliseconds(50) };
+
+        Task<int> run = handOver.RunAsync(target, options);
+        FakeWindowHost first = await hosts.NextAsync();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        bool isClosedTooEarly = display.IsClosed;
+        first.Exit.SetResult(0);
+        _ = await run.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+
+        Assert.False(isClosedTooEarly);
+        Assert.True(display.IsClosed);
+    }
+
+    [Fact]
+    public async Task Closed_WhenTheUserClosesTheWindowBeforeTheNextHost_IsCanceledAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+        CancellationToken closed = handOver.Closed;
+        bool isClosedTooEarly = closed.IsCancellationRequested;
+
+        first.Exit.SetResult(0);
+
+        Assert.False(isClosedTooEarly);
+        await CanceledAsync(closed);
+    }
+
+    [Fact]
     public async Task CloseWindow_WhenTheHostDoesNotExit_StopsItsProcessAsync()
     {
         using FakeWindowHosts hosts = new();

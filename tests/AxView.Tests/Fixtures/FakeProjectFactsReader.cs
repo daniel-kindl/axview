@@ -19,7 +19,7 @@ internal sealed class FakeProjectFactsReader(string? error = null) : IProjectFac
     public IReadOnlyList<string> ImportedFiles { get; set; } = [];
 
     /// <inheritdoc />
-    public Task<ProjectFacts> ReadAsync(string projectPath)
+    public Task<ProjectFacts> ReadAsync(string projectPath, CancellationToken cancellation)
     {
         reads.Add(projectPath);
         return error is null

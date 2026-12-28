@@ -142,7 +142,7 @@ public sealed class ShellAppsTests
             started.SetResult();
             await finished.Task;
             _ = WriteOutput(dir, output);
-        });
+        }, TestContext.Current.CancellationToken);
         await started.Task;
 
         bool isBuiltAgain = false;
@@ -150,7 +150,7 @@ public sealed class ShellAppsTests
         {
             isBuiltAgain = true;
             return Task.CompletedTask;
-        });
+        }, TestContext.Current.CancellationToken);
         bool isWaiting = !second.IsCompleted;
         finished.SetResult();
 
@@ -158,6 +158,32 @@ public sealed class ShellAppsTests
         Assert.True(isWaiting);
         Assert.False(isBuiltAgain);
         Assert.Contains("waits", log.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OpenAsync_CanceledWhileAnotherSessionBuilds_StopsTheWaitAsync()
+    {
+        using TempDir dir = new();
+        string library = WriteRepository(dir);
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        FakeProjectFactsReader facts = new();
+        Task<AppOutput> first = Shells(dir, facts, TextWriter.Null).OpenAsync(library, mustBuild: false, _ =>
+        {
+            started.SetResult();
+            return finished.Task;
+        }, TestContext.Current.CancellationToken);
+        await started.Task;
+        using CancellationTokenSource closed = new();
+        Task<AppOutput> second = Shells(dir, facts, TextWriter.Null).OpenAsync(library, mustBuild: false, _ => Task.CompletedTask, closed.Token);
+
+        await closed.CancelAsync();
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => second.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
+        finished.SetResult();
+        _ = await first;
+
+        Assert.Contains("canceled", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -280,7 +306,7 @@ public sealed class ShellAppsTests
         {
             build?.Invoke(output);
             return Task.CompletedTask;
-        });
+        }, TestContext.Current.CancellationToken);
 
     private static ShellApps Shells(TempDir dir, FakeProjectFactsReader facts, TextWriter log) =>
         new(Path.Combine(dir.Path, "shell"), facts, log);

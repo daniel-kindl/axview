@@ -51,18 +51,19 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
     /// <param name="libraryProject">The project of the library.</param>
     /// <param name="mustBuild">True to build also a shell app that is newer than the project files.</param>
     /// <param name="build">Builds the project of an output.</param>
+    /// <param name="cancellation">Stops the work before the build. The build has its own token.</param>
     /// <exception cref="PreviewSetupException">No desktop app can use the library, or the build failed.</exception>
-    public async Task<AppOutput> OpenAsync(string libraryProject, bool mustBuild, Func<AppOutput, Task> build)
+    public async Task<AppOutput> OpenAsync(string libraryProject, bool mustBuild, Func<AppOutput, Task> build, CancellationToken cancellation)
     {
         string fullProject = Path.GetFullPath(libraryProject);
         string directory = Path.Combine(root, FolderNameOf(fullProject));
         try
         {
             _ = Directory.CreateDirectory(directory);
-            using FileStream shellLock = await LockAsync(directory);
+            using FileStream shellLock = await LockAsync(directory, cancellation);
             string appText = AppText(AppStyleSources.Find(fullProject));
             AppOutput? current = FindCurrent(directory, fullProject, appText);
-            AppOutput output = current ?? await WriteAsync(directory, fullProject, appText);
+            AppOutput output = current ?? await WriteAsync(directory, fullProject, appText, cancellation);
             if (mustBuild || (current is null))
             {
                 await build(output);
@@ -79,21 +80,27 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
     /// <summary>Builds a shell app that <see cref="OpenAsync"/> gave. Waits while another AxView builds it.</summary>
     /// <param name="output">The output of the shell app.</param>
     /// <param name="build">Builds the project of an output.</param>
+    /// <param name="cancellation">Stops the wait before the build. The build has its own token.</param>
     /// <exception cref="PreviewSetupException">The build failed.</exception>
-    public async Task BuildAsync(AppOutput output, Func<AppOutput, Task> build)
+    public async Task BuildAsync(AppOutput output, Func<AppOutput, Task> build, CancellationToken cancellation)
     {
-        using FileStream shellLock = await LockAsync(Path.GetDirectoryName(ProjectFinder.FindAppProject(output))!);
+        using FileStream shellLock = await LockAsync(Path.GetDirectoryName(ProjectFinder.FindAppProject(output))!, cancellation);
         await build(output);
     }
 
     // The operating system releases the lock when a process stops, also after a crash.
-    private async Task<FileStream> LockAsync(string directory)
+    private async Task<FileStream> LockAsync(string directory, CancellationToken cancellation)
     {
         string file = Path.Combine(directory, LockFileName);
         Stopwatch wait = Stopwatch.StartNew();
         bool isLogged = false;
         while (true)
         {
+            if (cancellation.IsCancellationRequested)
+            {
+                throw new PreviewSetupException($"The preparation of the shell app in '{directory}' was canceled.");
+            }
+
             try
             {
                 return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -112,20 +119,23 @@ internal sealed class ShellApps(string root, IProjectFactsReader facts, TextWrit
                 isLogged = true;
             }
 
-            await Task.Delay(lockRetryDelay);
+            // The next pass sees a cancellation.
+            await Task.Delay(lockRetryDelay, CancellationToken.None);
         }
     }
 
-    private async Task<AppOutput> WriteAsync(string directory, string libraryProject, string appText)
+    private async Task<AppOutput> WriteAsync(string directory, string libraryProject, string appText, CancellationToken cancellation)
     {
         // A change of a project file during the restore must make the shell app again. Thus the project gets the time before the restore.
         DateTime start = DateTime.UtcNow;
-        ProjectFacts project = await facts.ReadAsync(libraryProject);
+        ProjectFacts project = await facts.ReadAsync(libraryProject, cancellation);
+
+        // The files belong together. Thus a cancellation does not stop the write.
         string shellProject = Path.Combine(directory, ProjectFileName);
-        await File.WriteAllTextAsync(Path.Combine(directory, AppFileName), appText);
-        await File.WriteAllLinesAsync(Path.Combine(directory, ImportsFileName), project.ImportedFiles);
+        await File.WriteAllTextAsync(Path.Combine(directory, AppFileName), appText, CancellationToken.None);
+        await File.WriteAllLinesAsync(Path.Combine(directory, ImportsFileName), project.ImportedFiles, CancellationToken.None);
         CopySdkFile(libraryProject, directory);
-        await File.WriteAllTextAsync(shellProject, ProjectText(libraryProject, project));
+        await File.WriteAllTextAsync(shellProject, ProjectText(libraryProject, project), CancellationToken.None);
         File.SetLastWriteTimeUtc(shellProject, start);
 
         // The builder finds the project in a folder above the output. Thus the folder of the output must exist.

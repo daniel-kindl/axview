@@ -7,6 +7,8 @@ namespace AxView.Host.Rendering;
 /// <param name="Text">Two lines for each error, for example <c>; expected</c> and <c>TaskService.cs:42:31  CS1002</c>.</param>
 internal sealed partial record BuildErrors(int Count, string Text)
 {
+    private const string ErrorMarker = ": error ";
+
     /// <summary>Finds the errors in the text of a failed build.</summary>
     /// <param name="message">The text. MSBuild writes an error as <c>/src/Main.cs(3,1): error CS1002: ; expected [/src/Ui.csproj]</c>.</param>
     /// <param name="projectDirectory">The folder of the project. A file in it shows with its path from this folder.</param>
@@ -14,21 +16,29 @@ internal sealed partial record BuildErrors(int Count, string Text)
     public static BuildErrors? Find(string message, string projectDirectory)
     {
         // A project with two target frameworks gives each error two times.
-        string[] errors = [.. ErrorLine().Matches(message).Select(match => Shorten(match, projectDirectory)).Distinct(StringComparer.Ordinal)];
+        string[] errors = [.. message.Split('\n')
+            .Where(line => line.Contains(ErrorMarker, StringComparison.Ordinal))
+            .Select(line => Shorten(line.Trim(), projectDirectory))
+            .Distinct(StringComparer.Ordinal)];
         return errors.Length == 0 ? null : new BuildErrors(errors.Length, string.Join(Environment.NewLine + Environment.NewLine, errors));
     }
 
-    private static string Shorten(Match match, string projectDirectory)
+    // The compiler and NuGet also write errors without a line: "CSC : error CS0006: ..." and "/src/Ui.csproj : error NU1101: ...".
+    private static string Shorten(string line, string projectDirectory)
     {
-        string file = match.Groups["file"].Value;
-        string relative = Path.GetRelativePath(projectDirectory, file);
-        string shown = relative.StartsWith("..", StringComparison.Ordinal) ? file : relative;
-        string place = $"{shown}:{match.Groups["line"].Value}:{match.Groups["column"].Value}  {match.Groups["code"].Value}";
-        return match.Groups["text"].Value.Trim() + Environment.NewLine + place;
+        Match match = ErrorLine().Match(line);
+        if (!match.Success)
+        {
+            return line;
+        }
+
+        string origin = match.Groups["origin"].Value;
+        string relative = Path.IsPathRooted(origin) ? Path.GetRelativePath(projectDirectory, origin) : origin;
+        string shown = relative.StartsWith("..", StringComparison.Ordinal) ? origin : relative;
+        string[] numbers = [.. new[] { match.Groups["line"], match.Groups["column"] }.Where(group => group.Success).Select(group => group.Value)];
+        return $"{match.Groups["text"].Value}{Environment.NewLine}{string.Join(':', numbers.Prepend(shown))}  {match.Groups["code"].Value}";
     }
 
-    [GeneratedRegex(
-        @"^\s*(?<file>[^\r\n]+?)\((?<line>\d+),(?<column>\d+)(?:,\d+,\d+)?\): error (?<code>\w+): (?<text>[^\r\n]*?)(?: \[[^\]\r\n]+\])?\r?$",
-        RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(?<origin>.+?)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:,\d+,\d+)?\))? ?: error (?<code>\w+): (?<text>.*?)(?: \[[^\]]+\])?$")]
     private static partial Regex ErrorLine();
 }
