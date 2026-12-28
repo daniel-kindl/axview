@@ -47,6 +47,7 @@ namespace AxView.Host.UI;
 /// A skipped file has no PNG, and does not make the run fail. See <see cref="SnapshotSkip"/>.
 /// </para>
 /// <see cref="HostMode.Snapshot"/> also saves the visual tree of the view with <see cref="VisualTreeDump"/>, if the options have a tree path.
+/// With <see cref="HostOptions.State"/>, one element of the view gets a state first. A view without that element gives an error and no PNG.
 /// With <see cref="HostOptions.Variants"/>, it does all of this one time for each variant. See <see cref="HostOptions.For"/>.
 /// A failed load gives no tree file. If the options have a report path, it also saves a <see cref="SnapshotReport"/>.
 /// Each PNG has the size, the theme, and the culture of the options, if they are set. The control gallery ignores the size.
@@ -426,6 +427,18 @@ internal sealed class SnapshotRunner(ProjectSet projects, DesignServices service
             Prepare(window, png, options);
             window.Show();
             await SettleAsync([window]);
+            if (options.State is StateRequest state && window.View is Control shown)
+            {
+                if (ElementSearch.Find(shown, state.Element) is not Control element)
+                {
+                    return ElementSearch.DescribeMissing(shown, state.Element);
+                }
+
+                // A style can start an animation for the state. Thus wait again.
+                ControlGallery.ApplyState(element, Enum.Parse<GalleryState>(state.State.ToString()));
+                await SettleAsync([window]);
+            }
+
             SaveAndCheck(window, png, options);
             if (treePath is not null && window.View is Control view)
             {

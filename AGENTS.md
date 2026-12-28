@@ -39,6 +39,7 @@ AxView renders one Avalonia AXAML file of any project.
 It loads the file again when you save the file.
 
 - `src/AxView` is the launcher. The command name is `axview`.
+- `src/AxView/Mcp` is the MCP server of `axview --mcp`. Its tool names, parameters and results are a public API. Only the protocol can write to its standard output.
 - `src/AxView.Host` is the host for Avalonia 11. The launcher starts it with `dotnet exec`.
 - `src/AxView.Host12` compiles the same host sources for Avalonia 12.
 - The launcher and the host both include the source files in `src/Protocol` (the host protocol, without Avalonia) and `src/Chrome` (the controls, icons and colors of the AxView windows). [ADR 0001](docs/adr/0001-host-protocol-as-linked-source.md) records that choice.
@@ -91,7 +92,7 @@ The times are from a 15 GB Linux machine. The tests need no display. The exercis
 - Build: `dotnet restore --locked-mode`, then `dotnet build` (about 25 s, about 5 s for a small change). The analyzers run in the build, and a warning is an error.
 - Run: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml>`. Ready when the standard output has `axview: rendered <path in the project>`. Each good save writes that line again. A file that does not load writes `axview: error: <text>` to the standard error instead. Stop: close the window, or press Ctrl+C. If you stop only the launcher process, the host process stays.
 - Exercise: `dotnet src/AxView/bin/Debug/net10.0/axview.dll <file.axaml> --snapshot <file.png>` (about 2 s). The exit code is 0 for a good render. `<file.axaml>` is a view of `samples/App`, `samples/Library` or another repository. Build that app first. When its code is newer than its output, AxView builds it, and the snapshot takes longer. If that build fails, there is no snapshot, and the exit code is 4.
-- Exercise the samples: `samples/exercise.sh` (about 25 s, after `dotnet build`). It checks the exit codes and the files of the snapshot commands on `samples/App`, with Avalonia 12 and 11, and on `samples/Library`, a library without an app. The PNGs are in `artifacts/exercise`. `AxView.sln` and CI do not contain the samples: they need a display.
+- Exercise the samples: `samples/exercise.sh` (about 25 s, after `dotnet build`). It checks the exit codes and the files of the snapshot commands on `samples/App`, with Avalonia 12 and 11, and on `samples/Library`, a library without an app. It also runs an MCP session. The PNGs are in `artifacts/exercise`. `AxView.sln` and CI do not contain the samples: they need a display.
 - Exercise all views of a project: replace `--snapshot <file.png>` with `--snapshot-all <dir>` (up to 1 s for each view). `summary.txt` in the folder has one line for each file and one for the control gallery.
 - Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher&FullyQualifiedName!~PublishTests"` (about 12 s).
 - Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. The `Host` tests run on both host builds, except `PreviewWindowChromeTests` and `BuilderExtensionsTests`. The other tests run only in `tests/AxView.Tests`.
