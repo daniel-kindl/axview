@@ -7,6 +7,24 @@
     <RootNamespace>AxView</RootNamespace>
   </PropertyGroup>
 
+  <!-- "dotnet pack" writes a .NET tool. The other projects are not packable. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>axview</PackageId>
+    <ToolCommandName>axview</ToolCommandName>
+    <Authors>Daniel Kindl</Authors>
+    <Description>Live preview of one Avalonia AXAML file of any project, with a snapshot mode for scripts and CI.</Description>
+    <PackageTags>avalonia;axaml;xaml;preview;snapshot;dotnet-tool</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://daniel-kindl.github.io/axview/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/daniel-kindl/axview</RepositoryUrl>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="AxView.Tests" />
   </ItemGroup>
@@ -38,7 +56,8 @@
   </ItemGroup>
 
   <Target Name="CopyHost" AfterTargets="Build">
-    <MSBuild Projects="@(HostProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+    <!-- "dotnet pack" sets the target framework of the launcher for the whole build. The hosts have their own. -->
+    <MSBuild Projects="@(HostProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)" RemoveProperties="TargetFramework">
       <Output TaskParameter="TargetOutputs" ItemName="HostAssembly" />
     </MSBuild>
     <ItemGroup>
@@ -47,8 +66,21 @@
     <Copy SourceFiles="@(HostFile)" DestinationFiles="@(HostFile->'$(OutDir)%(HostFolder)\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="PublishHost" AfterTargets="Publish" DependsOnTargets="CopyHost">
-    <Copy SourceFiles="@(HostFile)" DestinationFiles="@(HostFile->'$(PublishDir)%(HostFolder)\%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  <!--
+    The Skia and HarfBuzz packages have debug symbols of their Windows libraries, more than 300 MB in total.
+    Remove them before the SDK writes the deps file. Windows does not start an app when a file of that list is missing.
+  -->
+  <Target Name="RemoveNativeSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- "dotnet publish" and the tool package both take their files from this list. -->
+  <Target Name="PublishHost" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="CopyHost">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(HostFile)" RelativePath="%(HostFile.HostFolder)\%(HostFile.Filename)%(HostFile.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
   </Target>
 
 </Project>

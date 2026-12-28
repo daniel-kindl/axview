@@ -50,7 +50,7 @@ jobs:
         run: dotnet build --no-restore
       - name: Test
         run: dotnet test --no-build
-      - name: Write the archives
+      - name: Write the archives and the tool package
         shell: pwsh
         run: ./pack.ps1 all
       - name: Write the release notes
@@ -73,7 +73,7 @@ jobs:
           if [[ "$TAG" == *-* ]]; then
             prerelease=(--prerelease)
           fi
-          gh release create "$TAG" artifacts/AxView_*.zip \
+          gh release create "$TAG" artifacts/AxView_*.zip artifacts/axview.*.nupkg \
             --verify-tag \
             --title "AxView ${TAG#v}" \
             --notes-file release-notes.md \

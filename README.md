@@ -39,12 +39,25 @@ The launcher is `src/AxView/bin/Debug/net10.0/axview.dll`.
 The build also writes the `axview` command (`axview.exe` on Windows) into the same folder.
 The build copies the two host builds into the `host` and `host12` folders next to it.
 
-To write the source and binary archives to `artifacts/`, run `./pack.ps1 all` (PowerShell 7).
+### Install as a .NET tool
+
+The package is not on NuGet yet. Write it, then install it from the folder:
+
+```sh
+pwsh ./pack.ps1 tool
+dotnet tool install --global axview --prerelease --source "$PWD/artifacts"
+```
+
+Then you can use the `axview` command in each folder. To install a newer build, run `dotnet tool update` with the same options.
+
+### Archives
+
+To write the source archive, the binary archive and the tool package to `artifacts/`, run `./pack.ps1 all` (PowerShell 7).
 The binary archive needs the .NET 10 runtime. It has the `axview` command for Linux, macOS and Windows.
 
 ## Quick start
 
-1. Add the launcher folder to `PATH`, for example on Linux or macOS:
+1. If you did not install the .NET tool, add the launcher folder to `PATH`, for example on Linux or macOS:
 
    ```sh
    export PATH="$PWD/src/AxView/bin/Debug/net10.0:$PATH"
@@ -342,7 +355,7 @@ The gallery cannot show a state that needs a real popup or real focus, for examp
 ## Settings
 
 AxView keeps its settings in `settings.json` next to `axview.dll`.
-When that folder is not writable, the file is in the local application data folder, in `AxView`.
+When that folder is not writable, or when you installed AxView as a .NET tool, the file is in the local application data folder, in `AxView`.
 Each value is optional:
 
 ```json
