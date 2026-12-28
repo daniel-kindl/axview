@@ -7,6 +7,9 @@ namespace AxView.Hosting;
 /// <summary>Runs a process until it ends, its time is over, or the caller stops it.</summary>
 internal static class ChildProcess
 {
+    // A program that the process started can keep the streams open after the end of the process.
+    private static readonly TimeSpan outputLimit = TimeSpan.FromSeconds(5);
+
     /// <summary>Runs a process.</summary>
     /// <param name="info">The start information. The method sets the redirection of the streams.</param>
     /// <param name="outputReceived">
@@ -26,7 +29,7 @@ internal static class ChildProcess
         info.RedirectStandardInput = isRedirected;
         info.RedirectStandardOutput = isRedirected;
         info.RedirectStandardError = isRedirected;
-        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start the preview host.");
+        using Process process = Process.Start(info) ?? throw new PreviewSetupException($"Cannot start '{info.FileName}'.");
         if (outputReceived is not null)
         {
             // The last call gives null.
@@ -45,19 +48,39 @@ internal static class ChildProcess
             process.BeginErrorReadLine();
         }
 
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.Exited += (_, _) => exited.TrySetResult();
+        process.EnableRaisingEvents = true;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         stop.CancelAfter(timeout);
         try
         {
-            await process.WaitForExitAsync(stop.Token);
-            return process.ExitCode;
+            await exited.Task.WaitAsync(stop.Token);
         }
         catch (OperationCanceledException)
         {
             process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync(CancellationToken.None);
+            await exited.Task;
+            await ReadRemainingOutputAsync(process);
             cancellation.ThrowIfCancellationRequested();
             throw new PreviewSetupException($"The preview host did not end in {timeout.TotalSeconds:0} seconds. The view can have an endless loop.");
+        }
+
+        await ReadRemainingOutputAsync(process);
+        return process.ExitCode;
+    }
+
+    private static async Task ReadRemainingOutputAsync(Process process)
+    {
+        using CancellationTokenSource stop = new(outputLimit);
+        try
+        {
+            // The process does not run any more. This call waits for the end of its streams.
+            await process.WaitForExitAsync(stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Another program holds the streams. The lines of the process are here.
         }
     }
 }

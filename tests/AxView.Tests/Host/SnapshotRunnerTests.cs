@@ -128,6 +128,27 @@ public sealed class SnapshotRunnerTests
         Assert.Contains(":pointerover", await File.ReadAllTextAsync(tree), StringComparison.Ordinal);
     }
 
+    [AvaloniaTheory]
+    [InlineData("TextBox")]
+    [InlineData("TextBlock")]
+    public async Task RunAsync_SnapshotWithAState_FindsAnElementByItsTextPropertyAsync(string type)
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/Text.axaml", $"""<StackPanel {AvaloniaXmlns}><{type} Text="Ada" /></StackPanel>""");
+        string tree = Path.Combine(dir.Path, "tree.json");
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = Path.Combine(dir.Path, "text.png"),
+            TreePath = tree,
+            State = new StateRequest(ElementState.PointerOver, "Ada"),
+        };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.Ok, reason);
+        Assert.Contains(":pointerover", await File.ReadAllTextAsync(tree), StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public async Task RunAsync_SnapshotWithAStateOfAnUnknownElement_GivesTheNamesOfTheViewAndNoPngAsync()
     {

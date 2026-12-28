@@ -75,6 +75,20 @@ public sealed class ChildProcessTests
         Assert.DoesNotContain(processes, IsRunning);
     }
 
+    [Fact]
+    public async Task RunAsync_AChildThatHoldsTheOutput_DoesNotDelayTheEndAsync()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The test needs a POSIX shell.");
+        ConcurrentQueue<string> lines = new();
+        ProcessStartInfo shell = new("sh", ["-c", "sleep 120 & echo $!"]);
+
+        int exitCode = await ChildProcess.RunAsync(shell, lines.Enqueue, limit, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exitCode);
+        using Process child = Process.GetProcessById(int.Parse(Assert.Single(lines), CultureInfo.InvariantCulture));
+        child.Kill();
+    }
+
     private static bool IsRunning(int processId)
     {
         try

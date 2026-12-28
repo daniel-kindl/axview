@@ -109,6 +109,18 @@ public sealed class McpModeTests
     private static IEnumerable<string> ParametersOf(McpClientTool tool) =>
         tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name);
 
+    // The tools build the app and run its code. A client can use a wrong hint to skip its question to the user.
+    [Fact]
+    public void CreateOptions_ToolsDoNotClaimToBeSafe() =>
+        Assert.All(
+            McpMode.CreateOptions(new FakeViewSnapshots(new ViewSnapshot(png, null, null, null))).ToolCollection!,
+            tool =>
+            {
+                Assert.NotEqual(false, tool.ProtocolTool.Annotations?.DestructiveHint);
+                Assert.NotEqual(false, tool.ProtocolTool.Annotations?.OpenWorldHint);
+                Assert.NotEqual(true, tool.ProtocolTool.Annotations?.ReadOnlyHint);
+            });
+
     private static Task<CallToolResult> CallAsync(IViewSnapshots snapshots, string tool, IReadOnlyDictionary<string, object?> arguments) =>
         AskAsync(snapshots, async client => await client.CallToolAsync(tool, arguments, cancellationToken: TestContext.Current.CancellationToken));
 

@@ -10,7 +10,7 @@ internal static class ElementSearch
 {
     private const int MaximumNames = 30;
 
-    /// <summary>Finds the first element with the name. Without one, finds the first control that has the text as its content or header.</summary>
+    /// <summary>Finds the first element with the name. Without one, finds the first control that shows the text.</summary>
     /// <param name="root">The view. It needs a layout, because the search also finds the elements of templates.</param>
     /// <param name="nameOrText">The <c>x:Name</c> or the text.</param>
     /// <returns>The element, or null when the view has none.</returns>
@@ -43,6 +43,8 @@ internal static class ElementSearch
             HeaderedContentControl { Header: string header } => header,
             HeaderedItemsControl { Header: string header } => header,
             ContentControl { Content: string content } => content,
+            TextBlock textBlock => textBlock.Text,
+            TextBox textBox => textBox.Text,
             _ => null,
         };
 }

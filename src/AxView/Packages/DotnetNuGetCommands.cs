@@ -84,29 +84,11 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
     /// <returns>The exit code.</returns>
     public static int Run(ProcessStartInfo info, TextWriter output)
     {
-        info.RedirectStandardInput = true;
-        info.RedirectStandardOutput = true;
-        info.RedirectStandardError = true;
         TextWriter lines = TextWriter.Synchronized(output);
 
-        // The last call gives null.
-        void Receive(object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data is string line)
-            {
-                lines.WriteLine(line);
-            }
-        }
-
-        using Process process = Process.Start(info)
-            ?? throw new PreviewSetupException($"Cannot start '{Path.GetFileName(info.FileName)} {string.Join(' ', info.ArgumentList)}'.");
-        process.StandardInput.Close();
-        process.OutputDataReceived += Receive;
-        process.ErrorDataReceived += Receive;
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        process.WaitForExit();
-        return process.ExitCode;
+        // The task runs on a worker thread, so that it does not wait for the UI thread.
+        Task<int> run = Task.Run(() => ChildProcess.RunAsync(info, lines.WriteLine, Timeout.InfiniteTimeSpan, CancellationToken.None));
+        return run.GetAwaiter().GetResult();
     }
 
     private static string RestoreRoot() =>

@@ -29,6 +29,7 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
     private const string StateHelp = "The state of that element: PointerOver, Pressed, Focused, Disabled, or Error. Use it with element.";
 
     /// <summary>Makes the tools.</summary>
+    /// <remarks>The tools give no hint that they are safe, because they build the app and run its code.</remarks>
     public McpServerPrimitiveCollection<McpServerTool> Create() =>
     [
         McpServerTool.Create(RenderAsync, new McpServerToolCreateOptions
@@ -39,8 +40,6 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
                 "Renders one Avalonia AXAML file as the app shows it. Gives a PNG and a JSON report with the load error and its line, " +
                 "the binding errors, and layout problems such as cut text, overlaps and low contrast. " +
                 "Builds the app first when its code changed. A change of the AXAML file needs no build.",
-            Destructive = false,
-            OpenWorld = false,
         }),
         McpServerTool.Create(GetVisualTreeAsync, new McpServerToolCreateOptions
         {
@@ -49,8 +48,6 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
             Description =
                 "Renders one Avalonia AXAML file and gives its visual tree as JSON: the type, name, classes, bounds, text and DataContext type " +
                 "of each element. The tree of a large view is long. Use render_view to look at the view.",
-            Destructive = false,
-            OpenWorld = false,
         }),
     ];
 
