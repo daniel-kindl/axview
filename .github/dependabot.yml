@@ -55,6 +55,10 @@ updates:
       prefix: chore
     schedule:
       interval: weekly
+    ignore:
+      # @astrojs/check and typescript-eslint do not support TypeScript 7 yet.
+      - dependency-name: "typescript"
+        versions: [">= 7.0.0"]
     groups:
       website:
         patterns:
