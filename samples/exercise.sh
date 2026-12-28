@@ -80,10 +80,11 @@ receive() {
   echo "${answer:0:2000}" > "$log"
   case "$answer" in '{"'*) ;; *) fail "$1: a line that is not JSON" ;; esac
 }
+mcp_host_runs() { pgrep -f "AxView.Host.dll .*axview-mcp-" > /dev/null; }
 stop_mcp() {
   eval "exec ${MCP[1]}>&-"
   timeout 20 tail --pid="$mcp_process" -f /dev/null || fail "$1: the server does not end"
-  if pgrep -f "AxView.Host.dll .*axview-mcp-" > /dev/null; then fail "$1: the host still runs"; fi
+  if mcp_host_runs; then fail "$1: the host still runs"; fi
 }
 render() { send '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"'"$1"'","arguments":{"file":"'"$2"'"'"$3"'}}}'; }
 
@@ -102,7 +103,11 @@ receive "an MCP picture of a missing file"
 grep -q '"isError":true' <<< "$answer" || fail "an MCP picture of a missing file: no error"
 echo "ok   an MCP session"
 render render_view "$app" ""
-sleep 1
+for ((i = 0; i < 600; i++)); do
+  if mcp_host_runs; then break; fi
+  sleep 0.1
+done
+mcp_host_runs || fail "an MCP session that ends in a render: the host did not start"
 stop_mcp "an MCP session that ends in a render"
 echo "ok   an MCP session that ends in a render"
 

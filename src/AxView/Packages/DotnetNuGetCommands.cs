@@ -69,12 +69,44 @@ internal sealed class DotnetNuGetCommands : INuGetCommands
 
         Console.Error.WriteLine($"axview: restoring {packageId} {version} ...");
         ProcessStartInfo info = new(DotnetHost.Path(), ["restore", "--nologo"]) { WorkingDirectory = dir, UseShellExecute = false };
-        using Process process = Process.Start(info) ?? throw new PreviewSetupException("Cannot start 'dotnet restore'.");
-        process.WaitForExit();
-        if (process.ExitCode != 0)
+        if (Run(info, Console.Error) != 0)
         {
             throw new PreviewSetupException($"'dotnet restore' of {packageId} {version} failed.");
         }
+    }
+
+    /// <summary>Runs a command and writes its output to one writer.</summary>
+    /// <remarks>
+    /// The command does not get the standard streams of AxView, because <c>axview --mcp</c> uses them for its protocol.
+    /// </remarks>
+    /// <param name="info">The start information. The method sets the redirection of the streams.</param>
+    /// <param name="output">Gets the lines of both output streams.</param>
+    /// <returns>The exit code.</returns>
+    public static int Run(ProcessStartInfo info, TextWriter output)
+    {
+        info.RedirectStandardInput = true;
+        info.RedirectStandardOutput = true;
+        info.RedirectStandardError = true;
+        TextWriter lines = TextWriter.Synchronized(output);
+
+        // The last call gives null.
+        void Receive(object sender, DataReceivedEventArgs e)
+        {
+            if (e.Data is string line)
+            {
+                lines.WriteLine(line);
+            }
+        }
+
+        using Process process = Process.Start(info)
+            ?? throw new PreviewSetupException($"Cannot start '{Path.GetFileName(info.FileName)} {string.Join(' ', info.ArgumentList)}'.");
+        process.StandardInput.Close();
+        process.OutputDataReceived += Receive;
+        process.ErrorDataReceived += Receive;
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        process.WaitForExit();
+        return process.ExitCode;
     }
 
     private static string RestoreRoot() =>

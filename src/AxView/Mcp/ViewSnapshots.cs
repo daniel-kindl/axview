@@ -47,14 +47,20 @@ internal sealed class ViewSnapshots(Func<Action<string>, CancellationToken, Host
     public async Task<ViewSnapshot> TakeAsync(string axamlPath, SnapshotRequest request, bool hasTree, CancellationToken cancellation)
     {
         await turn.WaitAsync(cancellation);
-        DirectoryInfo directory = Directory.CreateTempSubdirectory("axview-mcp-");
         try
         {
-            return await TakeAsync(axamlPath, request, hasTree, directory.FullName, cancellation);
+            DirectoryInfo directory = Directory.CreateTempSubdirectory("axview-mcp-");
+            try
+            {
+                return await TakeAsync(axamlPath, request, hasTree, directory.FullName, cancellation);
+            }
+            finally
+            {
+                Delete(directory);
+            }
         }
         finally
         {
-            directory.Delete(recursive: true);
             _ = turn.Release();
         }
     }
@@ -93,6 +99,19 @@ internal sealed class ViewSnapshots(Func<Action<string>, CancellationToken, Host
         }
 
         return new ViewSnapshot(await File.ReadAllBytesAsync(png, cancellation), reportText, await ReadAsync(tree, cancellation), null);
+    }
+
+    // A folder that stays does not make the result wrong.
+    private static void Delete(DirectoryInfo directory)
+    {
+        try
+        {
+            directory.Delete(recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"axview: cannot delete '{directory.FullName}': {ex.Message}");
+        }
     }
 
     private static async Task<string?> ReadAsync(string file, CancellationToken cancellation) =>

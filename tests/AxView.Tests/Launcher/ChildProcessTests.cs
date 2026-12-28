@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 
 using AxView.Hosting;
 using AxView.Resolution;
@@ -44,6 +45,47 @@ public sealed class ChildProcessTests
             () => ChildProcess.RunAsync(EndlessProcess(), _ => { }, Timeout.InfiniteTimeSpan, stop.Token));
 
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, limit);
+    }
+
+    [Fact]
+    public async Task RunAsync_ACancellation_StopsTheProcessAndItsChildAsync()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The test needs a POSIX shell.");
+        using CancellationTokenSource stop = new();
+        ConcurrentQueue<int> processes = new();
+        void Receive(string line)
+        {
+            processes.Enqueue(int.Parse(line, CultureInfo.InvariantCulture));
+            if (processes.Count == 2)
+            {
+                stop.Cancel();
+            }
+        }
+
+        ProcessStartInfo shell = new("sh", ["-c", "echo $$; sleep 120 & echo $!; wait"]);
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ChildProcess.RunAsync(shell, Receive, limit, stop.Token));
+
+        Assert.Equal(2, processes.Count);
+        Stopwatch watch = Stopwatch.StartNew();
+        while (processes.Any(IsRunning) && (watch.Elapsed < limit))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+        }
+
+        Assert.DoesNotContain(processes, IsRunning);
+    }
+
+    private static bool IsRunning(int processId)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById(processId);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     // The process runs for two minutes, longer than each test.

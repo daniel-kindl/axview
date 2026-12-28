@@ -73,6 +73,28 @@ public sealed class ViewSnapshotsTests
         Assert.Null(snapshot.Png);
     }
 
+    [Fact]
+    public async Task TakeAsync_FolderThatCannotBeDeleted_DoesNotBlockTheNextRequestAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        ScriptedHost host = new(options =>
+        {
+            Directory.Delete(Path.GetDirectoryName(options.SnapshotPath)!, recursive: true);
+            return ExitReason.SetupFailed;
+        });
+        using ViewSnapshots snapshots = new((_, _) => Session(host));
+        using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(30));
+
+        ViewSnapshot first = await snapshots.TakeAsync(view, SnapshotRequest.None, hasTree: false, limit.Token);
+        ViewSnapshot second = await snapshots.TakeAsync(view, SnapshotRequest.None, hasTree: false, limit.Token);
+
+        Assert.Contains("exit code 4", first.Error, StringComparison.Ordinal);
+        Assert.Contains("exit code 4", second.Error, StringComparison.Ordinal);
+    }
+
     private static async Task<ViewSnapshot> TakeAsync(TempDir dir, ScriptedHost host, bool hasTree = false)
     {
         _ = dir.Write("Repo.sln");
