@@ -18,16 +18,17 @@ internal static class AppIcon
     private const int Size = 64;
 
     // The geometry is on a grid of 64 units.
-    /// <summary>The path data of the A.</summary>
-    public const string LetterA = "M10.7,46.8 L24.6,17.2 L46.8,46.8 M15.6,36.9 L33,36.9";
+    /// <summary>The path data of the A. The second stroke of the x cuts its right leg into two parts.</summary>
+    public const string LetterA =
+        "M30.1,14.8 L33.9,14.8 L43.0,28.8 L38.9,35.2 L32.0,24.6 L16.1,49.2 L7.9,49.2 Z " +
+        "M49.6,39.1 L56.1,49.2 L47.9,49.2 L45.5,45.5 Z";
 
     /// <summary>The path data of the second stroke of the x.</summary>
-    public const string SecondStroke = "M51.7,25.4 L34.5,46.8";
+    public const string SecondStroke = "M47.4,26.0 L55.6,26.0 L40.5,49.2 L32.4,49.2 Z";
 
     private const string InkColor = "#14213D";
     private const string WhiteColor = "#FFFFFF";
     private const string CyanColor = "#4CC9F0";
-    private const double StrokeWidth = 7;
     private const double CornerRatio = 13.0 / 64;
     private static readonly Lazy<WindowIcon> icon = new(Draw);
 
@@ -55,22 +56,19 @@ internal static class AppIcon
                 {
                     Width = Size,
                     Height = Size,
-                    Children = { CreateStroke(LetterA, WhiteColor), CreateStroke(SecondStroke, CyanColor) },
+                    Children = { CreateShape(LetterA, WhiteColor), CreateShape(SecondStroke, CyanColor) },
                 },
             },
         };
 
-    /// <summary>Creates one stroke of the monogram.</summary>
+    /// <summary>Creates one shape of the monogram.</summary>
     /// <param name="geometry">The path data, on the grid of the icon.</param>
-    /// <param name="color">The color of the stroke.</param>
-    private static ShapePath CreateStroke(string geometry, string color) =>
+    /// <param name="color">The color of the shape.</param>
+    private static ShapePath CreateShape(string geometry, string color) =>
         new()
         {
             Data = Geometry.Parse(geometry),
-            Stroke = new SolidColorBrush(Color.Parse(color)),
-            StrokeThickness = StrokeWidth,
-            StrokeLineCap = PenLineCap.Round,
-            StrokeJoin = PenLineJoin.Round,
+            Fill = new SolidColorBrush(Color.Parse(color)),
         };
 
     private static WindowIcon Draw()
