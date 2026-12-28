@@ -130,6 +130,86 @@ public sealed class ViewPositionTests
         window.Close();
     }
 
+    // Each text box has a scroll viewer too. While the user scrolls, the list makes more of them.
+    [AvaloniaFact]
+    public void Reload_ScrolledListOfTextBoxes_KeepsItsOffset()
+    {
+        string list = $"<ListBox {AvaloniaXmlns} Height=\"100\">{string.Concat(Enumerable.Repeat("<TextBox Height=\"40\" />", 60))}</ListBox>";
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", list));
+        for (int offset = 0; offset <= 1000; offset += 50)
+        {
+            ListScrollerOf(window).Offset = new Vector(0, offset);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Save(preview, dir, list);
+
+        Assert.InRange(ListScrollerOf(window).Offset.Y, 900, 1100);
+        window.Close();
+    }
+
+    // The inner tab control does not exist before the user opens the outer tab.
+    [AvaloniaFact]
+    public void Reload_TabControlOfATemplateInAnotherTab_KeepsItsTab()
+    {
+        const string Inner = """
+            <ContentControl Content="Page">
+              <ContentControl.ContentTemplate>
+                <DataTemplate>
+                  <TabControl Name="tabInner"><TabItem Header="A" /><TabItem Header="B" /></TabControl>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+            """;
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", Inner)));
+        Select(window, 1);
+        window.GetVisualDescendants().OfType<TabControl>().Last().SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+
+        Save(preview, dir, Tabs("<Border />", Inner));
+
+        Assert.Equal([1, 1], window.GetVisualDescendants().OfType<TabControl>().Select(tab => tab.SelectedIndex));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Reload_UserScrolledToTheTop_StaysAtTheTop()
+    {
+        string scrolled = $"<ScrollViewer {AvaloniaXmlns} Offset=\"0,300\"><Border Height=\"1000\" /></ScrollViewer>";
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", scrolled));
+        double first = ScrollerOf(window).Offset.Y;
+        ScrollerOf(window).Offset = default;
+
+        Save(preview, dir, scrolled);
+
+        Assert.Equal(300, first);
+        Assert.Equal(0, ScrollerOf(window).Offset.Y);
+        window.Close();
+    }
+
+    // For example, a ViewModel that loads its tabs. The tab control then selects the first one. The user did not select it.
+    [AvaloniaFact]
+    public void Reload_TabsThatCameLate_FollowTheFile()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs()));
+        _ = TabsOf(window).Items.Add(new TabItem());
+        _ = TabsOf(window).Items.Add(new TabItem());
+        TabsOf(window).SelectedIndex = 0;
+
+        Save(preview, dir, Tabs("<Border />", "<Border />").Replace("<TabControl", "<TabControl SelectedIndex=\"1\"", StringComparison.Ordinal));
+
+        Assert.Equal(1, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
     // Both tabs have a scroll viewer. The offset belongs to the one that the file does not have any more.
     [AvaloniaFact]
     public void Reload_FileWithoutTheScrolledTab_DoesNotScrollAnotherTab()
@@ -249,6 +329,9 @@ public sealed class ViewPositionTests
         TabsOf(window).SelectedIndex = tab;
         Dispatcher.UIThread.RunJobs();
     }
+
+    private static ScrollViewer ListScrollerOf(Window window) =>
+        window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.TemplatedParent is ListBox);
 
     // The scroll viewer of the tab content. A window has no other one.
     private static ScrollViewer LastScrollerOf(Window window) => window.GetVisualDescendants().OfType<ScrollViewer>().Last();
