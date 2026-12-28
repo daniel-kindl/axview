@@ -63,8 +63,9 @@ internal static class ElementInspector
             return null;
         }
 
-        bool isInside = new Rect(visual.Bounds.Size).Contains(point.Transform(matrix));
-        if (!isInside && visual.ClipToBounds)
+        Point local = point.Transform(matrix);
+        bool isInside = new Rect(visual.Bounds.Size).Contains(local);
+        if ((!isInside && visual.ClipToBounds) || visual.Clip?.FillContains(local) == false)
         {
             return null;
         }

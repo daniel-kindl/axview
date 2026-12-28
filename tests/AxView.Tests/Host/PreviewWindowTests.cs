@@ -28,12 +28,9 @@ public sealed class PreviewWindowTests
 {
     private const string TextBlockXaml = """<TextBlock xmlns="https://github.com/avaloniaui" Text="Hello" />""";
 
-    // The background makes the button visible to the pointer without a theme.
     private const string InspectedXaml = """
         <Canvas xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-          <Button x:Name="save" Width="100" Height="40" Margin="MARGIN" Background="Red">
-            <Button.Template><ControlTemplate><Border Background="{TemplateBinding Background}" /></ControlTemplate></Button.Template>
-          </Button>
+          <Border x:Name="save" Width="100" Height="40" Margin="MARGIN" Background="Red" />
         </Canvas>
         """;
 
@@ -521,11 +518,12 @@ public sealed class PreviewWindowTests
         Dispatcher.UIThread.RunJobs();
         InspectPanel panel = window.GetLogicalDescendants().OfType<InspectPanel>().Single();
         InspectOutline outline = window.GetLogicalDescendants().OfType<InspectOutline>().Single();
-        int clicks = 0;
-        ButtonIn(window).Click += (_, _) => clicks++;
+        List<string> events = [];
+        WatchPointer(ElementIn(window), events);
 
         Press(window, Key.I, RawInputModifiers.Control);
-        Click(window, ButtonIn(window));
+        Click(window, ElementIn(window));
+        Click(window, ElementIn(window));
         IReadOnlyList<string> shown = TextsOf(panel);
         Rect? frame = outline.Frame;
         _ = view.Write("Views/Main.axaml", InspectedXaml.Replace("MARGIN", "9", StringComparison.Ordinal));
@@ -535,8 +533,8 @@ public sealed class PreviewWindowTests
         bool isShownAfterEscape = panel.IsVisible;
         window.Close();
 
-        Assert.Equal(0, clicks);
-        Assert.Contains("Button #save", shown);
+        Assert.Empty(events);
+        Assert.Contains("Border #save", shown);
         Assert.Contains("4", shown);
         _ = Assert.NotNull(frame);
         Assert.Contains("9", shownAfterSave);
@@ -550,18 +548,26 @@ public sealed class PreviewWindowTests
         PreviewWindow window = CreateWindow(view, xaml: InspectedXaml.Replace("MARGIN", "4", StringComparison.Ordinal));
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        int clicks = 0;
-        ButtonIn(window).Click += (_, _) => clicks++;
+        List<string> events = [];
+        WatchPointer(ElementIn(window), events);
 
-        Click(window, ButtonIn(window));
+        Click(window, ElementIn(window));
         bool isPanelShown = window.GetLogicalDescendants().OfType<InspectPanel>().Single().IsVisible;
         window.Close();
 
-        Assert.Equal(1, clicks);
+        Assert.Equal(["Pressed", "Released", "Tapped"], events);
         Assert.False(isPanelShown);
     }
 
-    private static Button ButtonIn(Window window) => window.GetLogicalDescendants().OfType<Button>().Single(button => button.Name == "save");
+    private static void WatchPointer(Control control, List<string> events)
+    {
+        control.AddHandler(InputElement.PointerPressedEvent, (_, _) => events.Add("Pressed"), RoutingStrategies.Bubble, handledEventsToo: false);
+        control.AddHandler(InputElement.PointerReleasedEvent, (_, _) => events.Add("Released"), RoutingStrategies.Bubble, handledEventsToo: false);
+        control.Tapped += (_, _) => events.Add("Tapped");
+        control.DoubleTapped += (_, _) => events.Add("DoubleTapped");
+    }
+
+    private static Border ElementIn(Window window) => window.GetLogicalDescendants().OfType<Border>().Single(border => border.Name == "save");
 
     private static IReadOnlyList<string> TextsOf(InspectPanel panel) =>
         [.. panel.GetLogicalDescendants().OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text ?? string.Empty)];

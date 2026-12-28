@@ -13,6 +13,7 @@ namespace AxView.Host.UI;
 /// </remarks>
 internal sealed class PreviewInspector
 {
+    private readonly Control stage;
     private readonly PreviewScope scope;
     private readonly InspectOutline outline;
     private readonly InspectPanel panel;
@@ -28,6 +29,7 @@ internal sealed class PreviewInspector
     /// <param name="panel">The panel for the values.</param>
     public PreviewInspector(Control stage, PreviewScope scope, InspectOutline outline, InspectPanel panel)
     {
+        this.stage = stage;
         this.scope = scope;
         this.outline = outline;
         this.panel = panel;
@@ -71,7 +73,9 @@ internal sealed class PreviewInspector
             return;
         }
 
+        // The stage then also gets the release. Without this, the view would get the release and a tap.
         e.Handled = true;
+        e.Pointer.Capture(stage);
         Select(ElementInspector.Find(view, e.GetPosition(view)));
     }
 

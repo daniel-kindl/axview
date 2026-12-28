@@ -98,6 +98,33 @@ public sealed class ElementInspectorTests
     }
 
     [AvaloniaFact]
+    public void Find_OnAClippedPart_GivesTheVisibleElementBelow()
+    {
+        Assert.Equal("clipped", FindIn(CreateView(), new Point(20, 50))?.Name);
+        Assert.Equal("below", FindIn(CreateView(), new Point(80, 50))?.Name);
+
+        static Panel CreateView()
+        {
+            Border below = new() { Name = "below", Background = Brushes.Red };
+            Border clipped = new() { Name = "clipped", Background = Brushes.Blue, Clip = new RectangleGeometry(new Rect(0, 0, 50, 100)) };
+            return new Panel { Width = 100, Height = 100, Children = { below, clipped } };
+        }
+    }
+
+    [AvaloniaFact]
+    public void ElementPath_AfterANewSibling_FindsTheNamedElement_AndNoOtherElement()
+    {
+        StackPanel first = new() { Children = { new Button { Name = "save" }, new CheckBox() } };
+        StackPanel changed = new() { Children = { new Button(), new Button { Name = "save" }, new CheckBox(), new CheckBox() } };
+
+        ElementPath? named = ElementPath.Of(first, first.Children[0]);
+        ElementPath? unnamed = ElementPath.Of(first, first.Children[1]);
+
+        Assert.Same(changed.Children[1], named?.FindIn(changed));
+        Assert.Null(unnamed?.FindIn(changed));
+    }
+
+    [AvaloniaFact]
     public void ElementPath_FindsTheSamePlaceInANewView()
     {
         StackPanel first = new() { Children = { new TextBlock(), new Button() } };
