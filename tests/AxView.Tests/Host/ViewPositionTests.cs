@@ -1,0 +1,161 @@
+extern alias host;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+using AxView.Tests.Fixtures;
+
+using host::AxView.Host.Rendering;
+
+namespace AxView.Tests.Host;
+
+public sealed class ViewPositionTests
+{
+    private const string AvaloniaXmlns = "xmlns=\"https://github.com/avaloniaui\"";
+
+    private const string Scroller = """<ScrollViewer Height="100"><Border Height="1000" /></ScrollViewer>""";
+
+    [AvaloniaFact]
+    public void Reload_KeepsTheTabAndTheScrollOffsetThatTheUserSelected()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", Scroller)));
+        TabsOf(window).SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        ScrollerOf(window).Offset = new Vector(0, 300);
+
+        Save(preview, dir, Tabs("<TextBlock />", $"<StackPanel>{Scroller}</StackPanel>"));
+
+        Assert.Equal(1, TabsOf(window).SelectedIndex);
+        Assert.Equal(300, ScrollerOf(window).Offset.Y);
+        window.Close();
+    }
+
+    // Each reload makes a new view. The place must not get lost after the first one.
+    [AvaloniaFact]
+    public void Reload_MoreThanOnce_KeepsTheTab()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", "<Border />")));
+        TabsOf(window).SelectedIndex = 1;
+
+        Save(preview, dir, Tabs("<Border />", "<TextBlock />"));
+        Save(preview, dir, "<TabControl");
+        Save(preview, dir, Tabs("<TextBlock />", "<TextBlock />"));
+
+        Assert.Equal(1, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
+    // The second load comes before the layout of the first one.
+    [AvaloniaFact]
+    public void Reload_TwoTimesBeforeTheLayout_KeepsTheTab()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", "<Border />")));
+        TabsOf(window).SelectedIndex = 1;
+
+        preview.Reload();
+        preview.Reload();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(1, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
+    // The user changes the file to see another tab. The old tab of the preview must not win.
+    [AvaloniaFact]
+    public void Reload_TabThatTheUserDidNotSelect_FollowsTheFile()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", "<Border />")));
+
+        Save(preview, dir, Tabs("<Border />", "<Border />").Replace("<TabControl", "<TabControl SelectedIndex=\"1\"", StringComparison.Ordinal));
+
+        Assert.Equal(1, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Reload_FileWithoutTheSelectedTab_ShowsTheFirstTab()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", Tabs("<Border />", "<Border />", "<Border />")));
+        TabsOf(window).SelectedIndex = 2;
+
+        Save(preview, dir, Tabs("<Border />", "<Border />"));
+
+        Assert.Equal(0, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
+    // The tab control with the name moved in the file.
+    [AvaloniaFact]
+    public void Reload_NamedControl_FindsItAtItsNewPlace()
+    {
+        const string Named = """<TabControl Name="tabMain"><TabItem Header="A" /><TabItem Header="B" /></TabControl>""";
+        const string Other = """<TabControl><TabItem Header="A" /><TabItem Header="B" /></TabControl>""";
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        Window window = Show(preview, dir.Write("Main.axaml", $"<StackPanel {AvaloniaXmlns}>{Named}</StackPanel>"));
+        TabsOf(window).SelectedIndex = 1;
+
+        Save(preview, dir, $"<StackPanel {AvaloniaXmlns}>{Other}{Named}</StackPanel>");
+
+        TabControl[] controls = [.. window.GetVisualDescendants().OfType<TabControl>()];
+        Assert.Equal([0, 1], controls.Select(control => control.SelectedIndex));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Show_TheFileAgain_StartsAtTheFirstTab()
+    {
+        using TempDir dir = new();
+        using LivePreview preview = new(Renderer(dir));
+        string file = dir.Write("Main.axaml", Tabs("<Border />", "<Border />"));
+        Window window = Show(preview, file);
+        TabsOf(window).SelectedIndex = 1;
+
+        preview.Show(file);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, TabsOf(window).SelectedIndex);
+        window.Close();
+    }
+
+    private static string Tabs(params string[] contents) =>
+        $"<TabControl {AvaloniaXmlns}>{string.Concat(contents.Select(content => $"<TabItem Header=\"Tab\">{content}</TabItem>"))}</TabControl>";
+
+    private static Window Show(LivePreview preview, string file)
+    {
+        Window window = new() { Width = 500, Height = 400, Styles = { new FluentTheme() } };
+        preview.Changed += (_, _) => window.Content = preview.View;
+        preview.Show(file);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static void Save(LivePreview preview, TempDir dir, string xaml)
+    {
+        _ = dir.Write("Main.axaml", xaml);
+        preview.Reload();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static TabControl TabsOf(Window window) => window.GetVisualDescendants().OfType<TabControl>().First();
+
+    private static ScrollViewer ScrollerOf(Window window) =>
+        window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Content is Border);
+
+    private static PreviewRenderer Renderer(TempDir dir) => new(typeof(ViewPositionTests).Assembly, dir.Path, DesignServices.None);
+}

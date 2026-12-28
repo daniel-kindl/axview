@@ -108,6 +108,7 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 ### Preview window
 
 - The list at the left shows the AXAML files of the project. A click shows the file in the same window.
+- After a save, the preview keeps the selected tab and the scroll position. After a build of the app, it starts at the first tab.
 - **Open...** opens a file of any project. A file of another project starts the host again.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), and the DataContext.
 - The status bar shows the render time, the file, and the app output.

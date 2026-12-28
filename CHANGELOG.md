@@ -11,6 +11,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - `--size` and `--theme` take a list, for example `--size Phone,Tablet --theme Light,Dark`. AxView saves each combination in one run.
 - `--culture` gives the app a culture in a snapshot, for example `--culture en,cs,ar`. A culture that writes from right to left also changes the direction of the view.
 - `--compare` compares the snapshots with saved pictures, and marks the changed pixels in a `.diff.png` file. The exit code is 7 for a difference.
+- The preview keeps the selected tab and the scroll position when you save the file.
 
 ### Fixed
 
