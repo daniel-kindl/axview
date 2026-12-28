@@ -501,6 +501,7 @@ internal sealed class PreviewWindow : Window
         bool isSystemDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
         ShowWindowTheme(isDark == isSystemDark ? PreviewTheme.Default : isDark ? PreviewTheme.Dark : PreviewTheme.Light);
         settingsPanel.Show(model.LoadSettings() with { WindowTheme = windowTheme });
+        model.SaveSettings(settings => settings with { WindowTheme = windowTheme });
     }
 
     private void OnSystemThemeChanged(object? sender, EventArgs e) => ShowWindowTheme(windowTheme);
@@ -533,6 +534,7 @@ internal sealed class PreviewWindow : Window
     }
 
     // The model saves the settings. The window gives its placement and the state of its controls.
+    // The values of the settings panel are not here: only a change of the user saves them. Another window can have newer ones.
     private Settings AddWindowState(Settings settings) =>
         placementTracker is null
             ? settings
@@ -542,7 +544,6 @@ internal sealed class PreviewWindow : Window
                 Theme = themeSwitch.SelectedItem is PreviewTheme theme ? theme : PreviewTheme.Default,
                 Size = sizeSwitch.Size,
                 Zoom = zoomSwitch.Percent,
-                WindowTheme = windowTheme,
                 IsStayOnTop = Topmost,
                 IsSidebarCollapsed = isSidebarCollapsed,
                 IsSettingsOpen = settingsPanel.IsVisible,

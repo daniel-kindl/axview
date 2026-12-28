@@ -92,6 +92,24 @@ public sealed class SettingsPanelTests
         Assert.Equal((PreviewTheme.Dark, true), (saved.WindowTheme, saved.RunAppStartup));
     }
 
+    [AvaloniaFact]
+    public void LauncherWindow_OpensTheSettings_WithTheThemeThatAnotherWindowSaved()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("settings.json", """{ "WindowTheme": "Light" }""");
+        LauncherWindow window = new(new RecentFiles(file));
+        window.Show();
+        (Settings.Default with { WindowTheme = PreviewTheme.Dark }).Save(file);
+
+        window.KeyPress(Key.OemComma, RawInputModifiers.Control, PhysicalKey.None, null);
+        ThemeVariant? variant = window.RequestedThemeVariant;
+        bool? isDarkChecked = ThemeOf(window.GetLogicalDescendants().OfType<SettingsPanel>().Single(), "Dark").IsChecked;
+        window.Close();
+
+        Assert.True(isDarkChecked);
+        Assert.Equal(ThemeVariant.Dark, variant);
+    }
+
     // The path of the settings file is a folder. Thus each write fails on every system.
     [AvaloniaFact]
     public void LauncherWindow_WithASettingsFileThatItCannotWrite_StillChangesTheTheme()

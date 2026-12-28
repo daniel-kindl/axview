@@ -730,6 +730,24 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
+    public void Settings_AChangeInOneWindow_KeepsTheThemeThatAnotherWindowSaved()
+    {
+        using TempDir view = new();
+        string settingsFile = view.Write("settings.json", """{ "WindowTheme": "Light" }""");
+        PreviewWindow window = CreateWindow(view, settingsFile);
+        window.Show();
+        Press(window, Key.OemComma, RawInputModifiers.Control);
+        (Settings.Load(settingsFile) with { WindowTheme = PreviewTheme.Dark }).Save(settingsFile);
+
+        window.GetLogicalDescendants().OfType<SettingsPanel>().Single()
+            .GetLogicalDescendants().OfType<ToggleButton>().First(button => button is not RadioButton).IsChecked = true;
+        window.Close();
+
+        Settings saved = Settings.Load(settingsFile);
+        Assert.Equal((PreviewTheme.Dark, true), (saved.WindowTheme, saved.RunAppStartup));
+    }
+
+    [AvaloniaFact]
     public void Settings_EachChoiceOfTheTheme_ChangesTheWindow()
     {
         using TempDir view = new();

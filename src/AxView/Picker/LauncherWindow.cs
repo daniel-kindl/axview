@@ -174,7 +174,9 @@ internal sealed class LauncherWindow : Window
     {
         if (isShown)
         {
-            settingsPanel.Show(Settings.Load(recent.SettingsFile));
+            Settings settings = Settings.Load(recent.SettingsFile);
+            RequestedThemeVariant = ChromeStyle.VariantOf(settings.WindowTheme);
+            settingsPanel.Show(settings);
         }
 
         settingsPanel.IsVisible = isShown;
