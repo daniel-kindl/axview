@@ -93,6 +93,19 @@ public sealed class DotnetProjectFactsReaderTests
         Assert.Contains("canceled", error.Message, StringComparison.Ordinal);
     }
 
+    // MSBuild cannot start in a missing folder. The start would give another error.
+    [Fact]
+    public async Task ReadAsync_AlreadyCanceled_DoesNotStartMsBuildAsync()
+    {
+        using TempDir dir = new();
+        string project = Path.Combine(dir.Path, "none", "Ui.csproj");
+
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => new DotnetProjectFactsReader().ReadAsync(project, new CancellationToken(canceled: true)));
+
+        Assert.Contains("canceled", error.Message, StringComparison.Ordinal);
+    }
+
     // MSBuild writes the full path of each imported file in a comment.
     [Fact]
     public void ParseImports_GivesTheFilesOfThePreprocessedProject_WithoutTheObjFolder()

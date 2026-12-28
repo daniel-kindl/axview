@@ -21,6 +21,12 @@ internal sealed record PreviewTarget(
     IReadOnlyList<string> ReferencedProjectDirectories,
     string? ChromeThemePath = null)
 {
+    /// <summary>Gets the folders of the view project, the referenced projects, and the app project.</summary>
+    public IReadOnlyList<string> ProjectDirectories =>
+        AppProjectDirectory is null
+            ? [ProjectDirectory, .. ReferencedProjectDirectories]
+            : [ProjectDirectory, .. ReferencedProjectDirectories, AppProjectDirectory];
+
     /// <summary>Tells if a code file of the view project, the app project, or a referenced project is newer than the app output.</summary>
     /// <remarks>
     /// The newest assembly of the output gives the time of the last build. A build after a change of only a translation writes only a
@@ -31,13 +37,7 @@ internal sealed record PreviewTarget(
         DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll")
             .Concat(Directory.EnumerateDirectories(Output.Directory).SelectMany(folder => Directory.EnumerateFiles(folder, "*.resources.dll")))
             .Max(File.GetLastWriteTimeUtc);
-        IEnumerable<string> projectDirectories = [ProjectDirectory, .. ReferencedProjectDirectories];
-        if (AppProjectDirectory is not null)
-        {
-            projectDirectories = projectDirectories.Append(AppProjectDirectory);
-        }
-
-        return projectDirectories.Any(directory => ProjectSources.GetLastCodeWriteTime(directory) > buildTime);
+        return ProjectDirectories.Any(directory => ProjectSources.GetLastCodeWriteTime(directory) > buildTime);
     }
 
     /// <summary>Makes the options that tell the host to show this target.</summary>

@@ -60,6 +60,7 @@ namespace AxView.Protocol;
 /// <param name="ChannelName">
 /// If set, the name of the pipe of the <see cref="HostChannel"/>. The host then keeps its window open during a rebuild and a project switch.
 /// </param>
+/// <param name="ShowsInactive">If true, the preview window does not take the focus when it opens. The user works in another window.</param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -87,7 +88,8 @@ internal sealed record HostOptions(
     string? Culture = null,
     string? ComparePath = null,
     StateRequest? State = null,
-    string? ChannelName = null)
+    string? ChannelName = null,
+    bool ShowsInactive = false)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -116,12 +118,16 @@ internal sealed record HostOptions(
     private const string CompareKey = "--compare";
     private const string StateKey = "--state";
     private const string ChannelKey = "--channel";
+    private const string InactiveKey = "--inactive";
+
+    // The limit of Linux for one path.
+    private const int MaximumLinks = 40;
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey, StateKey, ChannelKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey, StateKey, ChannelKey, InactiveKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -302,6 +308,7 @@ internal sealed record HostOptions(
         string? reportPath = values.GetValueOrDefault(ReportKey);
         bool fitsContent = values.TryGetValue(FitContentKey, out string? fitText) && ParseSwitch(FitContentKey, fitText);
         bool checksLayout = values.TryGetValue(CheckKey, out string? checkText) && ParseSwitch(CheckKey, checkText);
+        bool showsInactive = values.TryGetValue(InactiveKey, out string? inactiveText) && ParseSwitch(InactiveKey, inactiveText);
         string? variants = values.GetValueOrDefault(VariantsKey);
         string? comparePath = values.GetValueOrDefault(CompareKey);
         StateRequest? state = values.TryGetValue(StateKey, out string? stateText) ? StateRequest.Parse(stateText) : null;
@@ -340,7 +347,8 @@ internal sealed record HostOptions(
             culture,
             comparePath,
             state,
-            values.GetValueOrDefault(ChannelKey));
+            values.GetValueOrDefault(ChannelKey),
+            showsInactive);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -376,6 +384,7 @@ internal sealed record HostOptions(
         AddOptional(args, CompareKey, ComparePath);
         AddOptional(args, StateKey, State?.ToArgument());
         AddOptional(args, ChannelKey, ChannelName);
+        AddOptional(args, InactiveKey, ShowsInactive ? bool.TrueString : null);
         return args;
     }
 
@@ -392,8 +401,26 @@ internal sealed record HostOptions(
 
     private static string NormalPathOf(string path)
     {
-        FileSystemInfo? target = File.Exists(path) ? File.ResolveLinkTarget(path, returnFinalTarget: true) : null;
-        return PhysicalFolder.Resolve(Path.TrimEndingDirectorySeparator(target?.FullName ?? path));
+        string current = Path.GetFullPath(Path.TrimEndingDirectorySeparator(path));
+        for (int links = 0; links < MaximumLinks; links++)
+        {
+            if (Path.GetDirectoryName(current) is not string directory)
+            {
+                return current;
+            }
+
+            // The system reads a relative link from the real folder of the link.
+            directory = PhysicalFolder.Resolve(directory);
+            current = Path.Combine(directory, Path.GetFileName(current));
+            if (new FileInfo(current).LinkTarget is not string target)
+            {
+                return PhysicalFolder.Resolve(current);
+            }
+
+            current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target, directory));
+        }
+
+        throw new ArgumentException($"The path '{path}' is a link that leads to itself.");
     }
 
     private static bool ParseSwitch(string key, string text) =>

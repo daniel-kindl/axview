@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
@@ -24,6 +25,7 @@ internal sealed class PreviewSizeSwitch : StackPanel
         Spacing = ChromeStyle.SpacingSmall;
 
         presets = new ComboBox { ItemsSource = Enum.GetValues<PreviewSizePreset>(), SelectedItem = PreviewSizePreset.Fit };
+        AutomationProperties.SetName(presets, "Preview size");
         presets.SelectionChanged += (_, _) => OnPresetSelected();
         widthBox = SideBox("Width");
         heightBox = SideBox("Height");
@@ -71,6 +73,7 @@ internal sealed class PreviewSizeSwitch : StackPanel
             FormatString = "0",
         };
         ToolTip.SetTip(box, name);
+        AutomationProperties.SetName(box, name);
         box.ValueChanged += (_, _) => OnSideTyped();
         return box;
     }

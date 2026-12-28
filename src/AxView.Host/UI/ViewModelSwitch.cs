@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
@@ -25,6 +26,7 @@ internal sealed class ViewModelSwitch : ComboBox
         SelectedItem = FromXaml;
         IsEnabled = types.Count > 0;
         ToolTip.SetTip(this, Help);
+        AutomationProperties.SetName(this, "ViewModel");
     }
 
     /// <summary>Gets the selected ViewModel type. Null when the DataContext from the XAML is selected.</summary>
