@@ -392,23 +392,18 @@ public sealed class PreviewWindowModelTests
     }
 
     [AvaloniaFact]
-    public void EndOfTheLauncher_StopsOnlyAWindowThatWaitsForTheNextOne()
+    public void EndOfTheLauncher_SavesTheSettings_AndStopsTheHost()
     {
         using TempDir view = new();
-        using TempDir other = new();
-        string file = view.Write("Views/Main.axaml", TextBlockXaml);
-        string otherFile = other.Write("Views/Other.axaml", TextBlockXaml);
+        HostOptions options = Options(view, view.Write("Views/Main.axaml", TextBlockXaml));
         List<int> exitCodes = [];
         FakeLauncherLink launcher = new();
-        using PreviewWindowModel model = Create(Options(view, file), exitCodes.Add, launcher);
+        using PreviewWindowModel model = Create(options, exitCodes.Add, launcher);
 
         launcher.Receive(null);
-        int[] exitCodesBefore = [.. exitCodes];
-        model.Open(otherFile);
-        launcher.Receive(null);
 
-        Assert.Empty(exitCodesBefore);
         Assert.Equal([0], exitCodes);
+        Assert.Equal(PreviewTheme.Dark, Settings.Load(options.SettingsFile!).Theme);
     }
 
     private static PreviewWindowModel Create(HostOptions options, Action<int>? shutdown = null, ILauncherLink? launcher = null)

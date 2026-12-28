@@ -4,6 +4,7 @@ using System.IO.Pipes;
 
 using AxView.Building;
 using AxView.Protocol;
+using AxView.Resolution;
 
 namespace AxView.Hosting;
 
@@ -18,17 +19,18 @@ internal sealed class RunningHost
     private readonly TaskCompletionSource<int> handedOff = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<string> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource buildCancellation = new();
+    private readonly CancellationTokenSource processStop = new();
     private readonly NamedPipeServerStream pipe;
     private readonly HostChannel channel;
 
     /// <summary>Starts a host.</summary>
-    /// <param name="start">Starts the host with the name of the pipe. The task ends with the exit code of the host.</param>
-    public RunningHost(Func<string, Task<int>> start)
+    /// <param name="start">Starts the host with the name of the pipe. The token stops the process. The task ends with the exit code of the host.</param>
+    public RunningHost(Func<string, CancellationToken, Task<int>> start)
     {
         string name = HostChannel.CreateName();
         pipe = HostChannel.CreateServer(name);
         channel = new HostChannel(pipe);
-        Exit = RunAsync(start(name));
+        Exit = RunAsync(start(name, processStop.Token));
         _ = ReadAsync();
     }
 
@@ -63,8 +65,26 @@ internal sealed class RunningHost
         return file.Length > 0 ? file : null;
     }
 
-    /// <summary>Closes the window of the host.</summary>
-    public void Close() => channel.Send(new HostMessage(HostMessageKind.Close));
+    /// <summary>Closes the window of the host and waits for the end of the process.</summary>
+    /// <param name="limit">The longest time that the host gets. Then the launcher stops the process.</param>
+    public async Task CloseAsync(TimeSpan limit)
+    {
+        // A host that hangs does not read. The pipe can be full then, and must not stop the launcher.
+        _ = Task.Run(() => channel.Send(new HostMessage(HostMessageKind.Close)));
+        if (await Task.WhenAny(Exit, Task.Delay(limit)) != Exit)
+        {
+            await processStop.CancelAsync();
+        }
+
+        try
+        {
+            _ = await Exit;
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or PreviewSetupException)
+        {
+            // The launcher stopped the process. The next window does not need its result.
+        }
+    }
 
     private async Task<int> RunAsync(Task<int> host)
     {

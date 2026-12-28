@@ -7,7 +7,8 @@ namespace AxView.Tests.Fixtures;
 
 /// <summary>One host of <see cref="FakeWindowHosts"/>.</summary>
 /// <param name="options">The options that the launcher gave.</param>
-internal sealed class FakeWindowHost(HostOptions options) : IDisposable
+/// <param name="stop">The token that stops the process.</param>
+internal sealed class FakeWindowHost(HostOptions options, CancellationToken stop) : IDisposable
 {
     /// <summary>The longest time that a test waits.</summary>
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
@@ -17,6 +18,9 @@ internal sealed class FakeWindowHost(HostOptions options) : IDisposable
 
     /// <summary>The options that the launcher gave.</summary>
     public HostOptions Options { get; } = options;
+
+    /// <summary>The token that stops the process.</summary>
+    public CancellationToken Stop { get; } = stop;
 
     /// <summary>The end of the host. The test sets the exit code.</summary>
     public TaskCompletionSource<int> Exit { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

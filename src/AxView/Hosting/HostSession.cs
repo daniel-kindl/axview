@@ -38,7 +38,7 @@ internal sealed class HostSession(
     /// <param name="buildDisplay">Shows the progress of each build.</param>
     public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay)
     {
-        WindowHandOver hosts = new(DotnetHostProcess.ForInstalledHost(), buildDisplay);
+        WindowHandOver hosts = new(DotnetHostProcess.ForInstalledHost, buildDisplay);
         return Create(hosts, settingsFile, hosts);
     }
 
@@ -147,7 +147,7 @@ internal sealed class HostSession(
         }
         finally
         {
-            hostProcess.CloseWindow();
+            await hostProcess.CloseWindowAsync();
             File.Delete(handOffFile);
         }
     }

@@ -36,7 +36,9 @@ internal sealed class DotnetHostProcess(string toolDirectory, string shadowRoot)
     public TimeSpan Timeout { get; init; } = System.Threading.Timeout.InfiniteTimeSpan;
 
     /// <summary>Makes the host process for the host builds that the launcher ships next to it.</summary>
-    public static DotnetHostProcess ForInstalledHost() => new(AppContext.BaseDirectory, OutputShadow.DefaultRoot);
+    /// <param name="cancellation">Stops a running host.</param>
+    public static DotnetHostProcess ForInstalledHost(CancellationToken cancellation) =>
+        new(AppContext.BaseDirectory, OutputShadow.DefaultRoot) { Cancellation = cancellation };
 
     /// <summary>Gives the path of the host build for an Avalonia version.</summary>
     /// <param name="toolDirectory">The folder that contains the host folders.</param>

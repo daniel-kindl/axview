@@ -9,14 +9,23 @@ internal sealed class FakeWindowHosts : IHostProcess, IDisposable
 {
     private readonly List<FakeWindowHost> hosts = [];
     private readonly SemaphoreSlim started = new(0);
+    private CancellationToken nextStop;
 
     /// <summary>The hosts that started, in order.</summary>
     public IReadOnlyList<FakeWindowHost> Hosts => hosts;
 
+    /// <summary>Makes the process of the next host.</summary>
+    /// <param name="stop">The token that stops the process.</param>
+    public IHostProcess Create(CancellationToken stop)
+    {
+        nextStop = stop;
+        return this;
+    }
+
     /// <inheritdoc />
     public Task<int> RunAsync(PreviewTarget target, HostOptions options)
     {
-        FakeWindowHost host = new(options);
+        FakeWindowHost host = new(options, nextStop);
         hosts.Add(host);
         _ = started.Release();
         return host.Exit.Task;

@@ -12,7 +12,6 @@ internal interface IHostProcess
     Task<int> RunAsync(PreviewTarget target, HostOptions options);
 
     /// <summary>Closes the window that is still open after <see cref="RunAsync"/>. A host process without such a window does nothing.</summary>
-    void CloseWindow()
-    {
-    }
+    /// <returns>The task ends when no host process runs.</returns>
+    Task CloseWindowAsync() => Task.CompletedTask;
 }

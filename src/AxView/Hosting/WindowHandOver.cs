@@ -8,12 +8,22 @@ namespace AxView.Hosting;
 /// Runs the preview hosts of a session one after the other, so that the user sees one window.
 /// The window of a host stays open during the build, and closes when the window of the next host shows at the same place.
 /// </summary>
-/// <param name="hosts">Runs one host.</param>
+/// <param name="createHost">Makes the process of one host. The token stops it.</param>
 /// <param name="buildDisplay">Shows a build when no window is open.</param>
-internal sealed class WindowHandOver(IHostProcess hosts, IBuildDisplay buildDisplay) : IHostProcess, IBuildDisplay
+internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> createHost, IBuildDisplay buildDisplay) : IHostProcess, IBuildDisplay
 {
+    private static readonly TimeSpan defaultShowLimit = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan defaultCloseLimit = TimeSpan.FromSeconds(5);
+
+    private readonly List<Task> closing = [];
     private RunningHost? waiting;
     private bool isRebuild;
+
+    /// <summary>Gets the longest time that the old window stays open for the next one. The next host can have no connection to the launcher.</summary>
+    public TimeSpan ShowLimit { get; init; } = defaultShowLimit;
+
+    /// <summary>Gets the longest time that an old host gets to exit. A host that hangs in app code does not close its window.</summary>
+    public TimeSpan CloseLimit { get; init; } = defaultCloseLimit;
 
     /// <inheritdoc />
     /// <remarks>The task ends when the host exits, or when it hands off and keeps its window open.</remarks>
@@ -21,7 +31,7 @@ internal sealed class WindowHandOver(IHostProcess hosts, IBuildDisplay buildDisp
     {
         if (options.Mode != HostMode.Preview)
         {
-            return await hosts.RunAsync(target, options);
+            return await createHost(CancellationToken.None).RunAsync(target, options);
         }
 
         if (waiting is RunningHost previous)
@@ -42,9 +52,9 @@ internal sealed class WindowHandOver(IHostProcess hosts, IBuildDisplay buildDisp
             }
         }
 
-        RunningHost next = new(name => hosts.RunAsync(target, options with { ChannelName = name }));
-        _ = await Task.WhenAny(next.Shown, next.Exit);
-        CloseWindow();
+        RunningHost next = new((name, stop) => createHost(stop).RunAsync(target, options with { ChannelName = name }));
+        _ = await Task.WhenAny(next.Shown, next.Exit, Task.Delay(ShowLimit));
+        StartClose();
         if (await Task.WhenAny(next.HandedOff, next.Exit) != next.HandedOff)
         {
             return await next.Exit;
@@ -61,9 +71,18 @@ internal sealed class WindowHandOver(IHostProcess hosts, IBuildDisplay buildDisp
         waiting is RunningHost host ? host.ShowBuild() : buildDisplay.Show(appName);
 
     /// <inheritdoc />
-    public void CloseWindow()
+    public Task CloseWindowAsync()
     {
-        waiting?.Close();
-        waiting = null;
+        StartClose();
+        return Task.WhenAll(closing);
+    }
+
+    private void StartClose()
+    {
+        if (waiting is RunningHost host)
+        {
+            waiting = null;
+            closing.Add(host.CloseAsync(CloseLimit));
+        }
     }
 }

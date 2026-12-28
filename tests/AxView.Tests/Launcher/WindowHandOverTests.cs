@@ -16,7 +16,7 @@ public sealed class WindowHandOverTests
     public async Task RunAsync_KeepsTheWindowOpen_UntilTheNextWindowShowsAsync()
     {
         using FakeWindowHosts hosts = new();
-        WindowHandOver handOver = new(hosts, new FakeBuildDisplay());
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
         FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
 
         Task<int> second = handOver.RunAsync(target, options);
@@ -42,7 +42,7 @@ public sealed class WindowHandOverTests
     public async Task RunAsync_AfterAProjectSwitch_ShowsTheNewFileAsync()
     {
         using FakeWindowHosts hosts = new();
-        WindowHandOver handOver = new(hosts, new FakeBuildDisplay());
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
         FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.SwitchProject);
 
         _ = handOver.RunAsync(target, options with { AxamlPath = "/src/New/Main.axaml" });
@@ -57,7 +57,7 @@ public sealed class WindowHandOverTests
     {
         using FakeWindowHosts hosts = new();
         FakeBuildDisplay display = new();
-        WindowHandOver handOver = new(hosts, display);
+        WindowHandOver handOver = new(hosts.Create, display);
         FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
 
         using IBuildProgress progress = handOver.Show("Desktop");
@@ -74,7 +74,7 @@ public sealed class WindowHandOverTests
     {
         FakeBuildDisplay display = new();
         using FakeWindowHosts hosts = new();
-        WindowHandOver handOver = new(hosts, display);
+        WindowHandOver handOver = new(hosts.Create, display);
 
         using IBuildProgress progress = handOver.Show("Desktop");
 
@@ -85,7 +85,7 @@ public sealed class WindowHandOverTests
     public async Task RunAsync_WhenTheUserClosedTheWindowDuringTheBuild_StartsNoHostAsync()
     {
         using FakeWindowHosts hosts = new();
-        WindowHandOver handOver = new(hosts, new FakeBuildDisplay());
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
         FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
         using IBuildProgress progress = handOver.Show("Desktop");
 
@@ -101,7 +101,7 @@ public sealed class WindowHandOverTests
     public async Task RunAsync_WhenTheNextHostFails_ClosesTheOldWindowAsync()
     {
         using FakeWindowHosts hosts = new();
-        WindowHandOver handOver = new(hosts, new FakeBuildDisplay());
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
         FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
 
         Task<int> second = handOver.RunAsync(target, options);
@@ -116,12 +116,61 @@ public sealed class WindowHandOverTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenTheNextWindowDoesNotReport_ClosesTheOldWindowAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay()) { ShowLimit = TimeSpan.FromMilliseconds(50) };
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+
+        Task<int> second = handOver.RunAsync(target, options);
+        _ = await first.ReadAsync();
+        first.Send(HostMessageKind.Ready);
+        FakeWindowHost next = await hosts.NextAsync();
+
+        Assert.Equal(HostMessageKind.Close, (await first.ReadAsync())?.Kind);
+        Assert.False(second.IsCompleted);
+        next.Exit.SetResult(0);
+        Assert.Equal(0, await second.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task CloseWindow_WhenTheHostDoesNotExit_StopsItsProcessAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay()) { CloseLimit = TimeSpan.FromMilliseconds(50) };
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+
+        Task closed = handOver.CloseWindowAsync();
+        await CanceledAsync(first.Stop);
+        bool isClosedTooEarly = closed.IsCompleted;
+        first.Exit.SetCanceled(first.Stop);
+
+        Assert.False(isClosedTooEarly);
+        await closed.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task CloseWindow_WhenTheHostExits_DoesNotStopItsProcessAsync()
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+
+        Task closed = handOver.CloseWindowAsync();
+        Assert.Equal(HostMessageKind.Close, (await first.ReadAsync())?.Kind);
+        first.Exit.SetResult(0);
+
+        await closed.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken);
+        Assert.False(first.Stop.IsCancellationRequested);
+    }
+
+    [Fact]
     public async Task RunAsync_ASnapshot_GetsNoChannelAsync()
     {
         FakeHostProcess hosts = new();
         hosts.Enqueue(ExitReason.RenderFailed);
 
-        int exitCode = await new WindowHandOver(hosts, new FakeBuildDisplay()).RunAsync(target, options with { SnapshotPath = "shot.png" });
+        int exitCode = await new WindowHandOver(_ => hosts, new FakeBuildDisplay()).RunAsync(target, options with { SnapshotPath = "shot.png" });
 
         Assert.Equal((int)ExitReason.RenderFailed, exitCode);
         Assert.Null(Assert.Single(hosts.Runs).ChannelName);

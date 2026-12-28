@@ -356,7 +356,15 @@ internal sealed class PreviewWindowModel : IDisposable
                 launcher?.Send(new HostMessage(HostMessageKind.Ready, isGalleryShown ? string.Empty : preview.FilePath));
                 break;
             case HostMessageKind.Close:
-            case null when isHandedOff:
+                shutdown((int)ExitReason.Ok);
+                break;
+            case null:
+                // The launcher is gone. No process can build the app or open another project.
+                if (!isHandedOff)
+                {
+                    SaveSettings();
+                }
+
                 shutdown((int)ExitReason.Ok);
                 break;
             default:
