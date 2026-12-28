@@ -18,6 +18,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - A pin button keeps the preview window above the other windows.
 - The preview window has keyboard shortcuts, for example F5 to load the file again and Ctrl+F to filter the file list.
 
+- An inspect button. Click an element of the preview to see its type, its line in the AXAML file, its size, margin, padding, colors, font size, and corner radius.
 - A button selects a light or a dark AxView window. The preview does not change.
 - The file list marks the files that did not load.
 

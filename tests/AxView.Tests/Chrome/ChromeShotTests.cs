@@ -2,9 +2,13 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 using AxView.Building;
 using AxView.Picker;
@@ -107,6 +111,11 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
+    public void PreviewWindow_WithASelectedElement(ChromeLook look) =>
+        SavePreview("preview-inspect", ViewXaml, look, prepare: SelectAnElement);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
     public void Icons_InEachSize(ChromeLook look) => AssertSaved(CreateIconWindow, "icons", look);
 
     private static Window CreateIconWindow()
@@ -133,7 +142,7 @@ public sealed class ChromeShotTests
     private static PathIcon CreateIcon(ChromeIcon icon, double size) =>
         new() { Width = size, Height = size, Data = ChromeIcons.CreateGeometry(icon) };
 
-    private static void SavePreview(string name, string xaml, ChromeLook look, string? settingsJson = null)
+    private static void SavePreview(string name, string xaml, ChromeLook look, string? settingsJson = null, Action<Window>? prepare = null)
     {
         using TempDir view = new();
         string file = view.Write("Desktop/Views/MainView.axaml", xaml);
@@ -148,7 +157,7 @@ public sealed class ChromeShotTests
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
 
-        AssertSaved(() => new PreviewWindow(options, projects, [], DesignServices.None, appStyles), name, look);
+        AssertSaved(() => new PreviewWindow(options, projects, [], DesignServices.None, appStyles), name, look, prepare);
     }
 
     private static PickerWindow CreatePickerWithError(RecentFiles recent)
@@ -165,9 +174,17 @@ public sealed class ChromeShotTests
         return window;
     }
 
-    private static void AssertSaved(Func<Window> createWindow, string name, ChromeLook look)
+    private static void SelectAnElement(Window window)
     {
-        ChromeShot shot = ChromeShots.Save(createWindow, name, look);
+        window.KeyPress(Key.I, RawInputModifiers.Control, PhysicalKey.None, null);
+        TextBox box = window.GetVisualDescendants().OfType<TextBox>().Last();
+        window.MouseDown(box.TranslatePoint(new Point(5, 5), window)!.Value, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void AssertSaved(Func<Window> createWindow, string name, ChromeLook look, Action<Window>? prepare = null)
+    {
+        ChromeShot shot = ChromeShots.Save(createWindow, name, look, prepare);
 
         using Bitmap bitmap = new(shot.Png);
         Assert.Equal(shot.ClientSize.Width, bitmap.PixelSize.Width);

@@ -127,6 +127,7 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 - After a save, the preview keeps the selected tab and the scroll position. After a build of the app, it starts at the first tab.
 - **Open...** opens a file of any project. A file of another project starts the host again.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
+- The inspect button lets you click an element of the preview. The panel at the right shows its type, its line in the AXAML file, its size, and its look. After a save, the panel shows the new values. The line needs a later Avalonia version than 11.0.
 - The pin button keeps the window above the other windows.
 - The sun button selects a light or a dark AxView window. The preview does not change.
 - An error shows below the preview, with a button that copies it. The last good view stays visible, but pale.
@@ -146,6 +147,8 @@ On macOS, use Cmd in place of Ctrl.
 | Ctrl+O | Open a file. |
 | Ctrl+F | Filter the file list. |
 | Ctrl+B | Collapse or expand the sidebar. |
+| Ctrl+I | Start or stop the inspection. |
+| Escape | Clear the inspected element. |
 | Ctrl+T | Keep the window on top, or stop that. |
 
 When the view in the preview uses the same keys, the view gets them. Over the preview, the mouse wheel with Ctrl always changes the zoom.

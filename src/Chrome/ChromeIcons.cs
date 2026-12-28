@@ -65,6 +65,13 @@ internal static class ChromeIcons
         + "M3.6,2.5 L5,3.9 L3.9,5 L2.5,3.6 Z M12.4,2.5 L13.5,3.6 L12.1,5 L11,3.9 Z "
         + "M3.6,13.5 L2.5,12.4 L3.9,11 L5,12.1 Z M12.4,13.5 L11,12.1 L12.1,11 L13.5,12.4 Z";
 
+    // An arrow over the corner of a frame.
+    private const string InspectData =
+        "M1,1 L14,1 L14,6 L12.5,6 L12.5,2.5 L2.5,2.5 L2.5,12.5 L6,12.5 L6,14 L1,14 Z "
+        + "M7,7 L15.5,10 L11.8,11.8 L10,15.5 Z";
+
+    private const string CloseData = "M3.5,2.5 L8,7 L12.5,2.5 L13.5,3.5 L9,8 L13.5,12.5 L12.5,13.5 L8,9 L3.5,13.5 L2.5,12.5 L7,8 L2.5,3.5 Z";
+
     private const string ErrorData =
         "M8,1 A7,7 0 1 1 8,15 A7,7 0 1 1 8,1 Z "
         + "M5,4 L8,7 L11,4 L12,5 L9,8 L12,11 L11,12 L8,9 L5,12 L4,11 L7,8 L4,5 Z";
@@ -94,6 +101,8 @@ internal static class ChromeIcons
             ChromeIcon.Pin => PinData,
             ChromeIcon.Data => DataData,
             ChromeIcon.Look => LookData,
+            ChromeIcon.Inspect => InspectData,
+            ChromeIcon.Close => CloseData,
             ChromeIcon.Error => ErrorData,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "The icon is not a defined value."),
         };
