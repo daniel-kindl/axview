@@ -20,7 +20,7 @@ namespace AxView.Picker;
 /// It has the place, the size and the colors of the preview window. It hides when the preview window shows.
 /// Thus the user sees one window.
 /// </remarks>
-[SuppressMessage("Design", "CA1001", Justification = "The session disposes the build that it shows. A window has no Dispose.")]
+[SuppressMessage("Design", "CA1001", Justification = "The session disposes the build that it shows. The other source has no timer. A window has no Dispose.")]
 internal sealed class LauncherWindow : Window
 {
     private const double DefaultWidth = 1280;
@@ -38,6 +38,7 @@ internal sealed class LauncherWindow : Window
     private readonly TextBlock status = new() { FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock statusDetail = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly WindowPlacementTracker placement;
+    private readonly CancellationTokenSource closed = new();
     private BuildPage? build;
     private bool isSessionRunning;
 
@@ -68,6 +69,9 @@ internal sealed class LauncherWindow : Window
         Opened += (_, _) => startPage.FocusRecentFiles();
     }
 
+    /// <summary>Gets the token that stops the session, because the user closed the window before the preview shows.</summary>
+    public CancellationToken ClosedByUser => closed.Token;
+
     /// <summary>Shows the build of the app before the preview. A close of the window cancels the build.</summary>
     /// <param name="appName">The assembly name of the app.</param>
     /// <returns>The progress. The window stays after the build, until the caller hides it.</returns>
@@ -81,7 +85,12 @@ internal sealed class LauncherWindow : Window
         page.Content = build;
         Title = "AxView - Building";
         ShowStatus("Building", appName);
-        if (!IsVisible)
+        if (closed.IsCancellationRequested)
+        {
+            // The user closed the window before this build. Nothing needs its result.
+            build.Cancel();
+        }
+        else if (!IsVisible)
         {
             Show();
         }
@@ -98,10 +107,11 @@ internal sealed class LauncherWindow : Window
     {
         base.OnClosing(e);
 
-        // The session can still need the window, for example to show an error.
+        // The session must stop its processes first. Then the window closes.
         if (isSessionRunning && e.CloseReason == WindowCloseReason.WindowClosing)
         {
             e.Cancel = true;
+            closed.Cancel();
             build?.Cancel();
             Hide();
         }
@@ -163,12 +173,11 @@ internal sealed class LauncherWindow : Window
         string message;
         try
         {
-            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new LauncherDisplay(() => this));
+            HostSession session = HostSession.CreateDefault(recent.SettingsFile, new LauncherDisplay(this));
             int exitCode = await session.RunAsync(path, outputDir: null, recent.Add);
             if (exitCode == 0)
             {
-                isSessionRunning = false;
-                Close();
+                CloseAfterSession();
                 return;
             }
 
@@ -179,7 +188,19 @@ internal sealed class LauncherWindow : Window
             message = ex.Message;
         }
 
+        if (closed.IsCancellationRequested)
+        {
+            CloseAfterSession();
+            return;
+        }
+
         ShowStart(message);
+    }
+
+    private void CloseAfterSession()
+    {
+        isSessionRunning = false;
+        Close();
     }
 
     private void ShowStart(string message)

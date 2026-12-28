@@ -1,8 +1,10 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -157,17 +159,89 @@ public sealed class LauncherWindowTests
     {
         using TempDir dir = new();
         LauncherWindow window = Create(dir);
-        BuildPage build = window.ShowBuild("Desktop");
+        LauncherDisplay display = new(window);
+        IBuildProgress build = display.Show("Desktop");
 
         window.Close();
 
         Assert.True(build.Cancellation.IsCancellationRequested);
+        Assert.True(display.Closed.IsCancellationRequested);
         Assert.False(window.IsVisible);
+    }
 
-        // The session can start another build.
-        _ = window.ShowBuild("Desktop");
-        Assert.True(window.IsVisible);
+    [AvaloniaFact]
+    public void Close_ByTheUserAfterTheBuild_EndsTheSession()
+    {
+        using TempDir dir = new();
+        LauncherWindow window = Create(dir);
+        LauncherDisplay display = new(window);
+        display.Show("Desktop").Dispose();
+
+        window.Close();
+
+        Assert.True(display.Closed.IsCancellationRequested);
+    }
+
+    [AvaloniaFact]
+    public void ShowBuild_AfterTheUserClosedTheWindow_StaysHiddenAndCancelsTheBuild()
+    {
+        using TempDir dir = new();
+        LauncherWindow window = Create(dir);
+        _ = window.ShowBuild("Shell");
+        window.Close();
+
+        BuildPage build = window.ShowBuild("Desktop");
+
+        Assert.True(build.Cancellation.IsCancellationRequested);
+        Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void CancelButton_DoesNotEndTheSession()
+    {
+        using TempDir dir = new();
+        LauncherWindow window = Create(dir);
+        LauncherDisplay display = new(window);
+        IBuildProgress build = display.Show("Desktop");
+
+        Button cancel = window.GetLogicalDescendants().OfType<Button>().Single(button => button.Content is "Cancel");
+        cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        bool isShown = window.IsVisible;
         window.Hide();
+
+        Assert.True(build.Cancellation.IsCancellationRequested);
+        Assert.False(display.Closed.IsCancellationRequested);
+        Assert.True(isShown);
+    }
+
+    [AvaloniaFact]
+    public void CloseWindow_WithoutABuild_HidesTheStartPage()
+    {
+        using TempDir dir = new();
+        LauncherWindow window = Create(dir);
+        window.Show();
+
+        new LauncherDisplay(window).CloseWindow();
+
+        Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void ShowRecentFiles_AfterANewFile_ShowsIt()
+    {
+        using TempDir dir = new();
+        RecentFiles recent = new(SettingsFile(dir));
+        StartPage page = new();
+        page.ShowRecentFiles(recent.Files);
+        ListBox list = page.GetLogicalDescendants().OfType<ListBox>().Single();
+        int countBefore = list.ItemCount;
+
+        recent.Add(dir.Write("Views/New.axaml"));
+        page.ShowRecentFiles(recent.Files);
+
+        Assert.Equal(0, countBefore);
+        Assert.Equal(1, list.ItemCount);
+        Assert.NotNull(list.SelectedItem);
     }
 
     [AvaloniaFact]
@@ -184,6 +258,7 @@ public sealed class LauncherWindowTests
             LauncherWindow window = Create(dir, missing);
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            string? rowName = AutomationProperties.GetName(ListOf(window).ContainerFromIndex(0)!);
 
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Dispatcher.UIThread.RunJobs();
@@ -192,6 +267,7 @@ public sealed class LauncherWindowTests
                 .Any(text => text.IsEffectivelyVisible && text.TextWrapping == TextWrapping.Wrap && text.Text?.Contains(missing, StringComparison.Ordinal) == true);
             window.Close();
 
+            Assert.Equal(missing, rowName);
             Assert.True(isShown);
             Assert.True(hasError);
             Assert.False(window.IsVisible);

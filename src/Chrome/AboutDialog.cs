@@ -5,7 +5,7 @@ using Avalonia.Media;
 
 namespace AxView.Chrome;
 
-/// <summary>A dialog that shows the version, the build date, and the Avalonia version. The picker and the preview window use it.</summary>
+/// <summary>A dialog that shows the version, the build date, and the Avalonia version. The launcher and the preview window use it.</summary>
 internal sealed class AboutDialog : Window
 {
     // Wide enough for the title bar buttons and the full title.

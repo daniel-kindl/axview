@@ -12,7 +12,7 @@ namespace AxView.Tests.Fixtures;
 /// <summary>Writes a PNG of an AxView window, so an agent can look at the chrome.</summary>
 /// <remarks>
 /// The PNGs go to the <c>chrome-shots</c> folder next to the test assembly. Git ignores it.
-/// The name of a PNG is the shot name and the look, for example <c>picker-recent-FluentDark.png</c>.
+/// The name of a PNG is the shot name and the look, for example <c>start-recent-FluentDark.png</c>.
 /// </remarks>
 internal static class ChromeShots
 {

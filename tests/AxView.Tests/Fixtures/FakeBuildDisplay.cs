@@ -18,6 +18,9 @@ internal sealed class FakeBuildDisplay : IBuildDisplay
         return progress;
     }
 
+    /// <inheritdoc />
+    public CancellationToken Closed { get; init; }
+
     /// <summary>Tells if the window of the last build is closed.</summary>
     public bool IsClosed { get; private set; }
 

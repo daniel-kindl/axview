@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
@@ -34,6 +35,9 @@ internal sealed class StartPage : UserControl
             ItemTemplate = new FuncDataTemplate<RecentFile>((file, _) => file is null ? null : new RecentFileItem(file, DateTime.Today)),
         };
 
+        AutomationProperties.SetName(recentList, "Recent");
+        recentList.ContainerPrepared += (_, e) => AutomationProperties.SetName(e.Container, (recentList.Items[e.Index] as RecentFile)?.Path);
+
         // A long folder trims at the start. It does not scroll the list to the side.
         ScrollViewer.SetHorizontalScrollBarVisibility(recentList, ScrollBarVisibility.Disabled);
         recentList.Tapped += (_, e) => Select((e.Source as StyledElement)?.DataContext as RecentFile);
@@ -67,7 +71,8 @@ internal sealed class StartPage : UserControl
     /// <param name="files">The files, newest first.</param>
     public void ShowRecentFiles(IReadOnlyList<RecentFile> files)
     {
-        recentList.ItemsSource = files;
+        // The caller changes its list later. The list box sees only a new list.
+        recentList.ItemsSource = files.ToList();
 
         // The first file is the last open file. Enter opens it again.
         recentList.SelectedIndex = 0;

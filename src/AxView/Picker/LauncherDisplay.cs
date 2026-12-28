@@ -8,6 +8,17 @@ internal sealed class LauncherDisplay(Func<LauncherWindow> getWindow) : IBuildDi
 {
     private LauncherWindow? window;
 
+    /// <summary>Shows each build in a window that is already open.</summary>
+    /// <param name="window">The window.</param>
+    public LauncherDisplay(LauncherWindow window)
+        : this(() => window)
+    {
+        this.window = window;
+    }
+
+    /// <inheritdoc />
+    public CancellationToken Closed => window?.ClosedByUser ?? CancellationToken.None;
+
     /// <inheritdoc />
     public IBuildProgress Show(string appName)
     {

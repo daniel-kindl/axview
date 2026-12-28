@@ -8,6 +8,9 @@ internal sealed class OnDemandBuildDisplay(OnDemandUi ui, IBuildDisplay display)
     private bool isShown;
 
     /// <inheritdoc />
+    public CancellationToken Closed => display.Closed;
+
+    /// <inheritdoc />
     public IBuildProgress Show(string appName)
     {
         isShown = true;

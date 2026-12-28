@@ -52,8 +52,20 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
             }
         }
 
+        if (buildDisplay.Closed.IsCancellationRequested)
+        {
+            return 0;
+        }
+
         RunningHost next = new((name, stop) => createHost(stop).RunAsync(target, options with { ChannelName = name }));
-        _ = await Task.WhenAny(next.Shown, next.Exit, Task.Delay(ShowLimit));
+        _ = await Task.WhenAny(next.Shown, next.Exit, Task.Delay(ShowLimit, buildDisplay.Closed));
+        if (buildDisplay.Closed.IsCancellationRequested)
+        {
+            // The user closed the window of the first build. The preview must not open after that.
+            await next.CloseAsync(TimeSpan.Zero);
+            return 0;
+        }
+
         StartClose();
         if (await Task.WhenAny(next.HandedOff, next.Exit) != next.HandedOff)
         {

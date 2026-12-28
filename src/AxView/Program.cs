@@ -9,7 +9,7 @@ using AxView.Resolution;
 
 namespace AxView;
 
-/// <summary>Starts the picker UI, or previews a file given on the command line.</summary>
+/// <summary>Starts the launcher window, or previews a file given on the command line.</summary>
 internal static class Program
 {
     private const string McpOption = "--mcp";
