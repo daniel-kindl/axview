@@ -29,7 +29,7 @@ radius: { card: 4px, pill: 9px }
 ## Logo
 
 The logo is the axis monogram. The right leg of the A is also the first stroke of the x.
-The second stroke of the x has another color.
+The second stroke of the x has another color. It cuts through the leg with a gap on each side, and all ends are flat.
 
 - [icon.svg](docs/images/icon.svg): the app icon, on the ink tile. The A is white and the second stroke is cyan. Use it at 16 px and larger.
 - [mark-light.svg](docs/images/mark-light.svg) and [mark-dark.svg](docs/images/mark-dark.svg): the mark without the tile, for a light and a dark background. The A is ink on light and white on dark. The second stroke has the accent color of the chrome, because cyan is too light on white.
@@ -45,7 +45,8 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 
 ## Decision log
 
-- 2026-12-23, approved: the axis monogram, with ink, cyan, and a blue accent.
+- 2026-12-28, approved: the cut axis monogram: symmetric, flat ends, no crossbar, and a gap around the second stroke.
+- 2026-12-23, approved: the axis monogram, with ink, cyan, and a blue accent. Its first drawing, with round ends and a crossbar, is superseded.
 - 2026-12-23, rejected: the bracket eye (`< >` with a pupil), in plum and coral.
 - 2026-12-23, rejected: close and play (`/>` as a play button), in teal and yellow.
 - 2026-12-23, superseded: the letters "Ax" on a plum square.

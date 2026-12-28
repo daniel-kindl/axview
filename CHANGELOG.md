@@ -28,6 +28,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 - The binary archive has an `axview` command that runs on Linux, macOS and Windows. Before, the command was for Linux only, and it had no execute permission.
 - When AxView restores a missing package, the output goes to the standard error stream. Before, it went to the standard output.
 
+### Changed
+
+- The logo is symmetric and sharper, and it is easier to read at a small size.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

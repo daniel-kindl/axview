@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Xml.Linq;
 
 using Avalonia.Controls;
@@ -25,25 +24,36 @@ public sealed class AppIconTests
 
         Assert.Equal(48, face.Width);
         Assert.Equal(48, face.Height);
-        Assert.Equal(2, StrokesOf(face).Count);
+        Assert.Equal(2, ShapesOf(face).Count);
     }
 
     [AvaloniaFact]
-    public void CreateFace_HasTheStrokesAndTheColorsOfTheSvgIcon()
+    public void CreateFace_HasTheShapesAndTheColorsOfTheSvgIcon()
     {
         XDocument svg = XDocument.Load(Path.Combine(FindRepository(), "docs", "images", "icon.svg"));
         XElement[] paths = [.. svg.Descendants().Where(element => element.Name.LocalName == "path")];
-        IEnumerable<Color> expectedColors = paths.Select(path => Color.Parse(path.Attribute("stroke")!.Value));
+        IEnumerable<Color> expectedColors = paths.Select(path => Color.Parse(path.Attribute("fill")!.Value));
         Border face = Assert.IsType<Border>(AppIcon.CreateFace(48));
 
-        List<ShapePath> strokes = StrokesOf(face);
+        List<ShapePath> shapes = ShapesOf(face);
 
         Assert.Equal([AppIcon.LetterA, AppIcon.SecondStroke], paths.Select(path => path.Attribute("d")!.Value));
-        Assert.Equal(expectedColors, strokes.Select(stroke => Assert.IsType<SolidColorBrush>(stroke.Stroke).Color));
-        double strokeWidth = double.Parse(paths[0].Parent!.Attribute("stroke-width")!.Value, CultureInfo.InvariantCulture);
-        Assert.All(strokes, stroke => Assert.Equal(strokeWidth, stroke.StrokeThickness));
+        Assert.Equal(expectedColors, shapes.Select(shape => Assert.IsType<SolidColorBrush>(shape.Fill).Color));
         string tile = svg.Descendants().Single(element => element.Name.LocalName == "rect").Attribute("fill")!.Value;
         Assert.Equal(Color.Parse(tile), Assert.IsType<SolidColorBrush>(face.Background).Color);
+    }
+
+    [Theory]
+    [InlineData("docs/images/mark-light.svg")]
+    [InlineData("docs/images/mark-dark.svg")]
+    [InlineData("website/public/favicon.svg")]
+    public void SvgFile_HasTheGeometryOfTheIcon(string file)
+    {
+        XDocument svg = XDocument.Load(Path.Combine(FindRepository(), file));
+
+        IEnumerable<string> paths = svg.Descendants().Where(element => element.Name.LocalName == "path").Select(path => path.Attribute("d")!.Value);
+
+        Assert.Equal([AppIcon.LetterA, AppIcon.SecondStroke], paths);
     }
 
     [AvaloniaFact]
@@ -58,7 +68,7 @@ public sealed class AppIconTests
         Assert.Same(AppIcon.Get(), about.Icon);
     }
 
-    private static List<ShapePath> StrokesOf(Border face) =>
+    private static List<ShapePath> ShapesOf(Border face) =>
         [.. Assert.IsType<Canvas>(Assert.IsType<Viewbox>(face.Child).Child).Children.Cast<ShapePath>()];
 
     private static string FindRepository()
