@@ -60,7 +60,9 @@ internal sealed class SnapshotWindow : Window
     {
         Width = DefaultWidth;
         Height = DefaultHeight;
-        scope = new PreviewScope(target);
+
+        // The window opens on the screen of the user. The mouse pointer can be over it, and must not change the look of a control.
+        scope = new PreviewScope(target) { IsHitTestVisible = false };
         clock = SnapshotClock.Attach(scope);
         Content = scope;
         AddHandler(InputElement.GotFocusEvent, (_, e) => HasFocusedView |= !ReferenceEquals(e.Source, this), handledEventsToo: true);

@@ -25,6 +25,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
 - A snapshot shows each animation at a fixed time, and no text caret. Before, two snapshots of the same view could be different.
+- The mouse pointer does not change a snapshot. Before, a control below the pointer showed its hover look.
 - The control gallery shows a fixed date and time in its pickers, not the current ones.
 - The binary archive is much smaller. It no longer has the debug symbols of the Windows graphics libraries.
 - In a narrow window, the toolbar puts its controls in more than one row. Before, the DataContext list covered the About button.
