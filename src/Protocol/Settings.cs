@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace AxView.Protocol;
@@ -123,25 +122,25 @@ internal sealed record Settings
         catch (JsonException)
         {
             // The user can edit the file. One wrong value must not lose the other values.
-            JsonObject values = JsonNode.Parse(text) as JsonObject ?? [];
-            JsonObject valid = [];
-            foreach ((string name, JsonNode? value) in values)
+            using JsonDocument document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                if (IsValid(new JsonObject { [name] = value?.DeepClone() }))
-                {
-                    valid[name] = value?.DeepClone();
-                }
+                return null;
             }
 
-            return valid.Deserialize<Settings>(jsonOptions);
+            // The text of a property is its name and its value. A name can be in the file two times. The last value then wins.
+            IEnumerable<string> valid = document.RootElement.EnumerateObject().Select(property => property.ToString()).Where(IsValid);
+            return JsonSerializer.Deserialize<Settings>(CreateObject(string.Join(',', valid)), jsonOptions);
         }
     }
 
-    private static bool IsValid(JsonObject value)
+    private static string CreateObject(string properties) => $"{{{properties}}}";
+
+    private static bool IsValid(string property)
     {
         try
         {
-            _ = value.Deserialize<Settings>(jsonOptions);
+            _ = JsonSerializer.Deserialize<Settings>(CreateObject(property), jsonOptions);
             return true;
         }
         catch (JsonException)
