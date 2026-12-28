@@ -231,6 +231,26 @@ public sealed class HostSessionTests
         Assert.Equal(2, hosts.Runs.Count);
     }
 
+    // The deleted file is older than the other files. The time of the newest file stays.
+    [Fact]
+    public async Task RunAsync_WhenTheUserDeletesAnOldFileDuringTheBuild_BuildsOneMoreTimeAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        string old = dir.Write("src/Ui/Old.cs", "// old");
+        File.SetLastWriteTimeUtc(old, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(dir.Write("src/Ui/New.cs", "// new"), new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, nextFile: view);
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: _ => File.Delete(old));
+
+        _ = await Session(hosts, builder).RunAsync(view, outputDir: null, _ => { });
+
+        Assert.Equal(2, builder.Builds.Count);
+    }
+
     [Fact]
     public async Task RunAsync_ShowsTheProgressOfTheBuildUntilTheBuildStopsAsync()
     {

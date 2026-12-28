@@ -162,9 +162,9 @@ internal sealed class HostSession(
     // No host watches the code during a build. One more build has the changes of that time. A build that writes code files must not repeat for ever.
     private async Task BuildTargetAsync(PreviewTarget target)
     {
-        IReadOnlyList<DateTime> times = target.FindLastCodeWriteTimes();
+        IReadOnlySet<(string Path, DateTime Time)> code = target.FindCode();
         await BuildOnceAsync(target);
-        if (!target.FindLastCodeWriteTimes().SequenceEqual(times))
+        if (!target.FindCode().SetEquals(code))
         {
             await BuildOnceAsync(target);
         }

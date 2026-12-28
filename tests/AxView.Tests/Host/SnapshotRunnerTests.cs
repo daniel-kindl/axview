@@ -149,10 +149,12 @@ public sealed class SnapshotRunnerTests
         Assert.Contains(":pointerover", await File.ReadAllTextAsync(tree), StringComparison.Ordinal);
     }
 
-    [AvaloniaFact]
-    public void ElementSearch_ByTheTextInAButton_GivesTheButton()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ElementSearch_ByTheTextInAButton_GivesTheButton(bool isFocusable)
     {
-        Button button = new() { Content = new StackPanel { Children = { new TextBlock { Text = "Save" } } } };
+        Button button = new() { Focusable = isFocusable, Content = new StackPanel { Children = { new TextBlock { Text = "Save" } } } };
         TextBlock title = new() { Text = "Title" };
         Window window = new() { Content = new StackPanel { Children = { title, button } } };
         window.Show();
@@ -163,6 +165,7 @@ public sealed class SnapshotRunnerTests
         window.Close();
 
         Assert.Same(button, save);
+        Assert.Same(button, ElementSearch.Find(button, "Save"));
         Assert.Same(title, plain);
     }
 

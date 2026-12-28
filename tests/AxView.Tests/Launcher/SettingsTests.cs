@@ -94,6 +94,20 @@ public sealed class SettingsTests
         Assert.Equal(PreviewTheme.Dark, loaded.WindowTheme);
     }
 
+    [Theory]
+    [InlineData("""{ "Zoom": "bad", "Theme": "Dark", "Theme": "Light" }""", "Light")]
+    [InlineData("""{ "Zoom": "bad", "ViewModels": { "/a": "A", "/a": "B" }, "Theme": "Dark" }""", "Dark")]
+    [InlineData("""[ "Theme" ]""", "Default")]
+    public void Load_WithAWrongValueAndARepeatedName_TakesTheLastValue(string json, string theme)
+    {
+        using TempDir dir = new();
+
+        Settings settings = Settings.Load(dir.Write("settings.json", json));
+
+        Assert.Equal(Enum.Parse<PreviewTheme>(theme), settings.Theme);
+        Assert.Equal(Settings.DefaultZoom, settings.Zoom);
+    }
+
     [Fact]
     public void Load_WithAWrongValue_KeepsTheOtherValues()
     {

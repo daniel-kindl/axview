@@ -43,11 +43,12 @@ internal static class ProjectSources
     /// <param name="projectDirectory">The folder of the project.</param>
     /// <returns><see cref="DateTime.MinValue"/> when the project has no code file.</returns>
     public static DateTime GetLastCodeWriteTime(string projectDirectory) =>
-        codeExtensions
-            .SelectMany(extension => EnumerateFiles(projectDirectory, "*" + extension))
-            .Select(File.GetLastWriteTimeUtc)
-            .DefaultIfEmpty(DateTime.MinValue)
-            .Max();
+        EnumerateCodeFiles(projectDirectory).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+
+    /// <summary>Gives the code files of the project, C# and .resx.</summary>
+    /// <param name="projectDirectory">The folder of the project.</param>
+    public static IEnumerable<string> EnumerateCodeFiles(string projectDirectory) =>
+        codeExtensions.SelectMany(extension => EnumerateFiles(projectDirectory, "*" + extension));
 
     private static bool IsSourceFile(string projectDirectory, string path, string extension)
     {

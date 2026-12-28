@@ -21,6 +21,11 @@ internal sealed record PreviewTarget(
     IReadOnlyList<string> ReferencedProjectDirectories,
     string? ChromeThemePath = null)
 {
+    private IEnumerable<string> ProjectDirectories =>
+        AppProjectDirectory is null
+            ? [ProjectDirectory, .. ReferencedProjectDirectories]
+            : [ProjectDirectory, .. ReferencedProjectDirectories, AppProjectDirectory];
+
     /// <summary>Tells if a code file of the view project, the app project, or a referenced project is newer than the app output.</summary>
     /// <remarks>
     /// The newest assembly of the output gives the time of the last build. A build after a change of only a translation writes only a
@@ -31,20 +36,12 @@ internal sealed record PreviewTarget(
         DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll")
             .Concat(Directory.EnumerateDirectories(Output.Directory).SelectMany(folder => Directory.EnumerateFiles(folder, "*.resources.dll")))
             .Max(File.GetLastWriteTimeUtc);
-        return FindLastCodeWriteTimes().Any(time => time > buildTime);
+        return ProjectDirectories.Any(directory => ProjectSources.GetLastCodeWriteTime(directory) > buildTime);
     }
 
-    /// <summary>Finds the time of the last code change in each project folder of the target. A different time after a build tells that the code changed.</summary>
-    public IReadOnlyList<DateTime> FindLastCodeWriteTimes()
-    {
-        IEnumerable<string> projectDirectories = [ProjectDirectory, .. ReferencedProjectDirectories];
-        if (AppProjectDirectory is not null)
-        {
-            projectDirectories = projectDirectories.Append(AppProjectDirectory);
-        }
-
-        return [.. projectDirectories.Select(ProjectSources.GetLastCodeWriteTime)];
-    }
+    /// <summary>Finds each code file of the target with its last write time. A new, changed, or deleted file gives another set.</summary>
+    public IReadOnlySet<(string Path, DateTime Time)> FindCode() =>
+        ProjectDirectories.SelectMany(ProjectSources.EnumerateCodeFiles).Select(path => (path, File.GetLastWriteTimeUtc(path))).ToHashSet();
 
     /// <summary>Makes the options that tell the host to show this target.</summary>
     /// <param name="snapshotPath">If set, the host saves one PNG to this path and exits.</param>
