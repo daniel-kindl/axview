@@ -27,7 +27,8 @@ public sealed class HostProtocolTests
         FitsContent: true,
         ChecksLayout: true,
         ComparePath: "/saved/shot.png",
-        JitProfileDirectory: "/home/user/AxView/shadow/1234");
+        JitProfileDirectory: "/home/user/AxView/shadow/1234",
+        ChannelName: "axview-0123456789ab");
 
     // The full options without the options that need a snapshot.
     private static readonly HostOptions fullPreview = full with { SnapshotPath = null, ViewModelName = null, TreePath = null, ReportPath = null, ComparePath = null };
@@ -78,6 +79,7 @@ public sealed class HostProtocolTests
             FitsContent = false,
             ChecksLayout = false,
             ComparePath = null,
+            ChannelName = null,
         };
 
         HostOptions parsed = HostOptions.Parse(options.ToArguments());

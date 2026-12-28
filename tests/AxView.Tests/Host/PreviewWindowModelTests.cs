@@ -359,7 +359,57 @@ public sealed class PreviewWindowModelTests
         Assert.Equal(PreviewTheme.Dark, Settings.Load(options.SettingsFile!).Theme);
     }
 
-    private static PreviewWindowModel Create(HostOptions options, Action<int>? shutdown = null)
+    [AvaloniaFact]
+    public void Open_FileOfAnotherProject_WithALauncher_KeepsTheWindowUntilTheLauncherClosesIt()
+    {
+        using TempDir view = new();
+        using TempDir other = new();
+        string file = view.Write("Views/Main.axaml", TextBlockXaml);
+        string otherFile = other.Write("Views/Other.axaml", TextBlockXaml);
+        string second = view.Write("Views/Second.axaml", TextBlockXaml);
+        HostOptions options = Options(view, file);
+        List<int> exitCodes = [];
+        FakeLauncherLink launcher = new();
+        using PreviewWindowModel model = Create(options, exitCodes.Add, launcher);
+
+        model.Open(otherFile);
+        File.Delete(options.HandOffFile!);
+        model.Open(otherFile);
+        bool isHandOffWrittenAgain = File.Exists(options.HandOffFile);
+        launcher.Receive(new HostMessage(HostMessageKind.BuildStarted));
+        bool isBuilding = model.IsBuilding;
+        model.Open(second);
+        File.Delete(options.SettingsFile!);
+        launcher.Receive(new HostMessage(HostMessageKind.Prepare));
+        bool isSaved = File.Exists(options.SettingsFile);
+        int[] exitCodesBefore = [.. exitCodes];
+        launcher.Receive(new HostMessage(HostMessageKind.Close));
+
+        Assert.Equal(
+            [new HostMessage(HostMessageKind.HandOff, "3"), new HostMessage(HostMessageKind.Ready, second)], launcher.Sent);
+        Assert.False(isHandOffWrittenAgain);
+        Assert.True(isBuilding);
+        Assert.True(isSaved);
+        Assert.Empty(exitCodesBefore);
+        Assert.Equal([0], exitCodes);
+    }
+
+    [AvaloniaFact]
+    public void EndOfTheLauncher_SavesTheSettings_AndStopsTheHost()
+    {
+        using TempDir view = new();
+        HostOptions options = Options(view, view.Write("Views/Main.axaml", TextBlockXaml));
+        List<int> exitCodes = [];
+        FakeLauncherLink launcher = new();
+        using PreviewWindowModel model = Create(options, exitCodes.Add, launcher);
+
+        launcher.Receive(null);
+
+        Assert.Equal([0], exitCodes);
+        Assert.Equal(PreviewTheme.Dark, Settings.Load(options.SettingsFile!).Theme);
+    }
+
+    private static PreviewWindowModel Create(HostOptions options, Action<int>? shutdown = null, ILauncherLink? launcher = null)
     {
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
@@ -369,7 +419,8 @@ public sealed class PreviewWindowModelTests
             DesignServices.None,
             appStyles,
             settings => settings with { Theme = PreviewTheme.Dark },
-            shutdown ?? (_ => { }));
+            shutdown ?? (_ => { }),
+            launcher);
     }
 
     private static HostOptions Options(TempDir view, string file) =>

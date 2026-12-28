@@ -36,8 +36,11 @@ internal sealed class HostSession(
     /// <summary>Makes a session that runs the installed host and takes the XAML loader and the chrome theme from NuGet.</summary>
     /// <param name="settingsFile">The settings file that keeps the window, the theme, and the preview size of each preview host.</param>
     /// <param name="buildDisplay">Shows the progress of each build.</param>
-    public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay) =>
-        Create(DotnetHostProcess.ForInstalledHost(), settingsFile, buildDisplay);
+    public static HostSession CreateDefault(string settingsFile, IBuildDisplay buildDisplay)
+    {
+        WindowHandOver hosts = new(DotnetHostProcess.ForInstalledHost, buildDisplay);
+        return Create(hosts, settingsFile, hosts);
+    }
 
     /// <summary>Makes a session that takes the XAML loader and the chrome theme from NuGet.</summary>
     /// <param name="hostProcess">Runs each host.</param>
@@ -144,6 +147,7 @@ internal sealed class HostSession(
         }
         finally
         {
+            await hostProcess.CloseWindowAsync();
             File.Delete(handOffFile);
         }
     }
