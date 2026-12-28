@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Shapes;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 
@@ -16,6 +17,9 @@ namespace AxView.Host.Rendering;
 internal static class ElementInspector
 {
     private const string None = "None";
+
+    // A thinner line is hard to click.
+    private const double MinStroke = 6;
 
     // The label for the user, and the name of the Avalonia property. Many control types have a property of their own with the same name.
     private static readonly (string Label, string Property)[] properties =
@@ -35,7 +39,7 @@ internal static class ElementInspector
     public static Control? Find(Control root, Point point)
     {
         // A transparent panel can cover the full view. The user looks at the elements below it.
-        Visual? hit = FindVisual(root, root, point, IsPainted) ?? FindVisual(root, root, point, _ => true);
+        Visual? hit = FindVisual(root, root, point, IsPainted) ?? FindVisual(root, root, point, (_, _) => true);
         return hit is null ? null : ElementOf(root, hit);
     }
 
@@ -55,8 +59,24 @@ internal static class ElementInspector
         return details;
     }
 
+    /// <summary>Writes a value as XAML writes it. A value without a text gives the name of its type.</summary>
+    /// <param name="value">The value of a property.</param>
+    public static string Text(object? value) =>
+        value switch
+        {
+            null => None,
+            double number => Text(number),
+            Thickness side when side.IsUniform => Text(side.Left),
+            Thickness side when side.Left == side.Right && side.Top == side.Bottom => $"{Text(side.Left)}, {Text(side.Top)}",
+            Thickness side => $"{Text(side.Left)}, {Text(side.Top)}, {Text(side.Right)}, {Text(side.Bottom)}",
+            CornerRadius corner when corner.IsUniform => Text(corner.TopLeft),
+            CornerRadius corner => $"{Text(corner.TopLeft)}, {Text(corner.TopRight)}, {Text(corner.BottomRight)}, {Text(corner.BottomLeft)}",
+            ISolidColorBrush brush => Text(brush.Color),
+            _ => value.GetType().Name,
+        };
+
     // The last child is in front. A child can be outside its parent when the parent does not clip.
-    private static Visual? FindVisual(Visual root, Visual visual, Point point, Func<Visual, bool> isWanted)
+    private static Visual? FindVisual(Visual root, Visual visual, Point point, Func<Visual, Point, bool> isWanted)
     {
         if (!visual.IsVisible || visual.Opacity == 0 || root.TransformToVisual(visual) is not Matrix matrix)
         {
@@ -79,18 +99,29 @@ internal static class ElementInspector
             }
         }
 
-        return isInside && isWanted(visual) ? visual : null;
+        return isInside && isWanted(visual, local) ? visual : null;
     }
 
-    private static bool IsPainted(Visual visual) =>
+    private static bool IsPainted(Visual visual, Point point) =>
         visual switch
         {
             Panel panel => IsPainted(panel.Background),
-            Border border => IsPainted(border.Background) || (IsPainted(border.BorderBrush) && border.BorderThickness != default),
-            ContentPresenter presenter => IsPainted(presenter.Background),
+            Border border => IsPainted(border.Background) || (IsPainted(border.BorderBrush) && IsOnBorder(border, border.BorderThickness, point)),
+            ContentPresenter presenter => IsPainted(presenter.Background)
+                || (IsPainted(presenter.BorderBrush) && IsOnBorder(presenter, presenter.BorderThickness, point)),
+            Shape shape => IsPainted(shape, point),
             Decorator => false,
             _ => visual.GetVisualChildren().FirstOrDefault() is null,
         };
+
+    // The middle of a border without a background shows the elements below it. But the middle of a button with only a border is the button.
+    private static bool IsOnBorder(Visual visual, Thickness border, Point point) =>
+        border != default && (visual.TemplatedParent is not null || !new Rect(visual.Bounds.Size).Deflate(border).Contains(point));
+
+    private static bool IsPainted(Shape shape, Point point) =>
+        shape.RenderedGeometry is Geometry geometry
+        && ((IsPainted(shape.Fill) && geometry.FillContains(point))
+            || (IsPainted(shape.Stroke) && geometry.StrokeContains(new Pen(shape.Stroke, Math.Max(shape.StrokeThickness, MinStroke)), point)));
 
     private static bool IsPainted(IBrush? brush) =>
         brush is not null && brush.Opacity > 0 && brush is not ISolidColorBrush { Color.A: 0 };
@@ -114,20 +145,6 @@ internal static class ElementInspector
 
     private static bool IsMadeText(Control control) =>
         control is TextBlock && control.GetVisualParent() is ContentPresenter { Content: string, TemplatedParent: not null };
-
-    private static string Text(object? value) =>
-        value switch
-        {
-            null => None,
-            double number => Text(number),
-            Thickness side when side.IsUniform => Text(side.Left),
-            Thickness side when side.Left == side.Right && side.Top == side.Bottom => $"{Text(side.Left)}, {Text(side.Top)}",
-            Thickness side => $"{Text(side.Left)}, {Text(side.Top)}, {Text(side.Right)}, {Text(side.Bottom)}",
-            CornerRadius corner when corner.IsUniform => Text(corner.TopLeft),
-            CornerRadius corner => $"{Text(corner.TopLeft)}, {Text(corner.TopRight)}, {Text(corner.BottomRight)}, {Text(corner.BottomLeft)}",
-            ISolidColorBrush brush => Text(brush.Color),
-            _ => value.GetType().Name,
-        };
 
     private static string Text(double number) => number.ToString("0.##", CultureInfo.InvariantCulture);
 

@@ -2,6 +2,7 @@ extern alias host;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
@@ -122,6 +123,81 @@ public sealed class ElementInspectorTests
 
         Assert.Same(changed.Children[1], named?.FindIn(changed));
         Assert.Null(unnamed?.FindIn(changed));
+    }
+
+    [AvaloniaFact]
+    public void Find_InTheMiddleOfAnEmptyBorder_GivesTheElementBelow()
+    {
+        Assert.Equal("below", FindIn(CreateView(), new Point(50, 50))?.Name);
+        Assert.Equal("frame", FindIn(CreateView(), new Point(2, 50))?.Name);
+
+        static Panel CreateView()
+        {
+            Border below = new() { Name = "below", Background = Brushes.Red };
+            Border frame = new() { Name = "frame", BorderBrush = Brushes.Blue, BorderThickness = new Thickness(4), Background = Brushes.Transparent };
+            return new Panel { Width = 100, Height = 100, Children = { below, frame } };
+        }
+    }
+
+    [AvaloniaFact]
+    public void Find_InTheMiddleOfAnEmptyShape_GivesTheElementBelow()
+    {
+        Border below = new() { Background = Brushes.Red };
+        Rectangle frame = new() { Stroke = Brushes.Blue, StrokeThickness = 4 };
+
+        Assert.Same(below, FindIn(new Panel { Width = 100, Height = 100, Children = { below, frame } }, new Point(50, 50)));
+    }
+
+    [AvaloniaFact]
+    public void ElementPath_AfterAMove_FindsNoOtherElement()
+    {
+        StackPanel first = new() { Children = { Item("One"), Item("Two"), Item("Three") } };
+        StackPanel moved = new() { Children = { Item("Two"), Item("One"), Item("Three") } };
+        StackPanel replaced = new() { Children = { Item("Two"), Item("Three"), Item("Four") } };
+        StackPanel movedParent = new() { Children = { new Border { Child = Item("Two") }, new Border { Child = Item("One") } } };
+        StackPanel parent = new() { Children = { new Border { Child = Item("One") }, new Border { Child = Item("Two") } } };
+
+        Assert.Null(ElementPath.Of(first, first.Children[0])?.FindIn(moved));
+        Assert.Same(moved.Children[2], ElementPath.Of(first, first.Children[2])?.FindIn(moved));
+        Assert.Null(ElementPath.Of(first, first.Children[0])?.FindIn(replaced));
+        Assert.Null(ElementPath.Of(parent, ((Border)parent.Children[0]).Child!)?.FindIn(movedParent));
+
+        static Button Item(string text) => new() { Content = text };
+    }
+
+    [AvaloniaFact]
+    public void ElementPath_AfterAMoveOfElementsWithTheSameName_FindsNoOtherElement()
+    {
+        StackPanel first = new() { Children = { Item("One"), Item("Two") } };
+        StackPanel moved = new() { Children = { Item("Two"), Item("One") } };
+        StackPanel removed = new() { Children = { Item("Two") } };
+
+        ElementPath? path = ElementPath.Of(first, first.Children[0]);
+
+        Assert.Null(path?.FindIn(moved));
+        Assert.Null(path?.FindIn(removed));
+
+        static TextBlock Item(string text) => new() { Name = "title", Text = text };
+    }
+
+    [AvaloniaFact]
+    public void ElementPath_WithTwoPictures_ThatLookTheSameInTheMark_FindsNothing()
+    {
+        StackPanel first = new() { Children = { Icon("M0,0 L9,9"), Icon("M0,9 L9,0") } };
+        StackPanel moved = new() { Children = { Icon("M0,9 L9,0"), Icon("M0,0 L9,9") } };
+
+        Assert.Null(ElementPath.Of(first, first.Children[0])?.FindIn(moved));
+
+        static Avalonia.Controls.Shapes.Path Icon(string data) => new() { Data = Geometry.Parse(data) };
+    }
+
+    [AvaloniaFact]
+    public void ElementPath_AfterAnEdit_FindsTheElement()
+    {
+        StackPanel first = new() { Children = { new Button { Content = "One" }, new Button { Content = "Two" } } };
+        StackPanel edited = new() { Children = { new Button { Content = "One" }, new Button { Content = "Two", Margin = new Thickness(8) } } };
+
+        Assert.Same(edited.Children[1], ElementPath.Of(first, first.Children[1])?.FindIn(edited));
     }
 
     [AvaloniaFact]
