@@ -1,6 +1,7 @@
 extern alias host;
 
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -570,6 +571,19 @@ public sealed class PreviewWindowTests
               <Border Width="{siblingWidth}" Height="40" Canvas.Left="200" Background="Blue" />
             </Canvas>
             """;
+    }
+
+    [AvaloniaFact]
+    public void Lists_HaveANameForScreenReaders()
+    {
+        using TempDir view = new();
+        PreviewWindow window = CreateWindow(view);
+
+        Control[] inputs = [.. window.GetLogicalDescendants().OfType<Control>()
+            .Where(control => control is ComboBox or NumericUpDown or ListBox or TextBox && control.TemplatedParent is null)];
+
+        Assert.NotEmpty(inputs);
+        Assert.All(inputs, input => Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(input)), input.GetType().Name));
     }
 
     [AvaloniaFact]

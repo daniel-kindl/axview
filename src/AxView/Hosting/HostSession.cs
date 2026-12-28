@@ -119,7 +119,7 @@ internal sealed class HostSession(
                         bool isShell = ShellApps.IsShell(target.Output);
                         if (!isShell)
                         {
-                            await BuildAsync(target.Output);
+                            await BuildTargetAsync(target);
                         }
 
                         // The project files can have changed too. Thus the shell app must be made again before the build.
@@ -159,8 +159,19 @@ internal sealed class HostSession(
         await outputBuilder.BuildAsync(output, progress, progress.Cancellation);
     }
 
+    // No host watches the code during a build. One more build has the changes of that time. A build that writes code files must not repeat for ever.
+    private async Task BuildTargetAsync(PreviewTarget target)
+    {
+        IReadOnlyList<DateTime> times = target.FindLastCodeWriteTimes();
+        await BuildOnceAsync(target);
+        if (!target.FindLastCodeWriteTimes().SequenceEqual(times))
+        {
+            await BuildOnceAsync(target);
+        }
+    }
+
     // Another session can use the same shell app. Thus its build needs the lock.
-    private Task BuildTargetAsync(PreviewTarget target) =>
+    private Task BuildOnceAsync(PreviewTarget target) =>
         ShellApps.IsShell(target.Output) ? shellApps.BuildAsync(target.Output, BuildAsync, buildDisplay.Closed) : BuildAsync(target.Output);
 
     // On a build error, the host starts on the old output and shows the error.

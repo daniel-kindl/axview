@@ -38,6 +38,27 @@ public sealed class WindowHandOverTests
         Assert.Equal(0, await second.WaitAsync(FakeWindowHost.Limit, TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAsync_WhenTheUserWorksInAnotherWindow_TheNextWindowDoesNotTakeTheFocusAsync(bool isInactive)
+    {
+        using FakeWindowHosts hosts = new();
+        WindowHandOver handOver = new(hosts.Create, new FakeBuildDisplay());
+        FakeWindowHost first = await HandOffAsync(handOver, hosts, ExitReason.Rebuild);
+
+        _ = handOver.RunAsync(target, options);
+        _ = await first.ReadAsync();
+        if (isInactive)
+        {
+            first.Send(HostMessageKind.Inactive);
+        }
+
+        first.Send(HostMessageKind.Ready);
+
+        Assert.Equal(isInactive, (await hosts.NextAsync()).Options.ShowsInactive);
+    }
+
     [Fact]
     public async Task RunAsync_AfterAProjectSwitch_ShowsTheNewFileAsync()
     {

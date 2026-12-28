@@ -95,6 +95,20 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public void Load_WithAWrongValue_KeepsTheOtherValues()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("settings.json", """{ "Zoom": 150.5, "Theme": "Purple", "IsStayOnTop": true, "RecentFiles": [ "/a.axaml" ] }""");
+
+        Settings settings = Settings.Load(file);
+
+        Assert.Equal(Settings.DefaultZoom, settings.Zoom);
+        Assert.Equal(PreviewTheme.Default, settings.Theme);
+        Assert.True(settings.IsStayOnTop);
+        Assert.Equal(["/a.axaml"], settings.RecentFiles);
+    }
+
+    [Fact]
     public void Load_GivesTheRealSize_WhenAnOldFileHasNoZoom()
     {
         using TempDir dir = new();

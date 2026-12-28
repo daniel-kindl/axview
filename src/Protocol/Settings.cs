@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace AxView.Protocol;
@@ -83,7 +84,7 @@ internal sealed record Settings
     public bool SetDesignMode { get; init; }
 
     /// <summary>Reads the settings file.</summary>
-    /// <returns>The settings, or <see cref="Default"/> when the file is missing or not valid.</returns>
+    /// <returns>The settings, or <see cref="Default"/> when the file is missing or not JSON. A value that is not valid gets its default.</returns>
     public static Settings Load(string path)
     {
         if (!File.Exists(path))
@@ -93,7 +94,7 @@ internal sealed record Settings
 
         try
         {
-            Settings? settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), jsonOptions);
+            Settings? settings = Parse(File.ReadAllText(path));
 
             // JSON can set a value to null. The settings must not stop the app.
             return settings is null
@@ -110,6 +111,42 @@ internal sealed record Settings
         {
             // A corrupt file only loses the settings. It must not stop the app.
             return Default;
+        }
+    }
+
+    private static Settings? Parse(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Settings>(text, jsonOptions);
+        }
+        catch (JsonException)
+        {
+            // The user can edit the file. One wrong value must not lose the other values.
+            JsonObject values = JsonNode.Parse(text) as JsonObject ?? [];
+            JsonObject valid = [];
+            foreach ((string name, JsonNode? value) in values)
+            {
+                if (IsValid(new JsonObject { [name] = value?.DeepClone() }))
+                {
+                    valid[name] = value?.DeepClone();
+                }
+            }
+
+            return valid.Deserialize<Settings>(jsonOptions);
+        }
+    }
+
+    private static bool IsValid(JsonObject value)
+    {
+        try
+        {
+            _ = value.Deserialize<Settings>(jsonOptions);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

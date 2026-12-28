@@ -190,6 +190,47 @@ public sealed class HostProtocolTests
         Assert.Contains("--compare", ex.Message, StringComparison.Ordinal);
     }
 
+    // The system reads the relative target from the real folder of the link, not from the path that the user typed.
+    [Fact]
+    public void Parse_RejectsAComparisonWithARelativeLinkInALinkedFolder()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string output = dir.Write("disk/shots/main.png");
+        string saved = Directory.CreateDirectory(Path.Combine(dir.Path, "disk", "saved")).FullName;
+        _ = File.CreateSymbolicLink(Path.Combine(saved, "main.png"), Path.Combine("..", "shots", "main.png"));
+        string link = Directory.CreateSymbolicLink(Path.Combine(dir.Path, "link"), saved).FullName;
+        HostOptions options = fullPreview with { SnapshotPath = output, ComparePath = Path.Combine(link, "main.png") };
+
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+
+        Assert.Contains("--compare", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_RejectsAComparisonWithALinkToItself()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows keeps the links.");
+        using TempDir dir = new();
+        string link = Path.Combine(dir.Path, "a.png");
+        _ = File.CreateSymbolicLink(link, Path.Combine(dir.Path, "b.png"));
+        _ = File.CreateSymbolicLink(Path.Combine(dir.Path, "b.png"), link);
+        HostOptions options = fullPreview with { SnapshotPath = Path.Combine(dir.Path, "main.png"), ComparePath = link };
+
+        ArgumentException ex = Assert.Throws<ArgumentException>(() => HostOptions.Parse(options.ToArguments()));
+
+        Assert.Contains(link, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Parse_ReadsThatTheWindowShowsInactive()
+    {
+        HostOptions options = fullPreview with { Size = null, Theme = null, FitsContent = false, ChecksLayout = false };
+
+        Assert.True(HostOptions.Parse((options with { ShowsInactive = true }).ToArguments()).ShowsInactive);
+        Assert.False(HostOptions.Parse(options.ToArguments()).ShowsInactive);
+    }
+
     // The run would write over the saved pictures, and find no difference.
     [Theory]
     [InlineData("shots", "shots")]

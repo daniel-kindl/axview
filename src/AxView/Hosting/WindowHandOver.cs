@@ -47,6 +47,8 @@ internal sealed class WindowHandOver(Func<CancellationToken, IHostProcess> creat
                 return await previous.Exit;
             }
 
+            options = options with { ShowsInactive = previous.IsInactive };
+
             // The user can select another file of the same project during the build.
             if (isRebuild && shownFile is not null)
             {

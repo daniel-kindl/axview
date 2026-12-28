@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 
 using AxView.Protocol;
@@ -15,6 +16,7 @@ internal sealed class ThemeSwitch : ComboBox
         this.target = target;
         ItemsSource = Enum.GetValues<PreviewTheme>();
         SelectedItem = PreviewTheme.Default;
+        AutomationProperties.SetName(this, "Preview theme");
         SelectionChanged += (_, _) => Apply();
     }
 

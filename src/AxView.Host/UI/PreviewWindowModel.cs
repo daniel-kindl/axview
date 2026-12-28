@@ -143,6 +143,9 @@ internal sealed class PreviewWindowModel : IDisposable
     /// <summary>Gets a value that tells if the launcher builds the app. The view is then older than the code.</summary>
     public bool IsBuilding { get; private set; }
 
+    /// <summary>Gets or sets a value that tells if the user works in another window. The window of the next host then does not take the focus.</summary>
+    public bool IsInactive { get; set; }
+
     /// <summary>Tells whether the last load of the file of an entry failed.</summary>
     /// <param name="entry">The entry.</param>
     public bool HasFailed(FileListEntry entry) => entry.RelativePath is not null && failedFiles.Contains(entry.RelativePath);
@@ -360,6 +363,11 @@ internal sealed class PreviewWindowModel : IDisposable
             case HostMessageKind.Prepare:
                 // The user can change the window and select another file during the build.
                 SaveSettings();
+                if (IsInactive)
+                {
+                    launcher?.Send(new HostMessage(HostMessageKind.Inactive));
+                }
+
                 launcher?.Send(new HostMessage(HostMessageKind.Ready, isGalleryShown ? string.Empty : preview.FilePath));
                 break;
             case HostMessageKind.Close:

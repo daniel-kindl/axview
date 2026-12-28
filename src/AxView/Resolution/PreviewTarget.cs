@@ -31,13 +31,19 @@ internal sealed record PreviewTarget(
         DateTime buildTime = Directory.EnumerateFiles(Output.Directory, "*.dll")
             .Concat(Directory.EnumerateDirectories(Output.Directory).SelectMany(folder => Directory.EnumerateFiles(folder, "*.resources.dll")))
             .Max(File.GetLastWriteTimeUtc);
+        return FindLastCodeWriteTimes().Any(time => time > buildTime);
+    }
+
+    /// <summary>Finds the time of the last code change in each project folder of the target. A different time after a build tells that the code changed.</summary>
+    public IReadOnlyList<DateTime> FindLastCodeWriteTimes()
+    {
         IEnumerable<string> projectDirectories = [ProjectDirectory, .. ReferencedProjectDirectories];
         if (AppProjectDirectory is not null)
         {
             projectDirectories = projectDirectories.Append(AppProjectDirectory);
         }
 
-        return projectDirectories.Any(directory => ProjectSources.GetLastCodeWriteTime(directory) > buildTime);
+        return [.. projectDirectories.Select(ProjectSources.GetLastCodeWriteTime)];
     }
 
     /// <summary>Makes the options that tell the host to show this target.</summary>

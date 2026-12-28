@@ -213,6 +213,24 @@ public sealed class HostSessionTests
         Assert.Equal(SettingsFile, hosts.Runs[1].SettingsFile);
     }
 
+    // A file that each build writes must not make an endless loop.
+    [Fact]
+    public async Task RunAsync_WhenTheCodeChangesDuringTheBuild_BuildsOneMoreTimeAsync()
+    {
+        using TempDir dir = new();
+        _ = dir.Write("Repo.sln");
+        string view = AppFixture.WriteProject(dir, "Ui");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Rebuild, nextFile: view);
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: _ => dir.Write("src/Ui/MainViewModel.cs", Guid.NewGuid().ToString()));
+
+        _ = await Session(hosts, builder).RunAsync(view, outputDir: null, _ => { });
+
+        Assert.Equal(2, builder.Builds.Count);
+        Assert.Equal(2, hosts.Runs.Count);
+    }
+
     [Fact]
     public async Task RunAsync_ShowsTheProgressOfTheBuildUntilTheBuildStopsAsync()
     {

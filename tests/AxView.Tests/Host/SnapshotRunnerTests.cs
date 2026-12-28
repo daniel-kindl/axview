@@ -150,6 +150,23 @@ public sealed class SnapshotRunnerTests
     }
 
     [AvaloniaFact]
+    public void ElementSearch_ByTheTextInAButton_GivesTheButton()
+    {
+        Button button = new() { Content = new StackPanel { Children = { new TextBlock { Text = "Save" } } } };
+        TextBlock title = new() { Text = "Title" };
+        Window window = new() { Content = new StackPanel { Children = { title, button } } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Control? save = ElementSearch.Find(window, "Save");
+        Control? plain = ElementSearch.Find(window, "Title");
+        window.Close();
+
+        Assert.Same(button, save);
+        Assert.Same(title, plain);
+    }
+
+    [AvaloniaFact]
     public async Task RunAsync_SnapshotWithAStateOfAnUnknownElement_GivesTheNamesOfTheViewAndNoPngAsync()
     {
         using TempDir dir = new();

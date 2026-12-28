@@ -429,6 +429,20 @@ public sealed class PreviewWindowModelTests
     }
 
     [AvaloniaFact]
+    public void Prepare_WhenTheUserWorksInAnotherWindow_TellsTheLauncher()
+    {
+        using TempDir view = new();
+        HostOptions options = Options(view, view.Write("Views/Main.axaml", TextBlockXaml));
+        FakeLauncherLink launcher = new();
+        using PreviewWindowModel model = Create(options, _ => { }, launcher);
+        model.IsInactive = true;
+
+        launcher.Receive(new HostMessage(HostMessageKind.Prepare));
+
+        Assert.Equal([HostMessageKind.Inactive, HostMessageKind.Ready], launcher.Sent.Select(message => message.Kind));
+    }
+
+    [AvaloniaFact]
     public void EndOfTheLauncher_SavesTheSettings_AndStopsTheHost()
     {
         using TempDir view = new();

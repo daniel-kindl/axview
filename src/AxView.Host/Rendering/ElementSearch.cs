@@ -18,8 +18,15 @@ internal static class ElementSearch
     {
         List<Control> controls = [.. root.GetSelfAndVisualDescendants().OfType<Control>()];
         return controls.FirstOrDefault(control => control.Name == nameOrText)
-            ?? controls.FirstOrDefault(control => TextOf(control) == nameOrText);
+            ?? (controls.FirstOrDefault(control => TextOf(control) == nameOrText) is Control shown ? OwnerOf(shown, root) : null);
     }
+
+    // The text of a button can be a text block in its content. The button has the states, not the text block.
+    private static Control OwnerOf(Control control, Visual root) =>
+        control is not TextBlock
+            ? control
+            : control.GetVisualAncestors().TakeWhile(ancestor => ancestor != root).OfType<Control>()
+                .FirstOrDefault(ancestor => ancestor.Focusable) ?? control;
 
     /// <summary>Gives an error message for an element that the view does not have. It lists the names that the view has.</summary>
     /// <param name="root">The view.</param>
