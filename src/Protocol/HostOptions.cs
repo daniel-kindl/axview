@@ -56,6 +56,7 @@ namespace AxView.Protocol;
 /// If set, the saved picture of the snapshot, or the folder of the saved pictures of a <see cref="HostMode.SnapshotAll"/> run.
 /// The host compares each PNG with it. A difference gives <see cref="ExitReason.ComparisonFailed"/>.
 /// </param>
+/// <param name="State">If set, the element of a snapshot that gets a state, for example the pointer over a button.</param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -81,7 +82,8 @@ internal sealed record HostOptions(
     bool ChecksLayout = false,
     string? Variants = null,
     string? Culture = null,
-    string? ComparePath = null)
+    string? ComparePath = null,
+    StateRequest? State = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -108,12 +110,13 @@ internal sealed record HostOptions(
     private const string VariantsKey = "--variants";
     private const string CultureKey = "--culture";
     private const string CompareKey = "--compare";
+    private const string StateKey = "--state";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey, StateKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -204,6 +207,11 @@ internal sealed record HostOptions(
             throw new ArgumentException($"{CultureKey} needs {SnapshotKey} or {SnapshotAllKey}.");
         }
 
+        if (request.State is not null && request.Path is null)
+        {
+            throw new ArgumentException($"{StateKey} needs {SnapshotKey}.");
+        }
+
         if (request.ComparePath is string comparePath)
         {
             if ((request.Path ?? request.AllDirectory) is not string output)
@@ -291,6 +299,7 @@ internal sealed record HostOptions(
         bool checksLayout = values.TryGetValue(CheckKey, out string? checkText) && ParseSwitch(CheckKey, checkText);
         string? variants = values.GetValueOrDefault(VariantsKey);
         string? comparePath = values.GetValueOrDefault(CompareKey);
+        StateRequest? state = values.TryGetValue(StateKey, out string? stateText) ? StateRequest.Parse(stateText) : null;
         if (variants is not null)
         {
             _ = SnapshotVariant.Parse(variants);
@@ -298,7 +307,7 @@ internal sealed record HostOptions(
 
         ValidateMode(new SnapshotRequest(
             snapshotPath, snapshotAllDirectory, viewModelName, size, theme, treePath, reportPath, fitsContent, checksLayout, variants, culture,
-            comparePath));
+            comparePath, state));
         return new HostOptions(
             Required(AxamlKey),
             Required(ProjectKey),
@@ -324,7 +333,8 @@ internal sealed record HostOptions(
             checksLayout,
             variants,
             culture,
-            comparePath);
+            comparePath,
+            state);
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -358,6 +368,7 @@ internal sealed record HostOptions(
         AddOptional(args, VariantsKey, Variants);
         AddOptional(args, CultureKey, Culture);
         AddOptional(args, CompareKey, ComparePath);
+        AddOptional(args, StateKey, State?.ToArgument());
         return args;
     }
 

@@ -65,6 +65,47 @@ expect 0 "one view in three languages" "language.en.png language.cs.png language
 for text in 'V\u00EDtejte' '1\u00A0234,50'; do
   grep -qF "$text" "$output/language.cs.json" || fail "one view in three languages: no Czech $text"
 done
+
+# An agent talks to "axview --mcp" with one JSON message on each line. The server must write nothing else to its standard output.
+start_mcp() {
+  coproc MCP { exec dotnet "$axview" --mcp 2> "$errors"; }
+  mcp_process="$MCP_PID"
+  send '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"exercise","version":"1"}}}'
+  receive "the MCP server: start"
+  send '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+}
+send() { echo "$1" >&"${MCP[1]}"; }
+receive() {
+  IFS= read -r -t 120 answer <&"${MCP[0]}" || fail "$1: no answer"
+  echo "${answer:0:2000}" > "$log"
+  case "$answer" in '{"'*) ;; *) fail "$1: a line that is not JSON" ;; esac
+}
+stop_mcp() {
+  eval "exec ${MCP[1]}>&-"
+  timeout 20 tail --pid="$mcp_process" -f /dev/null || fail "$1: the server does not end"
+  if pgrep -f "AxView.Host.dll .*axview-mcp-" > /dev/null; then fail "$1: the host still runs"; fi
+}
+render() { send '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"'"$1"'","arguments":{"file":"'"$2"'"'"$3"'}}}'; }
+
+start_mcp
+send '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+receive "the MCP tools"
+for name in render_view get_visual_tree; do grep -q "\"$name\"" <<< "$answer" || fail "the MCP tools: no $name"; done
+render render_view "$app" ',"size":"500x300","element":"Primary","state":"PointerOver"'
+receive "an MCP picture"
+grep -q '"type":"image"' <<< "$answer" || fail "an MCP picture: no image"
+render get_visual_tree "$app" ""
+receive "an MCP tree"
+grep -q 'TextBlock' <<< "$answer" || fail "an MCP tree: no TextBlock"
+render render_view "$samples/App/Views/Missing.axaml" ""
+receive "an MCP picture of a missing file"
+grep -q '"isError":true' <<< "$answer" || fail "an MCP picture of a missing file: no error"
+echo "ok   an MCP session"
+render render_view "$app" ""
+sleep 1
+stop_mcp "an MCP session that ends in a render"
+echo "ok   an MCP session that ends in a render"
+
 expect 2 "an unknown option" "" "$app" --unknown
 rm -f "$output/broken.png"
 echo 'class Broken {' > "$broken"

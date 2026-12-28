@@ -27,6 +27,21 @@ public sealed class SnapshotRunnerTests
     private const string CutTextView =
         $"""<TextBlock {AvaloniaXmlns} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="lblCut" Width="20" Text="A long text" />""";
 
+    private const string StateView =
+        $"""
+        <Panel {AvaloniaXmlns} xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Panel.Styles>
+            <Style Selector="Border.target"><Setter Property="Background" Value="Blue" /></Style>
+            <Style Selector="Border.target:pointerover"><Setter Property="Background" Value="Red" /></Style>
+            <Style Selector="Label:pointerover"><Setter Property="Opacity" Value="0" /></Style>
+          </Panel.Styles>
+          <Border x:Name="target" Classes="target" Width="80" Height="40" />
+          <Label Content="Save" VerticalAlignment="Top">
+            <Label.Template><ControlTemplate><TextBlock Text="Save" /></ControlTemplate></Label.Template>
+          </Label>
+        </Panel>
+        """;
+
     [AvaloniaFact]
     public async Task RunAsync_SnapshotWithACheckOfABadLayout_GivesChecksFailedAndWritesTheFindingsAsync()
     {
@@ -91,6 +106,55 @@ public sealed class SnapshotRunnerTests
         Assert.StartsWith("check\tViews/Cut.axaml\tCutText\tTextBlock#lblCut", summary[1], StringComparison.Ordinal);
         Assert.Equal(["ok\tViews/Hello.axaml", "ok\t(control gallery)"], summary[2..]);
     }
+
+    [AvaloniaTheory]
+    [InlineData("target")]
+    [InlineData("Save")]
+    public async Task RunAsync_SnapshotWithAState_ShowsTheElementInTheStateAsync(string element)
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/State.axaml", StateView);
+        string normal = Path.Combine(dir.Path, "normal.png");
+        string over = Path.Combine(dir.Path, "over.png");
+        string tree = Path.Combine(dir.Path, "tree.json");
+        HostOptions options = Options(dir, file) with { SnapshotPath = over, State = new StateRequest(ElementState.PointerOver, element), TreePath = tree };
+
+        ExitReason normalReason = await Runner(dir).RunAsync(Options(dir, file) with { SnapshotPath = normal });
+        ExitReason overReason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.Ok, normalReason);
+        Assert.Equal(ExitReason.Ok, overReason);
+        Assert.NotNull(SnapshotComparison.Compare(normal, over));
+        Assert.Contains(":pointerover", await File.ReadAllTextAsync(tree), StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task RunAsync_SnapshotWithAStateOfAnUnknownElement_GivesTheNamesOfTheViewAndNoPngAsync()
+    {
+        using TempDir dir = new();
+        string file = dir.Write("Views/State.axaml", StateView);
+        string png = Path.Combine(dir.Path, "state.png");
+        string report = Path.Combine(dir.Path, "report.json");
+        HostOptions options = Options(dir, file) with
+        {
+            SnapshotPath = png,
+            ReportPath = report,
+            State = new StateRequest(ElementState.Pressed, "btnMissing"),
+        };
+
+        ExitReason reason = await Runner(dir).RunAsync(options);
+
+        Assert.Equal(ExitReason.RenderFailed, reason);
+        Assert.False(File.Exists(png));
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(report));
+        string error = document.RootElement.GetProperty("Error").GetString()!;
+        Assert.Contains("'btnMissing'", error, StringComparison.Ordinal);
+        Assert.Contains("target", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ElementState_HasOnlyStatesOfTheGallery() =>
+        Assert.Empty(Enum.GetNames<ElementState>().Except(Enum.GetNames<GalleryState>()));
 
     [AvaloniaFact]
     public async Task RunAsync_SnapshotThatLooksLikeItsSavedPicture_GivesOkAsync()

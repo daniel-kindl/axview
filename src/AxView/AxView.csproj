@@ -43,6 +43,11 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
   </ItemGroup>
 
+  <!-- The server for agents. Only src/AxView/Mcp uses it. -->
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+
   <!--
     The host runs inside the target app's runtime. Build it, but do not reference it.
     Each host build goes to its HostFolder next to the launcher. DotnetHostProcess selects the folder.
