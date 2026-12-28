@@ -192,6 +192,48 @@ public sealed class ElementInspectorTests
     }
 
     [AvaloniaFact]
+    public void ElementPath_AfterAMoveInAGrid_FindsNoOtherElement()
+    {
+        Grid first = new() { Children = { Box(0), Box(1) } };
+        Grid moved = new() { Children = { Box(1), Box(0) } };
+        Grid same = new() { Children = { Box(0), Box(1) } };
+
+        ElementPath? path = ElementPath.Of(first, first.Children[0]);
+
+        Assert.Null(path?.FindIn(moved));
+        Assert.Same(same.Children[0], path?.FindIn(same));
+
+        static CheckBox Box(int row)
+        {
+            CheckBox box = new();
+            Grid.SetRow(box, row);
+            return box;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(2, 2, "below")]
+    [InlineData(98, 98, "below")]
+    [InlineData(10, 10, "round")]
+    [InlineData(50, 2, "round")]
+    public void Find_AtARoundCorner_GivesTheVisibleElement(double x, double y, string expected)
+    {
+        Border below = new() { Name = "below", Background = Brushes.Red };
+        Border round = new() { Name = "round", Background = Brushes.Blue, CornerRadius = new CornerRadius(20) };
+
+        Assert.Equal(expected, FindIn(new Panel { Width = 100, Height = 100, Children = { below, round } }, new Point(x, y))?.Name);
+    }
+
+    [AvaloniaFact]
+    public void Find_AtACornerThatTheParentClips_GivesTheElementBelow()
+    {
+        Border below = new() { Background = Brushes.Red };
+        Border card = new() { CornerRadius = new CornerRadius(20), ClipToBounds = true, Child = new Border { Background = Brushes.Blue } };
+
+        Assert.Same(below, FindIn(new Panel { Width = 100, Height = 100, Children = { below, card } }, new Point(2, 2)));
+    }
+
+    [AvaloniaFact]
     public void ElementPath_AfterAnEdit_FindsTheElement()
     {
         StackPanel first = new() { Children = { new Button { Content = "One" }, new Button { Content = "Two" } } };

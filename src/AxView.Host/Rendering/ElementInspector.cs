@@ -85,7 +85,7 @@ internal static class ElementInspector
 
         Point local = point.Transform(matrix);
         bool isInside = new Rect(visual.Bounds.Size).Contains(local);
-        if ((!isInside && visual.ClipToBounds) || visual.Clip?.FillContains(local) == false)
+        if ((visual.ClipToBounds && !(isInside && IsInCorners(visual, local))) || visual.Clip?.FillContains(local) == false)
         {
             return null;
         }
@@ -106,17 +106,61 @@ internal static class ElementInspector
         visual switch
         {
             Panel panel => IsPainted(panel.Background),
-            Border border => IsPainted(border.Background) || (IsPainted(border.BorderBrush) && IsOnBorder(border, border.BorderThickness, point)),
+            Border or ContentPresenter when !IsInCorners(visual, point) => false,
+            Border border => IsPainted(border.Background)
+                || (IsPainted(border.BorderBrush) && IsOnBorder(border, border.BorderThickness, border.CornerRadius, point)),
             ContentPresenter presenter => IsPainted(presenter.Background)
-                || (IsPainted(presenter.BorderBrush) && IsOnBorder(presenter, presenter.BorderThickness, point)),
+                || (IsPainted(presenter.BorderBrush) && IsOnBorder(presenter, presenter.BorderThickness, presenter.CornerRadius, point)),
             Shape shape => IsPainted(shape, point),
             Decorator => false,
             _ => visual.GetVisualChildren().FirstOrDefault() is null,
         };
 
     // The middle of a border without a background shows the elements below it. But the middle of a button with only a border is the button.
-    private static bool IsOnBorder(Visual visual, Thickness border, Point point) =>
-        border != default && (visual.TemplatedParent is not null || !new Rect(visual.Bounds.Size).Deflate(border).Contains(point));
+    private static bool IsOnBorder(Visual visual, Thickness border, CornerRadius corners, Point point)
+    {
+        if (border == default || visual.TemplatedParent is not null)
+        {
+            return border != default;
+        }
+
+        // A thick border makes the inner corners less round.
+        CornerRadius inner = new(
+            Math.Max(0, corners.TopLeft - Math.Max(border.Left, border.Top)),
+            Math.Max(0, corners.TopRight - Math.Max(border.Right, border.Top)),
+            Math.Max(0, corners.BottomRight - Math.Max(border.Right, border.Bottom)),
+            Math.Max(0, corners.BottomLeft - Math.Max(border.Left, border.Bottom)));
+        return !IsInRoundRect(new Rect(visual.Bounds.Size).Deflate(border), inner, point);
+    }
+
+    private static bool IsInCorners(Visual visual, Point point) =>
+        visual switch
+        {
+            Border border => IsInRoundRect(new Rect(border.Bounds.Size), border.CornerRadius, point),
+            ContentPresenter presenter => IsInRoundRect(new Rect(presenter.Bounds.Size), presenter.CornerRadius, point),
+            _ => true,
+        };
+
+    private static bool IsInRoundRect(Rect rect, CornerRadius corners, Point point)
+    {
+        // Avalonia also makes a radius smaller when it is larger than the half of a side.
+        double limit = Math.Min(rect.Width, rect.Height) / 2;
+        bool isLeft = point.X < rect.Center.X;
+        bool isTop = point.Y < rect.Center.Y;
+        double corner = (isLeft, isTop) switch
+        {
+            (true, true) => corners.TopLeft,
+            (false, true) => corners.TopRight,
+            (false, false) => corners.BottomRight,
+            (true, false) => corners.BottomLeft,
+        };
+        double radius = Math.Min(corner, limit);
+
+        // The distances from the point to the middle of the circle of the corner. Zero or less is beside the corner.
+        double x = radius - (isLeft ? point.X - rect.Left : rect.Right - point.X);
+        double y = radius - (isTop ? point.Y - rect.Top : rect.Bottom - point.Y);
+        return rect.Contains(point) && (x <= 0 || y <= 0 || (x * x) + (y * y) <= radius * radius);
+    }
 
     private static bool IsPainted(Shape shape, Point point) =>
         shape.RenderedGeometry is Geometry geometry
