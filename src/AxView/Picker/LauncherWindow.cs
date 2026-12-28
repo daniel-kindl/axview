@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -108,6 +109,19 @@ internal sealed class LauncherWindow : Window
     public void ShowMessage(string text) => startPage.ShowMessage(text);
 
     /// <inheritdoc />
+    /// <remarks>The preview window has the same keys for the settings.</remarks>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        bool isToggle = e.Key == Key.OemComma && e.KeyModifiers == CommandKey.Modifiers;
+        if (!e.Handled && (isToggle || (e.Key == Key.Escape && settingsPanel.IsVisible)))
+        {
+            e.Handled = true;
+            ShowSettings(!settingsPanel.IsVisible);
+        }
+    }
+
+    /// <inheritdoc />
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
@@ -126,7 +140,7 @@ internal sealed class LauncherWindow : Window
     {
         TextBlock version = new() { Text = $"AxView {info.Version}", VerticalAlignment = VerticalAlignment.Center };
         ToggleButton settingsButton = ChromeControls.CreateIconToggle(ChromeIcon.Settings, "Settings");
-        settingsButton.IsCheckedChanged += (_, _) => settingsPanel.IsVisible = settingsButton.IsChecked == true;
+        settingsButton.IsCheckedChanged += (_, _) => ShowSettings(settingsButton.IsChecked == true);
         settingsPanel.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
@@ -134,7 +148,7 @@ internal sealed class LauncherWindow : Window
                 settingsButton.IsChecked = settingsPanel.IsVisible;
             }
         };
-        settingsPanel.Changed += (_, _) => SaveChangedSettings();
+        settingsPanel.Changed += (_, change) => OnSettingsChanged(change);
         foreach (TextBlock text in new[] { version, statusDetail })
         {
             ChromeStyle.SetBrush(text, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
@@ -155,11 +169,34 @@ internal sealed class LauncherWindow : Window
         return bar;
     }
 
-    private void SaveChangedSettings()
+    // Another window can change the values while the panel is hidden.
+    private void ShowSettings(bool isShown)
     {
-        Settings changed = settingsPanel.AddTo(Settings.Load(recent.SettingsFile));
-        changed.Save(recent.SettingsFile);
-        RequestedThemeVariant = ChromeStyle.VariantOf(changed.WindowTheme);
+        if (isShown)
+        {
+            settingsPanel.Show(Settings.Load(recent.SettingsFile));
+        }
+
+        settingsPanel.IsVisible = isShown;
+    }
+
+    private void OnSettingsChanged(Func<Settings, Settings> change)
+    {
+        RequestedThemeVariant = ChromeStyle.VariantOf(settingsPanel.WindowTheme);
+        SaveSettings(change);
+    }
+
+    // The settings file must not stop the window. A failed write only loses the changed values.
+    private void SaveSettings(Func<Settings, Settings> change)
+    {
+        try
+        {
+            change(Settings.Load(recent.SettingsFile)).Save(recent.SettingsFile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"axview: cannot save the settings: {ex.Message}");
+        }
     }
 
     private async Task PickAsync()
@@ -255,6 +292,5 @@ internal sealed class LauncherWindow : Window
         }
     }
 
-    private void SavePlacement() =>
-        (Settings.Load(recent.SettingsFile) with { Window = placement.GetPlacement() }).Save(recent.SettingsFile);
+    private void SavePlacement() => SaveSettings(settings => settings with { Window = placement.GetPlacement() });
 }

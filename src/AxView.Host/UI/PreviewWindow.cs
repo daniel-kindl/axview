@@ -447,7 +447,7 @@ internal sealed class PreviewWindow : Window
                 settingsPanel.IsVisible = false;
             }
         };
-        settingsPanel.Changed += (_, _) => OnSettingsChanged();
+        settingsPanel.Changed += (_, change) => OnSettingsChanged(change);
         Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
         themeButton.Click += (_, _) => ChangeWindowTheme();
         StackPanel windowButtons = new()
@@ -513,10 +513,10 @@ internal sealed class PreviewWindow : Window
         systemTheme.RequestedThemeVariant = theme == PreviewTheme.Default ? ThemeVariant.Default : Application.Current?.ActualThemeVariant;
     }
 
-    private void OnSettingsChanged()
+    private void OnSettingsChanged(Func<Settings, Settings> change)
     {
         ShowWindowTheme(settingsPanel.WindowTheme);
-        model.SaveSettings(settingsPanel.AddTo);
+        model.SaveSettings(change);
         model.RestartForSettings();
     }
 

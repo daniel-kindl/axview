@@ -75,8 +75,9 @@ internal sealed class SettingsPanel : Border
         Child = new DockPanel { Children = { CreateHeader(), new ScrollViewer { Content = rows } } };
     }
 
-    /// <summary>Occurs after the user changed a value.</summary>
-    public event EventHandler? Changed;
+    /// <summary>Occurs after the user changed a value. The argument puts only that value in other settings.</summary>
+    /// <remarks>Another window can save the other values at any time. Thus the window must not write the values that the panel shows.</remarks>
+    public event EventHandler<Func<Settings, Settings>>? Changed;
 
     /// <summary>Gets the theme of the AxView window that the panel shows.</summary>
     public PreviewTheme WindowTheme { get; private set; }
@@ -94,16 +95,6 @@ internal sealed class SettingsPanel : Border
         isShowing = false;
     }
 
-    /// <summary>Gives settings the values of the panel. The other values stay.</summary>
-    /// <param name="settings">The settings to change.</param>
-    public Settings AddTo(Settings settings) =>
-        settings with
-        {
-            WindowTheme = WindowTheme,
-            RunAppStartup = runAppStartup.IsChecked == true,
-            SetDesignMode = setDesignMode.IsChecked == true,
-        };
-
     // A choice of another theme clears the old choice after this event. Thus only the new choice gives the theme.
     private void OnChanged(ToggleButton button)
     {
@@ -119,8 +110,16 @@ internal sealed class SettingsPanel : Border
 
         if (!isShowing)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Changed?.Invoke(this, settings => AddTo(settings, button));
         }
+    }
+
+    private Settings AddTo(Settings settings, ToggleButton changed)
+    {
+        bool isOn = changed.IsChecked == true;
+        return changed == runAppStartup ? settings with { RunAppStartup = isOn }
+            : changed == setDesignMode ? settings with { SetDesignMode = isOn }
+            : settings with { WindowTheme = WindowTheme };
     }
 
     private DockPanel CreateHeader()
