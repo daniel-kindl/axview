@@ -117,7 +117,9 @@ internal sealed class LauncherWindow : Window
         if (!e.Handled && (isToggle || (e.Key == Key.Escape && settingsPanel.IsVisible)))
         {
             e.Handled = true;
-            ShowSettings(!settingsPanel.IsVisible);
+
+            // The gear button follows the panel, and loads the settings.
+            settingsPanel.IsVisible = !settingsPanel.IsVisible;
         }
     }
 
