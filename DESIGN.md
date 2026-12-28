@@ -62,10 +62,12 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 - The files are in groups, one for each folder. A row has one line.
 - Controls are flat and `size.control` high. An icon in front of a list says what the list selects.
 - The inspect panel is at the right. It shows only when an element is selected. A frame in the accent color marks the element.
+- A build of the app does not close the window. It shows a thin moving bar over the preview, and "Building" with a cancel button in the status bar.
 - The window has its own light or dark variant. The preview does not follow it.
 
 ## Decision log
 
+- 2026-12-28, approved: one window for start, build, preview, and errors.
 - 2026-12-28, approved: the refined layout of version 1.3.0: files in folder groups, a flat toolbar with icons, the errors below the preview, and one-line rows.
 - 2026-12-28, rejected: three panes, a caption below the preview, a contact sheet, and a proof sheet.
 - 2026-12-28, approved: the cut axis monogram: symmetric, flat ends, no crossbar, and a gap around the second stroke.

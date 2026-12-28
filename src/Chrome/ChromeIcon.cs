@@ -48,7 +48,7 @@ internal enum ChromeIcon
     /// <summary>An arrow over a frame, for the button that inspects the preview.</summary>
     Inspect,
 
-    /// <summary>A cross, for a button that closes a panel.</summary>
+    /// <summary>A cross, for a button that closes or cancels something.</summary>
     Close,
 
     /// <summary>A circle with a cross, for an error.</summary>

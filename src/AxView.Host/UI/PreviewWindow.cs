@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using AxView.Chrome;
@@ -34,6 +35,7 @@ internal sealed class PreviewWindow : Window
     private const double SidebarWidth = 240;
     private const double BarHeight = 40;
     private const double SplitterWidth = 7;
+    private const double BuildBarHeight = 3;
 
     // The error is more important than the old picture.
     private const double LastGoodRenderOpacity = 0.4;
@@ -46,6 +48,16 @@ internal sealed class PreviewWindow : Window
     private readonly ErrorPanel errorPanel = new();
     private readonly TextBlock status;
     private readonly TextBlock location;
+    private readonly ProgressBar buildBar = new()
+    {
+        IsIndeterminate = true,
+        IsVisible = false,
+        Height = BuildBarHeight,
+        MinHeight = BuildBarHeight,
+        VerticalAlignment = VerticalAlignment.Top,
+    };
+
+    private readonly Button cancelBuildButton = ChromeControls.CreateIconButton(ChromeIcon.Close, "Cancel the build");
     private readonly Border noDataContextBadge;
     private readonly TextBox filter;
     private readonly ListBox fileList;
@@ -77,10 +89,10 @@ internal sealed class PreviewWindow : Window
     private IReadOnlyList<FileListEntry> shownEntries = [];
     private readonly WindowPlacementTracker? placementTracker;
 
-    public PreviewWindow(HostOptions options, ProjectSet projects, IReadOnlyList<string> notes, DesignServices services, AppStyles appStyles)
+    public PreviewWindow(HostOptions options, ProjectSet projects, IReadOnlyList<string> notes, DesignServices services, AppStyles appStyles, ILauncherLink? launcher = null)
     {
         this.options = options;
-        model = new PreviewWindowModel(options, projects, services, appStyles, AddWindowState, Shutdown);
+        model = new PreviewWindowModel(options, projects, services, appStyles, AddWindowState, Shutdown, launcher);
         scope = new PreviewScope(model.Styles);
 
         // The preview of an app without a theme variant follows the system, not the look of the AxView window.
@@ -198,6 +210,10 @@ internal sealed class PreviewWindow : Window
         {
             app.ActualThemeVariantChanged += OnSystemThemeChanged;
         }
+
+        // The window has its place and its first picture after the jobs of the layout. The previous window can close then.
+        Opened += (_, _) => Dispatcher.UIThread.Post(
+            () => launcher?.Send(new HostMessage(HostMessageKind.Shown)), DispatcherPriority.Background);
 
         // The user can add files while the window is open.
         Activated += (_, _) => model.RefreshCatalog();
@@ -340,12 +356,14 @@ internal sealed class PreviewWindow : Window
         }
 
         location.Margin = new Thickness(ChromeStyle.SpacingLarge, 0, 0, 0);
+        cancelBuildButton.Click += (_, _) => model.CancelBuild();
+        ChromeStyle.SetBrush(buildBar, TemplatedControl.ForegroundProperty, ChromeStyle.AccentBrushKey);
         Border statusBar = new()
         {
             Height = ChromeControlStyles.ControlHeight,
             Padding = new Thickness(ChromeStyle.SpacingLarge, 0),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = new DockPanel { Children = { avalonia, noDataContextBadge, status, location } },
+            Child = new DockPanel { Children = { avalonia, noDataContextBadge, status, cancelBuildButton, location } },
         };
         ChromeControlStyles.Apply(statusBar);
         _ = statusBar.SetValue(TextElement.FontSizeProperty, ChromeStyle.FontSizeNormal);
@@ -435,7 +453,7 @@ internal sealed class PreviewWindow : Window
         ChromeStyle.SetBrush(toolbar, Border.BorderBrushProperty, ChromeStyle.BorderBrushKey);
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(errorPanel, Dock.Bottom);
-        return new DockPanel { Children = { toolbar, errorPanel, new Panel { Children = { stage, inspectOutline } } } };
+        return new DockPanel { Children = { toolbar, errorPanel, new Panel { Children = { stage, inspectOutline, buildBar } } } };
     }
 
     // The variant of the system needs no choice of its own. Thus a second click makes the window follow the system again.
@@ -566,8 +584,11 @@ internal sealed class PreviewWindow : Window
         noDataContextBadge.IsVisible = model.IsDataContextMissing;
         errorPanel.Show(model.Error, model.IsLastGoodRenderShown);
         host.Opacity = model.IsLastGoodRenderShown ? LastGoodRenderOpacity : 1;
-        status.Text = model.Status;
-        ChromeStyle.SetBrush(status, TextBlock.ForegroundProperty, model.Error is null ? ChromeStyle.TextBrushKey : ChromeStyle.ErrorBrushKey);
+        buildBar.IsVisible = model.IsBuilding;
+        cancelBuildButton.IsVisible = model.IsBuilding;
+        status.Text = model.IsBuilding ? "Building" : model.Status;
+        ChromeStyle.SetBrush(
+            status, TextBlock.ForegroundProperty, model.Error is null || model.IsBuilding ? ChromeStyle.TextBrushKey : ChromeStyle.ErrorBrushKey);
         inspector.ShowFile(Path.GetFileName(model.Location), isOtherItem: model.Location != location.Text);
         location.Text = model.Location;
         viewModelSwitch.IsEnabled = model.CanSelectViewModel;

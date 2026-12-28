@@ -13,6 +13,7 @@ using Avalonia.VisualTree;
 using AxView.Building;
 using AxView.Picker;
 using AxView.Tests.Fixtures;
+using AxView.Tests.Host;
 
 using host::AxView.Chrome;
 using host::AxView.Host.Rendering;
@@ -116,6 +117,14 @@ public sealed class ChromeShotTests
 
     [AvaloniaTheory]
     [MemberData(nameof(Looks))]
+    public void PreviewWindow_DuringABuild(ChromeLook look)
+    {
+        FakeLauncherLink launcher = new();
+        SavePreview("preview-build", ViewXaml, look, prepare: _ => launcher.Receive(new HostMessage(HostMessageKind.BuildStarted)), launcher: launcher);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Looks))]
     public void Icons_InEachSize(ChromeLook look) => AssertSaved(CreateIconWindow, "icons", look);
 
     private static Window CreateIconWindow()
@@ -142,7 +151,8 @@ public sealed class ChromeShotTests
     private static PathIcon CreateIcon(ChromeIcon icon, double size) =>
         new() { Width = size, Height = size, Data = ChromeIcons.CreateGeometry(icon) };
 
-    private static void SavePreview(string name, string xaml, ChromeLook look, string? settingsJson = null, Action<Window>? prepare = null)
+    private static void SavePreview(
+        string name, string xaml, ChromeLook look, string? settingsJson = null, Action<Window>? prepare = null, ILauncherLink? launcher = null)
     {
         using TempDir view = new();
         string file = view.Write("Desktop/Views/MainView.axaml", xaml);
@@ -157,7 +167,7 @@ public sealed class ChromeShotTests
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
 
-        AssertSaved(() => new PreviewWindow(options, projects, [], DesignServices.None, appStyles), name, look, prepare);
+        AssertSaved(() => new PreviewWindow(options, projects, [], DesignServices.None, appStyles, launcher), name, look, prepare);
     }
 
     private static PickerWindow CreatePickerWithError(RecentFiles recent)

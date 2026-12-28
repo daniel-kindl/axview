@@ -57,6 +57,9 @@ namespace AxView.Protocol;
 /// The host compares each PNG with it. A difference gives <see cref="ExitReason.ComparisonFailed"/>.
 /// </param>
 /// <param name="State">If set, the element of a snapshot that gets a state, for example the pointer over a button.</param>
+/// <param name="ChannelName">
+/// If set, the name of the pipe of the <see cref="HostChannel"/>. The host then keeps its window open during a rebuild and a project switch.
+/// </param>
 internal sealed record HostOptions(
     string AxamlPath,
     string ProjectDirectory,
@@ -83,7 +86,8 @@ internal sealed record HostOptions(
     string? Variants = null,
     string? Culture = null,
     string? ComparePath = null,
-    StateRequest? State = null)
+    StateRequest? State = null,
+    string? ChannelName = null)
 {
     private const string AxamlKey = "--axaml";
     private const string ProjectKey = "--project";
@@ -111,12 +115,13 @@ internal sealed record HostOptions(
     private const string CultureKey = "--culture";
     private const string CompareKey = "--compare";
     private const string StateKey = "--state";
+    private const string ChannelKey = "--channel";
 
     private static readonly string[] keys =
     [
         AxamlKey, ProjectKey, AssemblyKey, AppAssemblyKey, LoaderKey, SnapshotKey, HandOffKey, SetupErrorKey, SettingsKey, AppProjectKey,
         SnapshotAllKey, ViewModelKey, ReferencedProjectsKey, ChromeThemeKey, SizeKey, ThemeKey, TreeKey, ReportKey, OutputKey,
-        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey, StateKey,
+        FitContentKey, JitProfileKey, CheckKey, VariantsKey, CultureKey, CompareKey, StateKey, ChannelKey,
     ];
 
     /// <summary>Gets the host mode. A snapshot folder selects <see cref="HostMode.SnapshotAll"/>, a snapshot path <see cref="HostMode.Snapshot"/>.</summary>
@@ -334,7 +339,8 @@ internal sealed record HostOptions(
             variants,
             culture,
             comparePath,
-            state);
+            state,
+            values.GetValueOrDefault(ChannelKey));
     }
 
     /// <summary>Writes the options as the host command line.</summary>
@@ -369,6 +375,7 @@ internal sealed record HostOptions(
         AddOptional(args, CultureKey, Culture);
         AddOptional(args, CompareKey, ComparePath);
         AddOptional(args, StateKey, State?.ToArgument());
+        AddOptional(args, ChannelKey, ChannelName);
         return args;
     }
 

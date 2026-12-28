@@ -125,7 +125,8 @@ A PNG has one pixel for each device-independent pixel, at all screen scales. Thu
 
 - The list at the left shows the AXAML files of the project in folder groups. A click shows the file in the same window. A file that did not load has the mark "Error".
 - After a save, the preview keeps the selected tab and the scroll position. After a build of the app, it starts at the first tab.
-- **Open...** opens a file of any project. A file of another project starts the host again.
+- **Open...** opens a file of any project.
+- A change of the code builds the app. The window stays open and shows the old view until the new one is ready. The cancel button in the status bar stops the build.
 - The toolbar selects the theme variant (Default, Light, Dark), the preview size (Fit, Phone, Tablet, Desktop, Custom), the zoom (25 % to 400 %), and the DataContext.
 - The inspect button lets you click an element of the preview. The panel at the right shows its type, its line in the AXAML file, its size, and its look. After a save, the panel shows the new values. The line needs a later Avalonia version than 11.0.
 - The pin button keeps the window above the other windows.

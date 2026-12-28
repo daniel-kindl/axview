@@ -559,6 +559,31 @@ public sealed class PreviewWindowTests
         Assert.False(isPanelShown);
     }
 
+    [AvaloniaFact]
+    public void Build_ShowsInTheStatusBar_AndTheUserCanCancelIt()
+    {
+        using TempDir view = new();
+        FakeLauncherLink launcher = new();
+        PreviewWindow window = CreateWindow(view, launcher: launcher);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Button cancel = ButtonOf(window, "Cancel the build");
+        bool isShownBefore = cancel.IsVisible;
+        HostMessage[] sentBefore = [.. launcher.Sent];
+
+        launcher.Receive(new HostMessage(HostMessageKind.BuildStarted));
+        bool isShown = cancel.IsVisible;
+        bool hasStatus = window.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Building");
+        cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.Close();
+
+        Assert.False(isShownBefore);
+        Assert.Equal([new HostMessage(HostMessageKind.Shown)], sentBefore);
+        Assert.True(isShown);
+        Assert.True(hasStatus);
+        Assert.Equal(HostMessageKind.CancelBuild, launcher.Sent[^1].Kind);
+    }
+
     private static void WatchPointer(Control control, List<string> events)
     {
         control.AddHandler(InputElement.PointerPressedEvent, (_, _) => events.Add("Pressed"), RoutingStrategies.Bubble, handledEventsToo: false);
@@ -582,13 +607,14 @@ public sealed class PreviewWindowTests
 
     private static Color ColorOf(object? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
-    private static PreviewWindow CreateWindow(TempDir view, string? settingsFile = null, string xaml = TextBlockXaml)
+    private static PreviewWindow CreateWindow(
+        TempDir view, string? settingsFile = null, string xaml = TextBlockXaml, ILauncherLink? launcher = null)
     {
         string file = view.Write("Views/Main.axaml", xaml);
         HostOptions options = new(file, view.Path, "AxView.Tests", null, "Loader.dll", null, null) { SettingsFile = settingsFile };
         ProjectSet projects = ProjectSet.Load(options);
         AppStyles appStyles = new(AppStylesCopy.None, () => AppStylesCopy.None, projects.CreateRenderers(DesignServices.None));
-        return new PreviewWindow(options, projects, [], DesignServices.None, appStyles);
+        return new PreviewWindow(options, projects, [], DesignServices.None, appStyles, launcher);
     }
 
     // The controls need a theme to have their real size. The other tests run with no theme.
