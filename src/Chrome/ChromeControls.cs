@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Media;
 
 namespace AxView.Chrome;
@@ -45,6 +46,9 @@ internal static class ChromeControls
             Padding = new Thickness(ChromeStyle.SpacingMedium - ChromeStyle.SpacingExtraSmall),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(ChromeStyle.CornerRadius),
+            VerticalAlignment = VerticalAlignment.Center,
+            Classes = { ChromeControlStyles.IconButtonClass },
         };
         ToolTip.SetTip(button, tip);
         AutomationProperties.SetName(button, tip);

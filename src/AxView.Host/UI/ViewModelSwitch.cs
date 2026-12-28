@@ -7,8 +7,7 @@ namespace AxView.Host.UI;
 /// <remarks>The first item is the DataContext from the XAML. The other items are the ViewModel types, by short name.</remarks>
 internal sealed class ViewModelSwitch : ComboBox
 {
-    private const string FromXaml = "Auto (from XAML)";
-    private const double MinimumWidth = 240;
+    private const string FromXaml = "Auto";
     private const string Help =
         "The DataContext of the preview.\n" +
         "Auto: Design.DataContext, else a new x:DataType.\n" +
@@ -25,7 +24,6 @@ internal sealed class ViewModelSwitch : ComboBox
         ItemTemplate = new FuncDataTemplate<object>((item, _) => Item(item));
         SelectedItem = FromXaml;
         IsEnabled = types.Count > 0;
-        MinWidth = MinimumWidth;
         ToolTip.SetTip(this, Help);
     }
 

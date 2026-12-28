@@ -28,13 +28,21 @@ public sealed class FileRowTests
         Assert.Equal(Enum.Parse<ChromeIcon>(icon), FileRow.IconOf(Enum.Parse<FileKind>(kind)));
 
     [AvaloniaFact]
-    public void New_ShowsTheIcon_TheTitle_AndTheFolder()
+    public void New_ShowsTheIconAndTheTitle_AndThePathAsATip()
     {
         FileRow row = new(new FileListEntry("Main", "Views", "Views/Main.axaml", FileKind.View));
 
         _ = Assert.Single(row.GetLogicalDescendants().OfType<PathIcon>());
-        Assert.Equal(["Main", "Views"], row.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
+        Assert.Equal(["Main"], row.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
         Assert.Equal("Views/Main.axaml", ToolTip.GetTip(row));
+    }
+
+    [AvaloniaFact]
+    public void New_AFileThatDoesNotLoad_ShowsAMark()
+    {
+        FileRow row = new(new FileListEntry("Main", "Views", "Views/Main.axaml", FileKind.View)) { HasError = true };
+
+        Assert.Equal(["Error", "Main"], row.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
     }
 
     // WCAG 2.2 asks for a contrast of 3:1 for a part that shows a state.
@@ -68,6 +76,7 @@ public sealed class FileRowTests
                 RequestedThemeVariant = variant == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light,
             };
             window.Resources.MergedDictionaries.Add(ChromeStyle.CreateResources());
+            ChromeControlStyles.Apply(list);
             window.Show();
             Dispatcher.UIThread.RunJobs();
             ListBoxItem item = window.GetVisualDescendants().OfType<ListBoxItem>().Single();

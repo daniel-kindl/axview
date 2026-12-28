@@ -14,6 +14,9 @@ internal static class ChromeBrushes
 {
     private static readonly string[] keys =
     [
+        ChromeStyle.WindowBrushKey,
+        ChromeStyle.TextBrushKey,
+        ChromeStyle.ErrorPanelBrushKey,
         ChromeStyle.BorderBrushKey,
         ChromeStyle.MutedTextBrushKey,
         ChromeStyle.AccentBrushKey,

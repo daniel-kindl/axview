@@ -1,8 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Layout;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -10,21 +8,33 @@ using AxView.Chrome;
 
 namespace AxView.Host.UI;
 
-/// <summary>One row of the file list: the kind icon, the title, and the folder.</summary>
+/// <summary>One row of the file list: the kind icon, the title, and a mark for a file that does not load.</summary>
 /// <remarks>The row has an accent bar at the left edge. <see cref="CreateSelectionStyles"/> shows it for the selected row.</remarks>
 internal sealed class FileRow : DockPanel
 {
     private const string SelectionBarClass = "axview-selection-bar";
     private const double SelectionBarWidth = 3;
+    private const string ErrorMark = "Error";
+
+    private readonly TextBlock error = new()
+    {
+        Text = ErrorMark,
+        FontSize = ChromeStyle.FontSizeSmall,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
 
     /// <summary>Shows the entry.</summary>
     /// <param name="entry">The entry of the file list.</param>
     public FileRow(FileListEntry entry)
     {
+        Entry = entry;
+        MinHeight = ChromeControlStyles.ControlHeight;
+        Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0);
+
         Border selectionBar = new()
         {
             Width = SelectionBarWidth,
-            Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0),
+            Margin = new Thickness(0, ChromeStyle.SpacingSmall, ChromeStyle.SpacingMedium, ChromeStyle.SpacingSmall),
             CornerRadius = new CornerRadius(SelectionBarWidth / 2),
             Classes = { SelectionBarClass },
         };
@@ -33,21 +43,47 @@ internal sealed class FileRow : DockPanel
         icon.Margin = new Thickness(0, 0, ChromeStyle.SpacingMedium, 0);
         icon.VerticalAlignment = VerticalAlignment.Center;
         ChromeStyle.SetBrush(icon, PathIcon.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
-        TextBlock detail = new() { Text = entry.Detail, FontSize = ChromeStyle.FontSizeSmall, TextTrimming = TextTrimming.CharacterEllipsis };
-        ChromeStyle.SetBrush(detail, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
-
-        // The title first, so a long folder path does not hide the file name.
-        StackPanel lines = new()
+        TextBlock title = new()
         {
-            Spacing = 1,
-            Children = { new TextBlock { Text = entry.Title, TextTrimming = TextTrimming.CharacterEllipsis }, detail },
+            Text = entry.Title,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
         };
         Children.Add(selectionBar);
         Children.Add(icon);
-        Children.Add(lines);
+        ChromeStyle.SetBrush(error, TextBlock.ForegroundProperty, ChromeStyle.ErrorBrushKey);
+        SetDock(error, Dock.Right);
+        Children.Add(title);
         if (entry.RelativePath is not null)
         {
             ToolTip.SetTip(this, entry.RelativePath);
+        }
+    }
+
+    /// <summary>Gets the entry of the row.</summary>
+    public FileListEntry Entry { get; }
+
+    /// <summary>Gets or sets whether the row shows the mark of a file that did not load.</summary>
+    /// <remarks>The row changes in place. A new row would lose the keyboard focus.</remarks>
+    public bool HasError
+    {
+        get => Children.Contains(error);
+        set
+        {
+            if (value == HasError)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                // The title is the last child. It fills the space that the other children leave.
+                Children.Insert(Children.Count - 1, error);
+            }
+            else
+            {
+                _ = Children.Remove(error);
+            }
         }
     }
 
@@ -65,7 +101,7 @@ internal sealed class FileRow : DockPanel
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The kind is not a defined value."),
         };
 
-    /// <summary>Creates the styles that show the accent bar only for the selected row, also under the pointer. Add them to the list.</summary>
+    /// <summary>Creates the styles that show the accent bar only for the selected row. Add them to the list.</summary>
     /// <returns>New styles. The second style wins for a selected row, because it comes later.</returns>
     /// <remarks>The styles of the bar set the opacity, not the visibility. Thus the row keeps its layout when the selection changes.</remarks>
     public static Styles CreateSelectionStyles() =>
@@ -78,15 +114,5 @@ internal sealed class FileRow : DockPanel
         {
             Setters = { new Setter(OpacityProperty, 1.0) },
         },
-
-        // The themes use a strong accent color for these states. The accent bar is not visible on it.
-        CreateRowStyle(":pointerover"),
-        CreateRowStyle(":pressed"),
     ];
-
-    private static Style CreateRowStyle(string state) =>
-        new(selector => selector.OfType<ListBoxItem>().Class(":selected").Class(state).Template().OfType<ContentPresenter>())
-        {
-            Setters = { new Setter(ContentPresenter.BackgroundProperty, new DynamicResourceExtension(ChromeStyle.SelectedRowBrushKey)) },
-        };
 }

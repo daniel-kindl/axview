@@ -9,7 +9,7 @@ using AxView.Chrome;
 
 namespace AxView.Host.UI;
 
-/// <summary>Shows the error of the last load as a card at the bottom of the stage.</summary>
+/// <summary>Shows the error of the last load below the preview.</summary>
 /// <remarks>
 /// The header has the copy button and the collapse button. A collapsed panel shows only the header.
 /// The panel stays collapsed for the next error, until the user expands it.
@@ -19,7 +19,6 @@ internal sealed class ErrorPanel : Border
     private const double MaximumTextHeight = 240;
     private const string CollapseTip = "Collapse the error";
     private const string ExpandTip = "Expand the error";
-
 
     private readonly SelectableTextBlock errorText;
     private readonly TextBlock note;
@@ -34,17 +33,19 @@ internal sealed class ErrorPanel : Border
     public ErrorPanel()
     {
         IsVisible = false;
-        VerticalAlignment = VerticalAlignment.Bottom;
-        Margin = new Thickness(ChromeStyle.SpacingLarge);
-        Padding = new Thickness(ChromeStyle.SpacingLarge, ChromeStyle.SpacingMedium, ChromeStyle.SpacingMedium, ChromeStyle.SpacingLarge);
-        BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(ChromeStyle.CornerRadius);
-        BoxShadow = ChromeStyle.CardShadow;
-        ChromeStyle.SetBrush(this, BackgroundProperty, ChromeStyle.CardBrushKey);
-        ChromeStyle.SetBrush(this, BorderBrushProperty, ChromeStyle.ErrorBrushKey);
+        Padding = new Thickness(ChromeStyle.SpacingLarge, ChromeStyle.SpacingSmall, ChromeStyle.SpacingMedium, ChromeStyle.SpacingMedium);
+        BorderThickness = new Thickness(0, 1, 0, 0);
+        ChromeControlStyles.Apply(this);
+        ChromeStyle.SetBrush(this, BackgroundProperty, ChromeStyle.ErrorPanelBrushKey);
+        ChromeStyle.SetBrush(this, BorderBrushProperty, ChromeStyle.BorderBrushKey);
 
-        errorText = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontFamily = ChromeStyle.Monospace, FontSize = ChromeStyle.FontSizeNormal };
-        note = new TextBlock { Text = LastGoodRenderNote, FontSize = ChromeStyle.FontSizeSmall };
+        errorText = new SelectableTextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            FontFamily = ChromeStyle.Monospace,
+            FontSize = ChromeStyle.FontSizeNormal,
+        };
+        note = new TextBlock { Text = LastGoodRenderNote, FontSize = ChromeStyle.FontSizeNormal };
         ChromeStyle.SetBrush(note, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
         DockPanel.SetDock(note, Dock.Top);
         details = new DockPanel
@@ -55,7 +56,7 @@ internal sealed class ErrorPanel : Border
                 new ScrollViewer
                 {
                     MaxHeight = MaximumTextHeight,
-                    Margin = new Thickness(0, ChromeStyle.SpacingMedium, 0, 0),
+                    Margin = new Thickness(0, ChromeStyle.SpacingSmall, 0, 0),
                     Content = errorText,
                 },
             },

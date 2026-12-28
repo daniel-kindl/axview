@@ -12,6 +12,12 @@ public sealed class ChromeStyleTests
 {
     public static TheoryData<string> ThemedBrushKeys =>
     [
+        ChromeStyle.WindowBrushKey,
+        ChromeStyle.TextBrushKey,
+        ChromeStyle.FieldBrushKey,
+        ChromeStyle.HoverBrushKey,
+        ChromeStyle.SelectedRowBrushKey,
+        ChromeStyle.ErrorPanelBrushKey,
         ChromeStyle.BorderBrushKey,
         ChromeStyle.MutedTextBrushKey,
         ChromeStyle.AccentBrushKey,
