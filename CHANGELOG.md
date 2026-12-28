@@ -24,6 +24,7 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 ### Fixed
 
 - A change of a `.resx` file starts a build of the app, as a change of a C# file does. Before, the preview and the snapshots showed the old text.
+- In the size `Fit`, the preview gets the width of the preview area, as in a window of the app. Before, a long text did not wrap, and a wide view got a scroll bar.
 - A snapshot shows each animation at a fixed time, and no text caret. Before, two snapshots of the same view could be different.
 - The mouse pointer does not change a snapshot. Before, a control below the pointer showed its hover look.
 - The control gallery shows a fixed date and time in its pickers, not the current ones.
