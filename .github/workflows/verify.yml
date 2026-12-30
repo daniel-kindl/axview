@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
   contents: read
@@ -14,27 +13,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      # The runner image has the .NET SDK that global.json accepts.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - name: Install native libraries
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libfontconfig1
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Build
         run: dotnet build --no-restore
       - name: Test
         run: dotnet test --no-build
+
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The runner image has the .NET SDK that global.json accepts.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
+      - name: Check formatting
+        run: dotnet format --no-restore --verify-no-changes --severity info
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The runner image has the .NET SDK that global.json accepts.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
       - name: Check the command in the binary archive
         shell: bash
         run: |
@@ -61,5 +95,17 @@ jobs:
           # The MCP server answers the first message of a client. That needs no display.
           initialize='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
           (echo "$initialize"; sleep 5) | "$RUNNER_TEMP/tool/axview" --mcp | grep '"name":"axview"'
-      - name: Check formatting
-        run: dotnet format --verify-no-changes --severity info
+
+  # The required check. It fails when a job above fails, is cancelled or is skipped.
+  verify:
+    if: always()
+    needs: [test, format, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the result of each job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "test, format, package: $RESULTS"
+          test "$RESULTS" = "success success success"
