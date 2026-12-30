@@ -74,7 +74,7 @@ Finish the task only when the code does the task and the full check of [Verifica
 - For a host change, also run `samples/exercise.sh` and look at the PNGs.
 - For a chrome change, also look at the PNGs of the chrome check.
 
-CI runs the build with the tests, the format check and the package checks as parallel jobs in [verify.yml](.github/workflows/verify.yml). The required check is `verify`. It passes only when each job passes, so add a new job to its `needs`.
+CI runs the build, the tests, the format check and the package checks as parallel jobs in [verify.yml](.github/workflows/verify.yml). The required check is `verify`. It passes only when each job passes, so add a new job to its `needs`.
 
 ### Process
 

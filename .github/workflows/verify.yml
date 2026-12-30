@@ -59,7 +59,13 @@ jobs:
           FILTER: ${{ matrix.filter }}
         run: dotnet test --no-build --filter "$FILTER"
 
+  # "dotnet format" runs whitespace, style and analyzers. The two parts together do the same.
   format:
+    name: format (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [style, analyzers]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -69,8 +75,13 @@ jobs:
           persist-credentials: false
       - name: Restore locked packages
         run: dotnet restore --locked-mode
-      - name: Check formatting
-        run: dotnet format --no-restore --verify-no-changes --severity info
+      - name: Check the whitespace
+        if: matrix.part == 'style'
+        run: dotnet format whitespace --no-restore --verify-no-changes
+      - name: Check the ${{ matrix.part }}
+        env:
+          PART: ${{ matrix.part }}
+        run: dotnet format "$PART" --no-restore --verify-no-changes --severity info
 
   package:
     runs-on: ubuntu-24.04
