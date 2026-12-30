@@ -74,7 +74,7 @@ Finish the task only when the code does the task and the full check of [Verifica
 - For a host change, also run `samples/exercise.sh` and look at the PNGs.
 - For a chrome change, also look at the PNGs of the chrome check.
 
-CI runs restore, build, test and the format check in [verify.yml](.github/workflows/verify.yml). The required check is `verify`.
+CI runs the build, the tests, the format check and the package checks as parallel jobs in [verify.yml](.github/workflows/verify.yml). The required check is `verify`. It passes only when each job passes, so add a new job to its `needs`.
 
 ### Process
 
@@ -97,7 +97,7 @@ The times are from a 15 GB Linux machine. The tests need no display. The exercis
 - Fast check: `dotnet test tests/AxView.Tests --no-build --filter "FullyQualifiedName~Launcher&FullyQualifiedName!~PublishTests"` (about 12 s).
 - Focused check: `dotnet test --no-build --filter "FullyQualifiedName~<class or method>"`. The `Host` tests run on both host builds, except `PreviewWindowChromeTests` and `BuilderExtensionsTests`. The other tests run only in `tests/AxView.Tests`.
 - Chrome check: `dotnet test --filter ChromeShot`. The PNGs are in `tests/AxView.Tests/bin/Debug/net10.0/chrome-shots`.
-- Full check: `dotnet restore --locked-mode && dotnet build --no-restore && dotnet test --no-build && dotnet format --verify-no-changes --severity info` (about 2 min). Run it before each handoff. The tests and the format check can run at the same time after the build.
+- Full check: `./check.sh` (about 100 s). Run it before each handoff. It restores and builds, then runs all tests and the format check at the same time. A failure prints the failed test or file. The full logs are in `artifacts/check`. The package checks run only in CI. They need PowerShell 7.
 - Website check: in `website/`, `npm ci`, then `npm run check` (about 20 s). It opens the built page in a real browser.
 - Coverage: `dotnet test --collect:"XPlat Code Coverage"`.
 - Format fix: `dotnet format --severity info`.

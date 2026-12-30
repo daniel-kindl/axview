@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
+    # A change of the base branch is an "edited" event, and it needs a new check.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -13,28 +14,87 @@ concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The runner image has the .NET SDK that global.json accepts.
+# No NuGet cache: it has 1.8 GB, and it takes longer to unpack than the restore takes to download.
 jobs:
-  verify:
+  # The analyzers run here, and a warning is an error.
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - name: Install native libraries
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libfontconfig1
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Build
         run: dotnet build --no-restore
+
+  # The headless UI tests of a process run one after the other, so each part has its own runner.
+  # The last part excludes the filters of the others. Thus each test runs, also a new one.
+  test:
+    name: test (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: launcher
+            filter: FullyQualifiedName~.Launcher.
+          - part: snapshots
+            filter: FullyQualifiedName~SnapshotRunnerTests
+          - part: other
+            filter: FullyQualifiedName!~.Launcher.&FullyQualifiedName!~SnapshotRunnerTests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
+      - name: Build without the analyzers of the build job
+        run: dotnet build --no-restore -p:RunAnalyzers=false
       - name: Test
-        run: dotnet test --no-build
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: dotnet test --no-build --filter "$FILTER"
+
+  # "dotnet format" runs whitespace, style and analyzers. The two parts together do the same.
+  format:
+    name: format (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [style, analyzers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
+      - name: Check the whitespace
+        if: matrix.part == 'style'
+        run: dotnet format whitespace --no-restore --verify-no-changes
+      - name: Check the ${{ matrix.part }}
+        env:
+          PART: ${{ matrix.part }}
+        run: dotnet format "$PART" --no-restore --verify-no-changes --severity info
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
       - name: Check the command in the binary archive
         shell: bash
         run: |
@@ -61,5 +121,19 @@ jobs:
           # The MCP server answers the first message of a client. That needs no display.
           initialize='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
           (echo "$initialize"; sleep 5) | "$RUNNER_TEMP/tool/axview" --mcp | grep '"name":"axview"'
-      - name: Check formatting
-        run: dotnet format --verify-no-changes --severity info
+
+  # The required check. It fails when a job above fails, is cancelled or is skipped.
+  verify:
+    if: always()
+    needs: [build, test, format, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the result of each job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success
+          done

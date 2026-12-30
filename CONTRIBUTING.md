@@ -26,11 +26,13 @@ Run the full check before you open a pull request:
 dotnet restore --locked-mode
 dotnet build --no-restore
 dotnet test --no-build
-dotnet format --verify-no-changes --severity info
+dotnet format --no-restore --verify-no-changes --severity info
 ```
 
+On Linux and macOS, `./check.sh` runs the same commands, with the tests and the format check at the same time.
+
 A warning is an error in the build.
-CI runs the same steps in [verify.yml](.github/workflows/verify.yml) on each pull request. The required check is `verify`.
+CI runs the same checks and the package checks in [verify.yml](.github/workflows/verify.yml) on each pull request. The required check is `verify`.
 [AGENTS.md](AGENTS.md#verification) has the faster checks for one part, and tells how to find the cause of a failure.
 
 ## Change
