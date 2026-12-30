@@ -26,7 +26,7 @@ Run the full check before you open a pull request:
 dotnet restore --locked-mode
 dotnet build --no-restore
 dotnet test --no-build
-dotnet format --verify-no-changes --severity info
+dotnet format --no-restore --verify-no-changes --severity info
 ```
 
 On Linux and macOS, `./check.sh` runs the same commands, with the tests and the format check at the same time.
