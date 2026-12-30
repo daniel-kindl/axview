@@ -118,7 +118,7 @@ internal sealed class BuildPage : UserControl, IBuildProgress
     /// <returns>The text.</returns>
     public static string FormatElapsed(TimeSpan elapsed) =>
         elapsed < TimeSpan.FromMinutes(1)
-            ? string.Create(CultureInfo.InvariantCulture, $"{elapsed.Seconds} s")
+            ? string.Create(CultureInfo.InvariantCulture, $"X{elapsed.Seconds} s")
             : string.Create(CultureInfo.InvariantCulture, $"{(int)elapsed.TotalMinutes} min {elapsed.Seconds} s");
 
     private void ShowLine(string line)
