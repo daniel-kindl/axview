@@ -12,6 +12,8 @@ concurrency:
   group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The runner image has the .NET SDK that global.json accepts.
+# No NuGet cache: it has 1.8 GB, and it takes longer to unpack than the restore takes to download.
 jobs:
   # The analyzers run here, and a warning is an error.
   build:
@@ -22,12 +24,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The runner image has the .NET SDK that global.json accepts.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: nuget-${{ runner.os }}-
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Build
@@ -36,6 +32,7 @@ jobs:
   # The headless UI tests of a process run one after the other, so each part has its own runner.
   # The last part excludes the filters of the others. Thus each test runs, also a new one.
   test:
+    name: test (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
@@ -53,12 +50,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The runner image has the .NET SDK that global.json accepts.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: nuget-${{ runner.os }}-
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Build without the analyzers of the build job
@@ -76,12 +67,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The runner image has the .NET SDK that global.json accepts.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: nuget-${{ runner.os }}-
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Check formatting
@@ -95,12 +80,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The runner image has the .NET SDK that global.json accepts.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: nuget-${{ runner.os }}-
       - name: Restore locked packages
         run: dotnet restore --locked-mode
       - name: Check the command in the binary archive
