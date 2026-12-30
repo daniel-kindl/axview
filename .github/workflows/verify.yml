@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # A change of the base branch is an "edited" event, and it needs a new check.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
