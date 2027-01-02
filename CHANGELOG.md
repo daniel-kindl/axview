@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, the start window and the preview window have the same window class, `axview`. Before, a pinned AxView had two icons in the taskbar.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

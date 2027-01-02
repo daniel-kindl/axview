@@ -12,6 +12,9 @@ namespace AxView.Host;
 
 internal static class Program
 {
+    // The start window has this class from the assembly name of the launcher. With the same class, a taskbar shows both windows as one app.
+    private const string LauncherWindowClass = "axview";
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -54,6 +57,7 @@ internal static class Program
         List<string> extensions = [];
         AppBuilder builder = AppBuilder.Configure(() => new PreviewApp(options, extensions))
             .UsePlatformDetect()
+            .With(new X11PlatformOptions { WmClass = LauncherWindowClass })
             .LogToTrace();
         builder = BuilderExtensions.ApplyAvailable(builder, extensions);
         return HostLoop.Run(
