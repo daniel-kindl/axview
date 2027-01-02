@@ -81,6 +81,21 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The packages have native libraries for 18 platforms, more than half of the download. The launcher window runs on these only.
+    The preview and the snapshots run on the native libraries of the app, so they also run on the other platforms.
+  -->
+  <Target Name="RemoveOtherPlatforms" AfterTargets="ResolvePackageAssets">
+    <PropertyGroup>
+      <LauncherPlatforms>;linux-x64;linux-arm64;osx;win-x64;win-arm64;</LauncherPlatforms>
+    </PropertyGroup>
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems
+        Remove="@(RuntimeTargetsCopyLocalItems)"
+        Condition="'%(AssetType)' == 'native' And !$(LauncherPlatforms.Contains(';%(RuntimeIdentifier);'))" />
+    </ItemGroup>
+  </Target>
+
   <!-- "dotnet publish" and the tool package both take their files from this list. -->
   <Target Name="PublishHost" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="CopyHost">
     <ItemGroup>
