@@ -12,7 +12,6 @@ AxView uses the app output in the `bin` folder of the app project, so build the 
 | Theme, size, zoom, DataContext | The lists in the toolbar. The theme is Default, Light or Dark. The size is Fit, Phone, Tablet, Desktop or Custom. The zoom goes from 25 % to 400 %. |
 | Inspect button | Lets you click an element of the preview. See [Inspect an element](#inspect-an-element). |
 | Pin button | Keeps the window above the other windows. |
-| Sun button | Changes the AxView window between light and dark. The preview does not change. A second click makes the window follow the system again. |
 | Gear button | Opens the [settings](#settings). |
 | Status bar | Shows the render time, the file, and the Avalonia version. The tooltip of the version shows the folder of the app output. |
 

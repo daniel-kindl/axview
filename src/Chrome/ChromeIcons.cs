@@ -54,13 +54,6 @@ internal static class ChromeIcons
         + "M9.5,1.5 L9.5,3 L10.25,3 L10.75,3.5 L10.75,6.75 L12,8 L10.75,9.25 L10.75,12.5 L10.25,13 L9.5,13 L9.5,14.5 "
         + "L11,14.5 L12.25,13.25 L12.25,9.75 L13.5,8.75 L14.5,8.75 L14.5,7.25 L13.5,7.25 L12.25,6.25 L12.25,2.75 L11,1.5 Z";
 
-    private const string LookData =
-        "M8,4.5 A3.5,3.5 0 1 1 8,11.5 A3.5,3.5 0 1 1 8,4.5 Z M8,6 A2,2 0 1 0 8,10 A2,2 0 1 0 8,6 Z "
-        + "M7.25,1 L8.75,1 L8.75,3 L7.25,3 Z M7.25,13 L8.75,13 L8.75,15 L7.25,15 Z "
-        + "M1,7.25 L3,7.25 L3,8.75 L1,8.75 Z M13,7.25 L15,7.25 L15,8.75 L13,8.75 Z "
-        + "M3.6,2.5 L5,3.9 L3.9,5 L2.5,3.6 Z M12.4,2.5 L13.5,3.6 L12.1,5 L11,3.9 Z "
-        + "M3.6,13.5 L2.5,12.4 L3.9,11 L5,12.1 Z M12.4,13.5 L11,12.1 L12.1,11 L13.5,12.4 Z";
-
     // An arrow over the corner of a frame.
     private const string InspectData =
         "M1,1 L14,1 L14,6 L12.5,6 L12.5,2.5 L2.5,2.5 L2.5,12.5 L6,12.5 L6,14 L1,14 Z "
@@ -101,7 +94,6 @@ internal static class ChromeIcons
             ChromeIcon.Gallery => GalleryData,
             ChromeIcon.Pin => PinData,
             ChromeIcon.Data => DataData,
-            ChromeIcon.Look => LookData,
             ChromeIcon.Inspect => InspectData,
             ChromeIcon.Close => CloseData,
             ChromeIcon.Error => ErrorData,

@@ -166,7 +166,7 @@ public sealed class PreviewWindowTests
         first.Show();
         Dispatcher.UIThread.RunJobs();
         ThemeVariant system = first.ActualThemeVariant;
-        ButtonOf(first, "Light or dark window").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ChooseWindowTheme(first, first.ActualThemeVariant == ThemeVariant.Dark ? "Light" : "Dark");
         ThemeVariant window = first.ActualThemeVariant;
         ThemeVariant preview = first.GetLogicalDescendants().OfType<PreviewScope>().Single().ActualThemeVariant;
         first.Close();
@@ -239,7 +239,7 @@ public sealed class PreviewWindowTests
         (Color Background, Color Foreground) before = (ColorOf(frame.Background), ColorOf(frame.Foreground));
         Color windowBefore = ColorOf(window.Background);
 
-        ButtonOf(window, "Light or dark window").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ChooseWindowTheme(window, window.ActualThemeVariant == ThemeVariant.Dark ? "Light" : "Dark");
         Dispatcher.UIThread.RunJobs();
         (Color Background, Color Foreground) after = (ColorOf(frame.Background), ColorOf(frame.Foreground));
         Color windowAfter = ColorOf(window.Background);
@@ -251,20 +251,19 @@ public sealed class PreviewWindowTests
     }
 
     [AvaloniaFact]
-    public void WindowTheme_FollowsTheSystemAgain_AfterASecondClick()
+    public void WindowTheme_FollowsTheSystemAgain_AfterTheChoiceOfTheSystem()
     {
         using TempDir view = new();
         PreviewWindow window = CreateWindow(view);
         Application app = Application.Current ?? throw new InvalidOperationException("The headless app is not running.");
         ThemeVariant? variant = app.RequestedThemeVariant;
-        Button button = ButtonOf(window, "Light or dark window");
         window.Show();
         try
         {
             app.RequestedThemeVariant = ThemeVariant.Light;
-            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ChooseWindowTheme(window, "Dark");
             ThemeVariant chosen = window.ActualThemeVariant;
-            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ChooseWindowTheme(window, "System");
             ThemeVariant system = window.ActualThemeVariant;
             app.RequestedThemeVariant = ThemeVariant.Dark;
             ThemeVariant changedSystem = window.ActualThemeVariant;
@@ -810,6 +809,10 @@ public sealed class PreviewWindowTests
         window.MouseUp(point, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
+
+    private static void ChooseWindowTheme(Window window, string name) =>
+        window.GetLogicalDescendants().OfType<SettingsPanel>().Single()
+            .GetLogicalDescendants().OfType<RadioButton>().Single(choice => choice.Content is string text && text == name).IsChecked = true;
 
     private static Color ColorOf(object? brush) => Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
