@@ -59,9 +59,10 @@ Build your app one time, then open a view:
 
 ```sh
 dotnet build
-axview Views/MainView.axaml
+axview
 ```
 
+Run it in the folder of your project, or name a view: `axview Views/MainView.axaml`.
 Change the file and save it. A library without a desktop app [also works](docs/how-it-works.md#libraries-without-a-desktop-app).
 
 ![A new title shows in the preview after the save. A save with an error shows the error panel, and the last good preview stays. The fix brings the preview back.](docs/images/live-reload.gif)

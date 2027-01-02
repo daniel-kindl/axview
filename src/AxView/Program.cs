@@ -15,7 +15,7 @@ internal static class Program
     private const string McpOption = "--mcp";
 
     private const string Usage =
-        "usage: axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
+        "usage: axview [<file.axaml|folder> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]" +
         " [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]\n" +
         "       axview --mcp";
 
@@ -118,12 +118,26 @@ internal static class Program
                 return RejectArguments("The options need an AXAML file.");
             }
 
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            axaml = StartView.FindInProjectFolder(Environment.CurrentDirectory, PathsOf(RecentFiles.ForCurrentUser()));
+            if (axaml is null)
+            {
+                return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            }
         }
 
         try
         {
             RecentFiles recent = RecentFiles.ForCurrentUser();
+            if (Directory.Exists(axaml))
+            {
+                if (request.IsSnapshot)
+                {
+                    return RejectArguments("A snapshot needs an AXAML file, not a folder.");
+                }
+
+                axaml = StartView.Find(axaml, PathsOf(recent)) ?? throw new PreviewSetupException($"No AXAML view in '{axaml}'.");
+            }
+
             if (request.IsSnapshot)
             {
                 using QuietBuildDisplay quietDisplay = new();
@@ -141,6 +155,8 @@ internal static class Program
             return (int)ExitReason.SetupFailed;
         }
     }
+
+    private static string[] PathsOf(RecentFiles recent) => [.. recent.Files.Select(file => file.Path)];
 
     // The next option is not a value. Without this rule, a missing file name gives a file with the name of the option.
     private static bool HasValue(string[] args, int index) =>

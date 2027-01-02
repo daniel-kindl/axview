@@ -165,7 +165,7 @@ axview Views/MainView.axaml --snapshot-all shots --compare saved
 ## Command line
 
 ```text
-axview [<file.axaml> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
+axview [<file.axaml|folder> [--output <app-bin-dir>] [--snapshot <file.png> [--view-model <type>] [--tree <file.json>] [--report <file.json>] | --snapshot-all <dir>]
        [--size <Fit|Phone|Tablet|Desktop|WxH>[,...]] [--theme <Default|Light|Dark>[,...]] [--culture <name>[,...]] [--fit-content] [--check] [--compare <saved.png|saved-dir>]]
 axview --mcp
 ```
