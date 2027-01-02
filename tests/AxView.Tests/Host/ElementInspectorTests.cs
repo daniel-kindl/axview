@@ -77,7 +77,7 @@ public sealed class ElementInspectorTests
         };
         _ = FindIn(new Canvas { Children = { box } }, default);
 
-        string[] details = [.. ElementInspector.Describe(box).Select(detail => $"{detail.Name}: {detail.Value}")];
+        string[] details = [.. new ElementDescription(box).Collect().Select(detail => $"{detail.Name}: {detail.Value}")];
 
         Assert.Equal(
             [
@@ -109,7 +109,7 @@ public sealed class ElementInspectorTests
             Classes = { "primary", "wide" },
         };
 
-        IReadOnlyList<ElementDetail> details = ElementInspector.Describe(button);
+        IReadOnlyList<ElementDetail> details = new ElementDescription(button).Collect();
 
         Assert.Equal("Left, Bottom", ValueOf(details, "Alignment"));
         Assert.Equal("Center, Top", ValueOf(details, "Content"));
@@ -137,12 +137,12 @@ public sealed class ElementInspectorTests
         _ = new DockPanel { Children = { docked, new Border() } };
         _ = new Canvas { Children = { placed } };
 
-        Assert.Equal("1", ValueOf(ElementInspector.Describe(cell), "Row"));
-        Assert.Equal("2, span 3", ValueOf(ElementInspector.Describe(cell), "Column"));
-        Assert.Equal("Right", ValueOf(ElementInspector.Describe(docked), "Dock"));
-        Assert.Equal("12", ValueOf(ElementInspector.Describe(placed), "Left"));
-        Assert.Equal("4", ValueOf(ElementInspector.Describe(placed), "Top"));
-        Assert.Null(ValueOf(ElementInspector.Describe(placed), "Right"));
+        Assert.Equal("1", ValueOf(new ElementDescription(cell).Collect(), "Row"));
+        Assert.Equal("2, span 3", ValueOf(new ElementDescription(cell).Collect(), "Column"));
+        Assert.Equal("Right", ValueOf(new ElementDescription(docked).Collect(), "Dock"));
+        Assert.Equal("12", ValueOf(new ElementDescription(placed).Collect(), "Left"));
+        Assert.Equal("4", ValueOf(new ElementDescription(placed).Collect(), "Top"));
+        Assert.Null(ValueOf(new ElementDescription(placed).Collect(), "Right"));
     }
 
     [AvaloniaFact]
@@ -151,17 +151,17 @@ public sealed class ElementInspectorTests
         StackPanel panel = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
         TextBlock text = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Right, LineHeight = 20 };
 
-        Assert.Equal("Horizontal", ValueOf(ElementInspector.Describe(panel), "Orientation"));
-        Assert.Equal("8", ValueOf(ElementInspector.Describe(panel), "Spacing"));
-        Assert.Equal("Right", ValueOf(ElementInspector.Describe(text), "Text align"));
-        Assert.Equal("Wrap", ValueOf(ElementInspector.Describe(text), "Wrapping"));
-        Assert.Equal("20", ValueOf(ElementInspector.Describe(text), "Line height"));
+        Assert.Equal("Horizontal", ValueOf(new ElementDescription(panel).Collect(), "Orientation"));
+        Assert.Equal("8", ValueOf(new ElementDescription(panel).Collect(), "Spacing"));
+        Assert.Equal("Right", ValueOf(new ElementDescription(text).Collect(), "Text align"));
+        Assert.Equal("Wrap", ValueOf(new ElementDescription(text).Collect(), "Wrapping"));
+        Assert.Equal("20", ValueOf(new ElementDescription(text).Collect(), "Line height"));
     }
 
     [AvaloniaFact]
     public void Describe_KeepsTheDetailsOfAGroupTogether()
     {
-        IReadOnlyList<string> groups = [.. ElementInspector.Describe(new Button { Classes = { "primary" } }).Select(detail => detail.Group)];
+        IReadOnlyList<string> groups = [.. new ElementDescription(new Button { Classes = { "primary" } }).Collect().Select(detail => detail.Group)];
 
         Assert.Equal(["Layout", "Look", "Text", "Element"], groups.Distinct());
         Assert.Equal(groups, groups.Distinct().SelectMany(group => groups.Where(other => other == group)));

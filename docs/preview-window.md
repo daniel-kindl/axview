@@ -27,7 +27,14 @@ AxView uses the app output in the `bin` folder of the app project, so build the 
 
 ## Inspect an element
 
-A light frame shows the element below the pointer. Click it to see its type, its line in the AXAML file, its size, and its look.
+A light frame shows the element below the pointer. Click it to see its type and its line in the AXAML file, and these values:
+
+- Layout: the size, the alignment, the margin, the padding, and the place in a `Grid`, a `DockPanel` or a `Canvas`.
+- Look: the colors, the border, the corner radius, and the opacity.
+- Text: the font, its size and weight, the alignment, and the wrapping.
+- Element: the style classes, and the type of the DataContext.
+
+A value without an effect does not show, for example an opacity of 1.
 After a save, the panel shows the new values. The line needs a later Avalonia version than 11.0.
 
 ![In inspect mode, a light frame follows the pointer. A click on a time opens the panel with its line, size, color and font size.](images/inspect.gif)

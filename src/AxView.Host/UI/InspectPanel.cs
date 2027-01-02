@@ -27,7 +27,7 @@ internal sealed class InspectPanel : Border
     };
 
     private readonly SelectableTextBlock line = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly StackPanel rows = new() { Spacing = ChromeStyle.SpacingMedium };
+    private readonly StackPanel groups = new() { Spacing = ChromeStyle.SpacingExtraLarge };
     private IReadOnlyList<ElementDetail> shownDetails = [];
 
     /// <summary>Creates a hidden panel.</summary>
@@ -63,7 +63,7 @@ internal sealed class InspectPanel : Border
                     {
                         Margin = new Thickness(ChromeStyle.SpacingLarge, 0, ChromeStyle.SpacingLarge, ChromeStyle.SpacingLarge),
                         Spacing = ChromeStyle.SpacingLarge,
-                        Children = { line, rows },
+                        Children = { line, groups },
                     },
                 },
             },
@@ -87,7 +87,7 @@ internal sealed class InspectPanel : Border
         line.Text = source is null
             ? null
             : source.File is null || source.File == shownFile ? $"Line {source.Line}" : $"{source.File}, line {source.Line}";
-        ShowDetails(ElementInspector.Describe(element));
+        ShowDetails(new ElementDescription(element).Collect());
     }
 
     // The window calls this after each layout. New rows for the same values would start a layout again.
@@ -99,8 +99,17 @@ internal sealed class InspectPanel : Border
         }
 
         shownDetails = details;
-        rows.Children.Clear();
-        rows.Children.AddRange(details.Select(CreateRow));
+        groups.Children.Clear();
+        groups.Children.AddRange(details.GroupBy(detail => detail.Group, CreateGroup));
+    }
+
+    private static StackPanel CreateGroup(string name, IEnumerable<ElementDetail> details)
+    {
+        TextBlock groupTitle = new() { Text = name, FontSize = ChromeStyle.FontSizeNormal, FontWeight = FontWeight.SemiBold };
+        ChromeStyle.SetBrush(groupTitle, TextBlock.ForegroundProperty, ChromeStyle.MutedTextBrushKey);
+        StackPanel group = new() { Spacing = ChromeStyle.SpacingMedium, Children = { groupTitle } };
+        group.Children.AddRange(details.Select(CreateRow));
+        return group;
     }
 
     private static DockPanel CreateRow(ElementDetail detail)
