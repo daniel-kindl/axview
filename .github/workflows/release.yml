@@ -17,14 +17,43 @@ concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+# The runner image has the .NET SDK that global.json accepts, and the native libraries of the tests. See verify.yml.
 jobs:
-  release:
+  # The parts are the same as in verify.yml. The analyzers and the format ran there.
+  test:
+    name: test (${{ matrix.part }})
+    strategy:
+      matrix:
+        include:
+          - part: launcher
+            filter: FullyQualifiedName~.Launcher.
+          - part: snapshots
+            filter: FullyQualifiedName~SnapshotRunnerTests
+          - part: other
+            filter: FullyQualifiedName!~.Launcher.&FullyQualifiedName!~SnapshotRunnerTests
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore locked packages
+        run: dotnet restore --locked-mode
+      - name: Build
+        run: dotnet build --no-restore
+      - name: Test
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: dotnet test --no-build --filter "$FILTER"
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Check the tag name
         run: |
@@ -37,22 +66,39 @@ jobs:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - name: Install native libraries
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libfontconfig1
       - name: Restore locked packages
         run: dotnet restore --locked-mode
-      - name: Build
-        run: dotnet build --no-restore
-      - name: Test
-        run: dotnet test --no-build
       - name: Write the archives and the tool package
         shell: pwsh
         run: ./pack.ps1 all
+      - name: Check that the package has the version of the tag
+        run: test -f "artifacts/axview.${TAG#v}.nupkg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            artifacts/AxView_*.zip
+            artifacts/axview.*.nupkg
+          if-no-files-found: error
+          # The files are compressed.
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    needs: [test, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
       - name: Write the release notes
         run: |
           version="${TAG#v}"
@@ -78,3 +124,31 @@ jobs:
             --title "AxView ${TAG#v}" \
             --notes-file release-notes.md \
             "${prerelease[@]}"
+
+  # A version on NuGet is permanent, so this job is the last one. It uses trusted publishing: there is no stored key.
+  # Without the NUGET_USER variable, the release has no NuGet package. See docs/RELEASE.md.
+  nuget:
+    needs: release
+    if: vars.NUGET_USER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: artifacts
+      - name: Get a temporary NuGet key
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish the .NET tool on NuGet
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "artifacts/axview.${TAG#v}.nupkg" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY" \
+            --skip-duplicate
