@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- The download is much smaller. The archive and the tool package have the graphics libraries of Windows, Linux and macOS on x64 and ARM64 only. On another platform, for example Alpine Linux, the start window does not open. Snapshots and the MCP server still work there.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
