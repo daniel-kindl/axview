@@ -11,7 +11,8 @@ The shell app references the library, `Avalonia.Desktop`, and `Avalonia.Themes.F
 - The library needs a target framework without a platform, for example `net10.0`. A `net10.0-android` project cannot run on a desktop.
 - The shell app is in `AxView/shell` in the local application data folder. AxView writes no file into your repository, except the `bin` and `obj` folders of the build.
 
-When the repository has a desktop app that uses the library, AxView uses only that app. Build it first.
+When the repository has a desktop app that uses the library, AxView uses only that app, and builds it when it has no output.
+When more than one app uses the library and none has a build, AxView lists them. Build the one that the preview must use.
 
 ## Packages from NuGet
 

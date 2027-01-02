@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Changed
+
+- AxView builds an app that has no build yet. Before, it stopped and asked for the build. This applies to the preview, the snapshots and the MCP server.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

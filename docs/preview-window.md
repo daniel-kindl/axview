@@ -3,7 +3,7 @@
 [Errors and builds](#save-build-and-errors) · [Inspect](#inspect-an-element) · [Shortcuts](#keyboard-shortcuts) · [DataContext](#datacontext-of-a-preview) · [Control gallery](#control-gallery) · [Settings](#settings)
 
 `axview <file.axaml>` opens the preview of the file. `axview` alone opens the start window with the recent files.
-AxView uses the app output in the `bin` folder of the app project, so build the app first.
+AxView uses the app output in the `bin` folder of the app project, and builds the app when it has no output.
 
 | Part | What it does |
 |---|---|

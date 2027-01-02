@@ -629,25 +629,57 @@ public sealed class HostSessionTests
         Assert.All(hosts.Runs, options => Assert.True(File.Exists(Path.Combine(options.OutputDirectory!, "Ui.dll"))));
     }
 
-    [Fact]
-    public async Task RunAsync_LibraryWithAnUnbuiltDesktopApp_AsksForTheBuildOfTheAppAsync()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("shot.png")]
+    public async Task RunAsync_LibraryWithAnUnbuiltDesktopApp_BuildsTheAppAndRunsTheHostInItAsync(string? snapshot)
     {
         using TempDir dir = new();
-        _ = dir.Write("repo/Repo.sln");
-        _ = dir.Write("repo/src/Ui/Ui.csproj", "<Project />");
-        _ = dir.Write("repo/src/Desktop/Desktop.csproj", """
-            <Project><PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup><ItemGroup>
-              <PackageReference Include="Avalonia.Desktop" /><ProjectReference Include="../Ui/Ui.csproj" />
-            </ItemGroup></Project>
-            """);
-        string view = dir.Write("repo/src/Ui/Views/Main.axaml");
+        string view = WriteUnbuiltLibrary(dir, "Desktop");
+        FakeHostProcess hosts = new();
+        hosts.Enqueue(ExitReason.Ok);
+        FakeOutputBuilder builder = new(built: output =>
+            _ = AppFixture.WriteAppOutput(dir, "src/Desktop/bin/Debug/net9.0", output.AppName, "Ui"));
+        List<string> opened = [];
+
+        int exitCode = await Session(hosts, builder).RunAsync(view, null, opened.Add, new SnapshotRequest(snapshot));
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal([view], opened);
+        string app = Path.Combine(dir.Path, "src", "Desktop");
+        Assert.Equal(Path.Combine(app, "Desktop.csproj"), ProjectFinder.FindAppProject(Assert.Single(builder.Builds)));
+        HostOptions options = Assert.Single(hosts.Runs);
+        Assert.Equal("Desktop", options.AppAssemblyName);
+        Assert.Equal(Path.Combine(app, "bin", "Debug", "net9.0"), options.OutputDirectory);
+        Assert.Null(options.SetupError);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheFirstBuildOfAnUnbuiltAppFails_ThrowsTheBuildErrorAsync()
+    {
+        using TempDir dir = new();
+        string view = WriteUnbuiltLibrary(dir, "Desktop");
+        FakeHostProcess hosts = new();
+
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => Session(hosts, new FakeOutputBuilder("The build failed.")).RunAsync(view, null, _ => { }));
+
+        Assert.Equal("The build failed.", error.Message);
+        Assert.Empty(hosts.Runs);
+    }
+
+    [Fact]
+    public async Task RunAsync_LibraryWithMoreThanOneUnbuiltDesktopApp_AsksForTheBuildOfOneAsync()
+    {
+        using TempDir dir = new();
+        string view = WriteUnbuiltLibrary(dir, "Desktop", "Demo");
         FakeOutputBuilder builder = new();
-        HostSession session = Session(
-            new FakeHostProcess(), builder, new FakeBuildDisplay(), new ShellApps(Path.Combine(dir.Path, "shell"), new FakeProjectFactsReader(), TextWriter.Null));
 
-        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(() => session.RunAsync(view, null, _ => { }));
+        PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(
+            () => Session(new FakeHostProcess(), builder).RunAsync(view, null, _ => { }));
 
-        Assert.Contains("Build the app project", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Demo.csproj", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Desktop.csproj", error.Message, StringComparison.Ordinal);
         Assert.Empty(builder.Builds);
     }
 
@@ -667,6 +699,23 @@ public sealed class HostSessionTests
         PreviewSetupException error = await Assert.ThrowsAsync<PreviewSetupException>(() => session.RunAsync(view, null, _ => { }));
 
         Assert.Equal("The build failed.", error.Message);
+    }
+
+    // Writes the library Ui with one view, and apps that use it. Nothing has a build. Returns the view path.
+    private static string WriteUnbuiltLibrary(TempDir dir, params string[] apps)
+    {
+        _ = dir.Write("Repo.sln");
+        _ = dir.Write("src/Ui/Ui.csproj", "<Project />");
+        foreach (string app in apps)
+        {
+            _ = dir.Write($"src/{app}/{app}.csproj", """
+                <Project><PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup><ItemGroup>
+                  <PackageReference Include="Avalonia.Desktop" /><ProjectReference Include="../Ui/Ui.csproj" />
+                </ItemGroup></Project>
+                """);
+        }
+
+        return dir.Write("src/Ui/Views/Main.axaml");
     }
 
     private static HostSession Session(FakeHostProcess hosts) => Session(hosts, new FakeOutputBuilder());
