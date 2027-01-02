@@ -15,16 +15,29 @@ namespace AxView.Building;
 internal static class DesktopApps
 {
     private const string DesktopPackage = "Avalonia.Desktop";
+    private const string TestPackage = "Microsoft.NET.Test.Sdk";
 
     private static readonly string[] appOutputTypes = ["Exe", "WinExe"];
 
-    /// <summary>Tells if the repository has a desktop app for the project. The user must build that app, because it has the real styles.</summary>
+    /// <summary>Finds the desktop apps of the repository that can show the views of the project. They have the real styles.</summary>
     /// <param name="viewProject">The project of the view.</param>
-    /// <returns>True when the project is a desktop app, or when a desktop app references it.</returns>
-    public static bool HasAppFor(string viewProject)
+    /// <returns>
+    /// Only the project when it is a desktop app. Else each desktop app that references it, in the order of the paths.
+    /// A test project can be such an app too. It is in the result only when there is no other app.
+    /// </returns>
+    public static IReadOnlyList<string> FindAppsFor(string viewProject)
     {
         string fullProject = Path.GetFullPath(viewProject);
-        return RepositoryFiles.Find(RepositoryFiles.FindRoot(fullProject), "*.csproj").Any(project => IsAppFor(project, fullProject));
+        if (IsAppFor(fullProject, fullProject))
+        {
+            return [fullProject];
+        }
+
+        string[] apps = [.. RepositoryFiles.Find(RepositoryFiles.FindRoot(fullProject), "*.csproj")
+            .Where(project => IsAppFor(project, fullProject))
+            .Order(FilePaths.Comparer)];
+        string[] realApps = [.. apps.Where(app => !FilesOf(app).Any(file => ReferencesPackage(file, TestPackage)))];
+        return realApps.Length > 0 ? realApps : apps;
     }
 
     private static bool IsAppFor(string project, string viewProject)
@@ -32,7 +45,7 @@ internal static class DesktopApps
         IReadOnlyList<string> references = ProjectReferences.FindProjects([project]);
         return (FilePaths.Comparer.Equals(project, viewProject) || references.Contains(viewProject, FilePaths.Comparer))
             && FilesOf(project).Any(HasAppOutputType)
-            && references.Prepend(project).SelectMany(FilesOf).Any(ReferencesDesktopPackage);
+            && references.Prepend(project).SelectMany(FilesOf).Any(file => ReferencesPackage(file, DesktopPackage));
     }
 
     private static IEnumerable<string> FilesOf(string project) =>
@@ -41,9 +54,9 @@ internal static class DesktopApps
     private static bool HasAppOutputType(string file) =>
         ElementsOf(file, "OutputType").Any(e => appOutputTypes.Contains(e.Value.Trim(), StringComparer.OrdinalIgnoreCase));
 
-    private static bool ReferencesDesktopPackage(string file) =>
+    private static bool ReferencesPackage(string file, string package) =>
         ElementsOf(file, "PackageReference")
-            .Any(e => DesktopPackage.Equals(e.Attribute("Include")?.Value.Trim(), StringComparison.OrdinalIgnoreCase));
+            .Any(e => package.Equals(e.Attribute("Include")?.Value.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static IEnumerable<XElement> ElementsOf(string file, string name)
     {

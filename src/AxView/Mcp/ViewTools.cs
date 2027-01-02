@@ -39,7 +39,7 @@ internal sealed class ViewTools(IViewSnapshots snapshots)
             Description =
                 "Renders one Avalonia AXAML file as the app shows it. Gives a PNG and a JSON report with the load error and its line, " +
                 "the binding errors, and layout problems such as cut text, overlaps and low contrast. " +
-                "Builds the app first when its code changed. A change of the AXAML file needs no build.",
+                "Builds the app first when it has no build or its code changed. A change of the AXAML file needs no build.",
         }),
         McpServerTool.Create(GetVisualTreeAsync, new McpServerToolCreateOptions
         {

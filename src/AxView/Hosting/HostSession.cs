@@ -12,9 +12,9 @@ namespace AxView.Hosting;
 /// <item><description>The user opens a file of another project.</description></item>
 /// <item><description>A code file of the project changes. The session builds the app before the next host.</description></item>
 /// </list>
-/// When a code file is newer than the found app output, the session builds the app before the first host.
+/// When the app has no output, or a code file is newer than the found output, the session builds the app before the first host.
 /// If the launcher cannot prepare the file of the other project, the host starts again on the previous file.
-/// If the build fails or the user cancels it, the host starts again on the old app output.
+/// If the build fails or the user cancels it, the host starts again on the old app output. Without an old output, the session stops.
 /// The host then shows the setup error. A snapshot run stops instead.
 /// </remarks>
 /// <param name="resolver">Finds the preview target of each file.</param>
@@ -58,7 +58,7 @@ internal sealed class HostSession(
     /// <param name="opened">Called with each file that the session opens.</param>
     /// <param name="snapshot">The snapshot options, or null for the interactive preview.</param>
     /// <returns>The exit code of the last host.</returns>
-    /// <exception cref="PreviewSetupException">The launcher cannot prepare the first file, or the build before a snapshot failed.</exception>
+    /// <exception cref="PreviewSetupException">The launcher cannot prepare the first file, or the build failed before a snapshot or without an old app output.</exception>
     public async Task<int> RunAsync(string axamlPath, string? outputDir, Action<string> opened, SnapshotRequest? snapshot = null)
     {
         snapshot ??= SnapshotRequest.None;
@@ -200,16 +200,34 @@ internal sealed class HostSession(
         }
         catch (PreviewSetupException ex) when (ex.ProjectWithoutApp is not null)
         {
-            if (DesktopApps.HasAppFor(ex.ProjectWithoutApp))
-            {
-                throw;
-            }
-
-            target = await OpenInShellAsync(axamlPath, ex.ProjectWithoutApp, mustBuildShell);
+            IReadOnlyList<string> apps = DesktopApps.FindAppsFor(ex.ProjectWithoutApp);
+            target = apps.Count > 0
+                ? await OpenInNewOutputAsync(axamlPath, ex.ProjectWithoutApp, apps)
+                : await OpenInShellAsync(axamlPath, ex.ProjectWithoutApp, mustBuildShell);
         }
 
         opened(target.AxamlPath);
         return target;
+    }
+
+    // A new clone has no app output. Only the user knows which one of two apps has the right styles.
+    private async Task<PreviewTarget> OpenInNewOutputAsync(string axamlPath, string projectPath, IReadOnlyList<string> apps)
+    {
+        if (apps.Count > 1)
+        {
+            throw new PreviewSetupException(
+                $"More than one app uses '{projectPath}', and no app has a build. Build the app for the preview:{Environment.NewLine}" +
+                string.Join(Environment.NewLine, apps));
+        }
+
+        string app = apps[0];
+        string directory = Path.GetDirectoryName(app)!;
+        await log.WriteLineAsync($"axview: '{app}' has no build. AxView builds it.");
+
+        // Only the build knows the folder of its output. The builder needs the name of the app and a folder below or at the project.
+        AppOutput unbuilt = AppOutput.FromRuntimeConfig(Path.Combine(directory, ProjectAssembly.ReadNameOrFileName(app) + ".runtimeconfig.json"));
+        await BuildWithChangesAsync([directory, .. ProjectReferences.FindDirectories([app])], () => BuildAsync(unbuilt));
+        return resolver.Resolve(axamlPath, outputDir: null);
     }
 
     // The next search finds a desktop app first, if the user builds one later.
