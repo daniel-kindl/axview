@@ -1,4 +1,5 @@
 using AxView.Protocol;
+using AxView.Tests.Fixtures;
 
 namespace AxView.Tests.Launcher;
 
@@ -82,6 +83,26 @@ public sealed class ProgramTests
         int exitCode = Program.Main([key, value]);
 
         Assert.Equal((int)ExitReason.BadArguments, exitCode);
+    }
+
+    // The choice of the view depends on the last files of the user. A script must name the file.
+    [Theory]
+    [InlineData("--snapshot", "shot.png")]
+    [InlineData("--snapshot-all", "shots")]
+    public void Main_RejectsASnapshotOfAFolder(string key, string value)
+    {
+        using TempDir dir = new();
+        _ = dir.Write("MainView.axaml", "<UserControl />");
+
+        Assert.Equal((int)ExitReason.BadArguments, Program.Main([dir.Path, key, value]));
+    }
+
+    [Fact]
+    public void Main_AFolderWithoutAView_Fails()
+    {
+        using TempDir dir = new();
+
+        Assert.Equal((int)ExitReason.SetupFailed, Program.Main([dir.Path]));
     }
 
     // An ignored option opens the preview window. A script that wants a snapshot then waits forever.

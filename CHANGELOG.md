@@ -5,6 +5,14 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- `axview <folder>` opens the last view of a project, or its main view. You do not have to name a file.
+
+### Changed
+
+- `axview` without arguments does the same in a folder with a project or a solution. Before, it always opened the start window.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

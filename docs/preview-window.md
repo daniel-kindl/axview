@@ -2,7 +2,9 @@
 
 [Errors and builds](#save-build-and-errors) · [Inspect](#inspect-an-element) · [Shortcuts](#keyboard-shortcuts) · [DataContext](#datacontext-of-a-preview) · [Control gallery](#control-gallery) · [Settings](#settings)
 
-`axview <file.axaml>` opens the preview of the file. `axview` alone opens the start window with the recent files.
+`axview <file.axaml>` opens the preview of the file.
+`axview <folder>` opens the last view that you opened in the folder, or its `MainView.axaml`, its `MainWindow.axaml` or its first view. The file list has the other views.
+`axview` alone does the same in a folder with a project or a solution. In each other folder, it opens the start window with the recent files.
 AxView uses the app output in the `bin` folder of the app project, so build the app first.
 
 | Part | What it does |

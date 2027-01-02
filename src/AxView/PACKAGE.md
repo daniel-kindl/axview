@@ -4,7 +4,8 @@ AxView shows a live preview of one Avalonia AXAML file of any project. When you 
 
 ```sh
 dotnet tool install --global axview
-axview Views/MainView.axaml
+cd MyApp
+axview
 ```
 
 - The preview runs on the runtime and the Avalonia version of your app: Avalonia 11 or 12, on .NET 8 or later.
