@@ -9,7 +9,11 @@ namespace AxView.Tests.Launcher;
 public sealed class PublishTests
 {
     private const string ToolFolder = "tools/net10.0/any/";
+    private const string RuntimesFolder = ToolFolder + "runtimes/";
     private const string SolutionFileName = "AxView.sln";
+
+    // The launcher window runs on these platforms. The preview uses the native libraries of the app.
+    private static readonly string[] launcherPlatforms = ["linux-arm64", "linux-x64", "osx", "win-arm64", "win-x64"];
 
     [Fact]
     public async Task Publish_PutsEachHostBuildInItsHostFolderAsync()
@@ -40,6 +44,10 @@ public sealed class PublishTests
         using StreamReader manifest = new(await archive.GetEntry("axview.nuspec")!.OpenAsync(TestContext.Current.CancellationToken));
         Assert.Contains("<license type=\"expression\">MIT</license>", await manifest.ReadToEndAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         Assert.DoesNotContain(entries, entry => entry.StartsWith(ToolFolder + "runtimes/", StringComparison.Ordinal) && entry.EndsWith(".pdb", StringComparison.Ordinal));
+        IEnumerable<string> platforms = entries
+            .Where(entry => entry.StartsWith(RuntimesFolder, StringComparison.Ordinal) && entry.Contains("/native/", StringComparison.Ordinal))
+            .Select(entry => entry[RuntimesFolder.Length..].Split('/')[0]);
+        Assert.Equal(launcherPlatforms, platforms.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
         using StreamReader dependencies = new(await archive.GetEntry(ToolFolder + "axview.deps.json")!.OpenAsync(TestContext.Current.CancellationToken));
         Assert.DoesNotContain(".pdb", await dependencies.ReadToEndAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         Assert.Equal(entries.Count, entries.Distinct(StringComparer.OrdinalIgnoreCase).Count());
