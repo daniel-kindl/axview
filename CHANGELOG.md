@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Removed
+
+- The sun button of the preview window. The theme of the AxView window is in the settings.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

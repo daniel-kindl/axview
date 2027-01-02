@@ -448,14 +448,12 @@ internal sealed class PreviewWindow : Window
             }
         };
         settingsPanel.Changed += (_, change) => OnSettingsChanged(change);
-        Button themeButton = ChromeControls.CreateIconButton(ChromeIcon.Look, "Light or dark window");
-        themeButton.Click += (_, _) => ChangeWindowTheme();
         StackPanel windowButtons = new()
         {
             Orientation = Orientation.Horizontal,
             Spacing = ChromeStyle.SpacingExtraSmall,
             VerticalAlignment = VerticalAlignment.Top,
-            Children = { inspectButton, stayOnTopButton, themeButton, settingsButton },
+            Children = { inspectButton, stayOnTopButton, settingsButton },
         };
         DockPanel.SetDock(windowButtons, Dock.Right);
         DockPanel.SetDock(expandSidebarGroup, Dock.Left);
@@ -492,16 +490,6 @@ internal sealed class PreviewWindow : Window
         DockPanel.SetDock(toolbar, Dock.Top);
         DockPanel.SetDock(errorPanel, Dock.Bottom);
         return new DockPanel { Children = { toolbar, errorPanel, new Panel { Children = { stage, inspectOutline, buildBar } } } };
-    }
-
-    // The variant of the system needs no choice of its own. Thus a second click makes the window follow the system again.
-    private void ChangeWindowTheme()
-    {
-        bool isDark = ActualThemeVariant != ThemeVariant.Dark;
-        bool isSystemDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
-        ShowWindowTheme(isDark == isSystemDark ? PreviewTheme.Default : isDark ? PreviewTheme.Dark : PreviewTheme.Light);
-        settingsPanel.Show(model.LoadSettings() with { WindowTheme = windowTheme });
-        model.SaveSettings(settings => settings with { WindowTheme = windowTheme });
     }
 
     private void OnSystemThemeChanged(object? sender, EventArgs e) => ShowWindowTheme(windowTheme);

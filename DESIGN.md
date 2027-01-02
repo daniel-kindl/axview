@@ -86,6 +86,7 @@ The accent marks the selection. The chrome stays neutral, so that it does not co
 
 ## Decision log
 
+- 2027-01-02, the owner: no button for the window theme in the toolbar. The theme is only in the settings.
 - 2026-12-28, approved: the settings and the facts about AxView in a panel at the right, and a light frame around the element below the pointer in inspect mode.
 - 2026-12-28, rejected: a settings dialog and an About dialog, and a settings page in place of the preview.
 - 2026-12-28, approved: one window for start, build, preview, and errors.

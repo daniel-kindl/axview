@@ -39,9 +39,6 @@ internal enum ChromeIcon
     /// <summary>Two braces, for the DataContext switch.</summary>
     Data,
 
-    /// <summary>A sun, for the button that changes the look of the AxView window.</summary>
-    Look,
-
     /// <summary>An arrow over a frame, for the button that inspects the preview.</summary>
     Inspect,
 
