@@ -5,6 +5,10 @@ The version numbers follow [semantic versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+
+- The inspect panel shows more of an element: the alignment, the border, the place in a `Grid`, `DockPanel` or `Canvas`, the font, the text alignment, the style classes, and the type of the DataContext. The values are in groups.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

@@ -9,7 +9,7 @@ using Avalonia.VisualTree;
 
 namespace AxView.Host.Rendering;
 
-/// <summary>Finds the element at a point of a laid-out view, and describes it.</summary>
+/// <summary>Finds the element at a point of a laid-out view.</summary>
 /// <remarks>
 /// An element is a control that the user wrote in a file. A part of a control template is not one: a click on the border of a button finds
 /// the button.
@@ -21,17 +21,6 @@ internal static class ElementInspector
     // A thinner line is hard to click.
     private const double MinStroke = 6;
 
-    // The label for the user, and the name of the Avalonia property. Many control types have a property of their own with the same name.
-    private static readonly (string Label, string Property)[] properties =
-    [
-        ("Margin", "Margin"),
-        ("Padding", "Padding"),
-        ("Background", "Background"),
-        ("Foreground", "Foreground"),
-        ("Font size", "FontSize"),
-        ("Radius", "CornerRadius"),
-    ];
-
     /// <summary>Finds the element at a point.</summary>
     /// <param name="root">The view.</param>
     /// <param name="point">The point, relative to the view.</param>
@@ -41,23 +30,6 @@ internal static class ElementInspector
         // A transparent panel can cover the full view. The user looks at the elements below it.
         Visual? hit = FindVisual(root, root, point, IsPainted) ?? FindVisual(root, root, point, (_, _) => true);
         return hit is null ? null : ElementOf(root, hit);
-    }
-
-    /// <summary>Describes the size and the look of an element. A value that the element does not have is not in the list.</summary>
-    /// <param name="element">The element.</param>
-    public static IReadOnlyList<ElementDetail> Describe(Control element)
-    {
-        List<ElementDetail> details = [new("Size", $"{Text(element.Bounds.Width)} × {Text(element.Bounds.Height)}")];
-        foreach ((string label, string name) in properties)
-        {
-            if (AvaloniaPropertyRegistry.Instance.FindRegistered(element, name) is AvaloniaProperty property)
-            {
-                object? value = element.GetValue(property);
-                details.Add(new ElementDetail(label, Text(value), value as IBrush));
-            }
-        }
-
-        return details;
     }
 
     /// <summary>Writes a value as XAML writes it. A value without a text gives the name of its type.</summary>
@@ -73,6 +45,7 @@ internal static class ElementInspector
             CornerRadius corner when corner.IsUniform => Text(corner.TopLeft),
             CornerRadius corner => $"{Text(corner.TopLeft)}, {Text(corner.TopRight)}, {Text(corner.BottomRight)}, {Text(corner.BottomLeft)}",
             ISolidColorBrush brush => Text(brush.Color),
+            Enum name => name.ToString(),
             _ => value.GetType().Name,
         };
 
