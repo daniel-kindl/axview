@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
@@ -78,7 +79,92 @@ public sealed class ElementInspectorTests
 
         string[] details = [.. ElementInspector.Describe(box).Select(detail => $"{detail.Name}: {detail.Value}")];
 
-        Assert.Equal(["Size: 120 × 48", "Margin: 8, 4", "Padding: 1, 2, 3, 4", "Background: #80FF0000", "Radius: 4"], details);
+        Assert.Equal(
+            [
+                "Size: 120 × 48", "Alignment: Stretch, Stretch", "Margin: 8, 4", "Padding: 1, 2, 3, 4",
+                "Background: #80FF0000", "Border: None", "Radius: 4",
+            ],
+            details);
+    }
+
+    [AvaloniaFact]
+    public void Describe_GivesTheBorderTheTextAndTheState()
+    {
+        Button button = new()
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            MinWidth = 80,
+            MaxHeight = 60,
+            BorderBrush = Brushes.Red,
+            BorderThickness = new Thickness(1, 2),
+            Opacity = 0.5,
+            FontWeight = FontWeight.Bold,
+            FontStyle = FontStyle.Italic,
+            FontFamily = new FontFamily("Inter"),
+            IsEnabled = false,
+            DataContext = "text",
+            Classes = { "primary", "wide" },
+        };
+
+        IReadOnlyList<ElementDetail> details = ElementInspector.Describe(button);
+
+        Assert.Equal("Left, Bottom", ValueOf(details, "Alignment"));
+        Assert.Equal("Center, Top", ValueOf(details, "Content"));
+        Assert.Equal("80 × 0", ValueOf(details, "Min size"));
+        Assert.Equal("None × 60", ValueOf(details, "Max size"));
+        Assert.Equal("#FF0000", ValueOf(details, "Border"));
+        Assert.Same(Brushes.Red, details.Single(detail => detail.Name == "Border").Brush);
+        Assert.Equal("1, 2", ValueOf(details, "Border width"));
+        Assert.Equal("0.5", ValueOf(details, "Opacity"));
+        Assert.Equal("Inter", ValueOf(details, "Font"));
+        Assert.Equal("Bold", ValueOf(details, "Weight"));
+        Assert.Equal("Italic", ValueOf(details, "Style"));
+        Assert.Equal("primary wide", ValueOf(details, "Classes"));
+        Assert.Equal("No", ValueOf(details, "Enabled"));
+        Assert.Equal("String", ValueOf(details, "DataContext"));
+    }
+
+    [AvaloniaFact]
+    public void Describe_GivesThePlaceInTheParent()
+    {
+        TextBlock cell = new() { [Grid.RowProperty] = 1, [Grid.ColumnProperty] = 2, [Grid.ColumnSpanProperty] = 3 };
+        Border docked = new() { [DockPanel.DockProperty] = Dock.Right };
+        TextBlock placed = new() { [Canvas.LeftProperty] = 12.0, [Canvas.TopProperty] = 4.0 };
+        _ = new Grid { Children = { cell } };
+        _ = new DockPanel { Children = { docked, new Border() } };
+        _ = new Canvas { Children = { placed } };
+
+        Assert.Equal("1", ValueOf(ElementInspector.Describe(cell), "Row"));
+        Assert.Equal("2, span 3", ValueOf(ElementInspector.Describe(cell), "Column"));
+        Assert.Equal("Right", ValueOf(ElementInspector.Describe(docked), "Dock"));
+        Assert.Equal("12", ValueOf(ElementInspector.Describe(placed), "Left"));
+        Assert.Equal("4", ValueOf(ElementInspector.Describe(placed), "Top"));
+        Assert.Null(ValueOf(ElementInspector.Describe(placed), "Right"));
+    }
+
+    [AvaloniaFact]
+    public void Describe_GivesTheLayoutOfAPanelAndOfAText()
+    {
+        StackPanel panel = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
+        TextBlock text = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Right, LineHeight = 20 };
+
+        Assert.Equal("Horizontal", ValueOf(ElementInspector.Describe(panel), "Orientation"));
+        Assert.Equal("8", ValueOf(ElementInspector.Describe(panel), "Spacing"));
+        Assert.Equal("Right", ValueOf(ElementInspector.Describe(text), "Text align"));
+        Assert.Equal("Wrap", ValueOf(ElementInspector.Describe(text), "Wrapping"));
+        Assert.Equal("20", ValueOf(ElementInspector.Describe(text), "Line height"));
+    }
+
+    [AvaloniaFact]
+    public void Describe_KeepsTheDetailsOfAGroupTogether()
+    {
+        IReadOnlyList<string> groups = [.. ElementInspector.Describe(new Button { Classes = { "primary" } }).Select(detail => detail.Group)];
+
+        Assert.Equal(["Layout", "Look", "Text", "Element"], groups.Distinct());
+        Assert.Equal(groups, groups.Distinct().SelectMany(group => groups.Where(other => other == group)));
     }
 
     [AvaloniaFact]
@@ -283,6 +369,9 @@ public sealed class ElementInspectorTests
         Assert.Null(path.FindIn(new StackPanel()));
         Assert.Null(ElementPath.Of(first, new Button()));
     }
+
+    private static string? ValueOf(IReadOnlyList<ElementDetail> details, string name) =>
+        details.SingleOrDefault(detail => detail.Name == name)?.Value;
 
     // The controls need a theme to have a template.
     private static Control? FindIn(Control view, Point point)
